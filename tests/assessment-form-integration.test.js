@@ -39,17 +39,29 @@ test("fee calculation snapshot is recalculated in main process and persisted in 
   assert.match(db, /applyMigration\(db, 13, "013_assessment_fee_data"/);
 });
 
-test("assessment fee migration applies to an existing assessment table", () => {
+test("complete SQLite migration chain adds and persists assessment fee snapshots", () => {
   const db = new DatabaseSync(":memory:");
+  const migrations = [
+    "001_initial.sql", "002_assessment_evidence.sql",
+    "003_assessment_declaration_links.sql", "004_declaration_office_label.sql",
+    "005_duty_comparison_snapshots.sql", "006_assessment_employee_subject.sql",
+    "007_device_trust_registry.sql", "008_user_authentication.sql",
+    "009_user_display_name.sql", "010_password_recovery_requests.sql",
+    "011_customs_office_scope.sql", "012_local_messaging.sql",
+    "013_assessment_fee_data.sql"
+  ];
   try {
-    db.exec(read("database/migrations/001_initial.sql"));
-    db.exec(read("database/migrations/002_assessment_evidence.sql"));
-    db.exec(read("database/migrations/013_assessment_fee_data.sql"));
+    for (const migration of migrations) db.exec(read("database/migrations/" + migration));
     const columns = db.prepare("PRAGMA table_info(pams_assessment_records)").all();
     assert.ok(columns.some(column => column.name === "assessment_fee_json"));
     const column = columns.find(item => item.name === "assessment_fee_json");
     assert.equal(column.dflt_value, "'{}'");
     assert.equal(column.notnull, 1);
+    const snapshot = { vehicleCount: 2, exemptDays: 3, calculations: { totalAmountAfn: 1250 } };
+    db.prepare("INSERT INTO pams_assessment_records (id,saved_at,saved_at_text,item_count,items_json,assessment_fee_json) VALUES (?,?,?,?,?,?)")
+      .run("assessment-test", "2026-12-12T00:00:00.000Z", "1405/9/21", 1, "[]", JSON.stringify(snapshot));
+    const stored = db.prepare("SELECT assessment_fee_json FROM pams_assessment_records WHERE id=?").get("assessment-test");
+    assert.deepEqual(JSON.parse(stored.assessment_fee_json), snapshot);
   } finally {
     db.close();
   }

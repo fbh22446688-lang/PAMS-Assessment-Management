@@ -14,7 +14,8 @@ function validateRuleApproval(rule, approval) {
   if (!ROUNDING_MODES.has(approval.roundingMode)) errors.push("ROUNDING_MODE_INVALID");
   const hasRate = Number.isFinite(rule.ratePercent) && rule.ratePercent >= 0;
   const hasFixed = Number.isSafeInteger(rule.fixedAmountAfn) && rule.fixedAmountAfn >= 0;
-  const hasCategoryAmounts = rule.unit === "category_dependent" && Number.isSafeInteger(rule.localAmountAfn) && rule.localAmountAfn >= 0 && Number.isSafeInteger(rule.foreignAmountAfn) && rule.foreignAmountAfn >= 0;\n  if (!hasRate && !hasFixed && !hasCategoryAmounts) errors.push("RULE_AMOUNT_OR_RATE_MISSING");
+  const hasCategoryAmounts = rule.unit === "category_dependent" && Number.isSafeInteger(rule.localAmountAfn) && rule.localAmountAfn >= 0 && Number.isSafeInteger(rule.foreignAmountAfn) && rule.foreignAmountAfn >= 0;
+  if (!hasRate && !hasFixed && !hasCategoryAmounts) errors.push("RULE_AMOUNT_OR_RATE_MISSING");
   if (rule.unit === "category_dependent" && (!Number.isSafeInteger(rule.localAmountAfn) || !Number.isSafeInteger(rule.foreignAmountAfn))) errors.push("CATEGORY_AMOUNTS_INVALID");
   if (rule.feeId === "other-excel-tire-pair" && Number(rule.quantity) * Number(rule.fixedAmountAfn) !== Number(rule.sampleAmountAfn)) errors.push("SAMPLE_AMOUNT_CONFLICT_UNRESOLVED");
   return { valid: errors.length === 0, errors };

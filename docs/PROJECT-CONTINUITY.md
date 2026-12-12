@@ -548,4 +548,4 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Refined office bars, legend, activity rows and unreported-revenue card; added chart accessibility labels and corrected the donut heading so it no longer calls real data a sample.
 - Added dashboard visual regression assertions.
 - Changes are on branch `design/dashboard-polish`. No installer/build command has been run for this dashboard-design task. Do not start a Windows build until the user explicitly asks.
-- Validation still pending: run automated tests only (not `npm run build:win`) and inspect the actual UI at desktop/tablet/mobile widths and both themes.
+- Validation: automated tests passed on the draft pull request (166/166, run 48999486261). No installer build step ran for this dashboard task. Visual inspection at desktop/tablet/mobile widths and both themes remains pending.

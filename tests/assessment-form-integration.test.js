@@ -63,7 +63,7 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
     for (const migration of migrations) db.exec(read("database/migrations/" + migration));
     const columns = db.prepare("PRAGMA table_info(pams_assessment_records)").all();
     assert.ok(columns.some(column => column.name === "assessment_fee_json"));
-    for (const name of ["tin","ain","declaration_registered_at","t1_registered_at","exit_date","payment_confirmation","remarks"]) {
+    for (const name of ["tin","declaration_registered_at","t1_registered_at","exit_date","payment_confirmation","remarks"]) {
       assert.ok(columns.some(column => column.name === name), "missing register header column " + name);
     }
     assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='pams_assessment_register_items'").get());
@@ -75,12 +75,12 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
       .run("assessment-test", "2026-12-12T00:00:00.000Z", "1405/9/21", 1, "[]", JSON.stringify(snapshot));
     const stored = db.prepare("SELECT assessment_fee_json FROM pams_assessment_records WHERE id=?").get("assessment-test");
     assert.deepEqual(JSON.parse(stored.assessment_fee_json), snapshot);
-    db.prepare("UPDATE pams_assessment_records SET tin=?,ain=?,declaration_registered_at=?,t1_registered_at=?,exit_date=? WHERE id=?")
-      .run("TIN-01","AIN-02","1405/9/20","1405/9/21","","assessment-test");
+    db.prepare("UPDATE pams_assessment_records SET tin=?,declaration_registered_at=?,t1_registered_at=?,exit_date=? WHERE id=?")
+      .run("TIN-01","1405/9/20","1405/9/21","","assessment-test");
     db.prepare("INSERT INTO pams_assessment_register_items (id,assessment_id,item_number,item_name,goods_description,violation_type,offender_employee_json,write_off_usd,write_off_afn,payment_confirmation,remarks) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
       .run("item-test","assessment-test",1,"قلم اول","شرح جنس","HSC","[]","100.50","7000","پرداخت شد","یادداشت قلم");
-    const header=db.prepare("SELECT tin,ain,declaration_registered_at,t1_registered_at,exit_date FROM pams_assessment_records WHERE id=?").get("assessment-test");
-    assert.equal(header.tin,"TIN-01");assert.equal(header.ain,"AIN-02");assert.equal(header.declaration_registered_at,"1405/9/20");assert.equal(header.t1_registered_at,"1405/9/21");assert.equal(header.exit_date,"");
+    const header=db.prepare("SELECT tin,declaration_registered_at,t1_registered_at,exit_date FROM pams_assessment_records WHERE id=?").get("assessment-test");
+    assert.equal(header.tin,"TIN-01");assert.equal(header.declaration_registered_at,"1405/9/20");assert.equal(header.t1_registered_at,"1405/9/21");assert.equal(header.exit_date,"");
     const child=db.prepare("SELECT item_number,item_name,write_off_usd,write_off_afn,payment_confirmation,remarks FROM pams_assessment_register_items WHERE assessment_id=?").get("assessment-test");
     assert.equal(child.item_number,1);assert.equal(child.item_name,"قلم اول");assert.equal(child.write_off_usd,"100.50");assert.equal(child.write_off_afn,"7000");assert.equal(child.payment_confirmation,"پرداخت شد");assert.equal(child.remarks,"یادداشت قلم");
   } finally {
@@ -125,11 +125,10 @@ test("existing schema version 14 database upgrades to 15 and retains prior asses
     upgraded=databaseApi.initializeDatabase(folder);
     const version=upgraded.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version;
     assert.equal(version,16);
-    const oldRecord=upgraded.prepare("SELECT id,items_json,tin,ain FROM pams_assessment_records WHERE id=?").get("legacy-v14-assessment");
+    const oldRecord=upgraded.prepare("SELECT id,items_json,tin FROM pams_assessment_records WHERE id=?").get("legacy-v14-assessment");
     assert.equal(oldRecord.id,"legacy-v14-assessment");
     assert.equal(JSON.parse(oldRecord.items_json)[0].name,"قلم قدیمی");
     assert.equal(oldRecord.tin,"");
-    assert.equal(oldRecord.ain,"");
     assert.ok(upgraded.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pams_assessment_register_items'").get());
   }finally{
     if(legacy)legacy.close();
@@ -146,7 +145,7 @@ test("assessment save, history list and detail preserve 200 per-item register ro
     const offenders=[{name:"کارمند اول",fatherName:"ولد",personnelNo:"1001",management:"مدیریت بررسی",department:"بخش اول"}];
     const items=Array.from({length:200},(_,index)=>({name:"قلم "+(index+1),goodsDescription:"شرح کامل جنس "+(index+1),tariff:"12345678",quantity:"1",declared:"100",assessed:"120"}));
     const itemRegisterRows=items.map((item,index)=>({itemNumber:index+1,itemName:item.name,goodsDescription:item.goodsDescription,violationType:"HSC",offenderEmployees:offenders,writeOffUsd:"10.50",writeOffAfn:"700",paymentConfirmation:"تأیید شد",remarks:"یادداشت "+(index+1)}));
-    const saved=databaseApi.saveAssessmentRecord(db,{id:"PAMS-REGISTER-200",caseNo:"PCA-200",declarationNo:"",companyName:"شرکت آزمایشی",offenderEmployees:offenders,registerData:{tin:"TIN-1",ain:"AIN-1",declarationRegisteredAt:"1405/09/20",t1RegisteredAt:"1405/09/21",exitDate:""},items,itemRegisterRows,assessmentFeeData:{calculations:{totalAmountAfn:0}},attachmentNote:"آزمایش ثبت بدون ضمیمه با یادداشت توضیحی",attachments:[],difference:20});
+    const saved=databaseApi.saveAssessmentRecord(db,{id:"PAMS-REGISTER-200",caseNo:"PCA-200",declarationNo:"",companyName:"شرکت آزمایشی",offenderEmployees:offenders,registerData:{tin:"TIN-1",declarationRegisteredAt:"1405/09/20",t1RegisteredAt:"1405/09/21",exitDate:""},items,itemRegisterRows,assessmentFeeData:{calculations:{totalAmountAfn:0}},attachmentNote:"آزمایش ثبت بدون ضمیمه با یادداشت توضیحی",attachments:[],difference:20});
     assert.equal(saved.registerItems.length,200);
     assert.equal(saved.registerItems[199].goodsDescription,"شرح کامل جنس 200");
     assert.equal(saved.registerItems[199].offenderEmployees[0].personnelNo,"1001");
@@ -172,7 +171,9 @@ test("assessment register history renders header fields once and each item as a 
   const app=read("app.js");
   const db=read("desktop/database.js");
   const main=read("desktop/main.js");
-  for(const label of ["شماره سنجش","نام شرکت","TIN","AIN","تاریخ ثبت اظهارنامه","تاریخ ثبت T1","تاریخ خروج","شماره قلم","شرح اجناس","نوع تخلف","مشخصات کارمند متخلف","مبلغ کسرشده USD","مبلغ کسرشده AFN","تأییدیه پرداخت","ملاحظات"]) assert.ok(html.includes(label),"missing register column "+label);
+  for(const label of ["شماره سنجش","نام شرکت","TIN","نمبر ثبت اظهارنامه","تاریخ ثبت اظهارنامه","تاریخ ثبت T1","تاریخ خروج","شماره قلم","شرح اجناس","نوع تخلف","مشخصات کارمند متخلف","مبلغ کسرشده USD","مبلغ کسرشده AFN","تأییدیه پرداخت","ملاحظات"]) assert.ok(html.includes(label),"missing register column "+label);
+  assert.doesNotMatch(html,/\bAIN\b|AIN نمبر/);
+  assert.match(app,/escapeHTML\(r\.declarationNo\|\|"—"\)/);
   assert.match(app,/rowspan=/);
   assert.match(app,/registerItems/);
   assert.match(app,/r\.itemRegisterRows\)\&\&r\.itemRegisterRows\.length/);

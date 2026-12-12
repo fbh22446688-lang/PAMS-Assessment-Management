@@ -529,10 +529,10 @@ async function refreshDashboardOverview(){
   if(window.pamsDesktop?.listCompanies)dashboardData.companies=await window.pamsDesktop.listCompanies();
   if(window.pamsDesktop?.listDeclarations)dashboardData.declarations=await window.pamsDesktop.listDeclarations();
   if(window.pamsDesktop?.listAssessments)dashboardData.assessments=await window.pamsDesktop.listAssessments();
-  if(window.pamsDesktop?.listAssessmentViolationEntries)dashboardData.violations=await window.pamsDesktop.listAssessmentViolationEntries();
   if(window.pamsDesktop?.listEmployeeOffenderRecords)dashboardData.employeeOffenders=await window.pamsDesktop.listEmployeeOffenderRecords();
   if(window.pamsDesktop?.listCompanyOffenderRecords)dashboardData.companyOffenders=await window.pamsDesktop.listCompanyOffenderRecords();
  }catch(error){console.warn("Dashboard SQLite refresh failed",error);}
+ dashboardData.violations=dashboardData.assessments.flatMap(assessment=>(assessment.registerItems||[]).filter(item=>String(item.violationType||"").trim()||(item.offenderEmployees||[]).length||dashboardParseAmount(item.writeOffAfn)>0).map(item=>({companyId:assessment.companyId||"",companyName:assessment.companyName||"",amountAfn:dashboardParseAmount(item.writeOffAfn),violationType:item.violationType||"",offenderEmployees:item.offenderEmployees||[]})));
  dashboardData.payments=readPayments();
  const confirmedEntries=dashboardData.violations.filter(v=>Number(v.amountAfn)>0);
  const totalConfirmed=confirmedEntries.reduce((sum,v)=>sum+Number(v.amountAfn||0),0);
@@ -1385,6 +1385,7 @@ async function initializeDesktopAuthentication(){
   $("authLogout").hidden=false;
   const demo=$("demoOperatorControl");if(demo)demo.hidden=true;
   refreshDutyAssessmentOptions().catch(()=>{});
+  refreshDashboardOverview();refreshUnreportedRevenueDashboard();
   resetIdleTimer();
  }
  try{

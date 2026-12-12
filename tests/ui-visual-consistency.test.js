@@ -37,3 +37,22 @@ test("mobile menu and navigation use consistent outline SVG icons", () => {
   assert.match(html, /id="menuToggle"[\s\S]*?<svg viewBox="0 0 24 24"/);
   assert.match(css, /\.icon-btn\.mobile-menu svg/);
 });
+
+test("Dari and English typography is bundled locally for offline desktop use", () => {
+  const pkg = JSON.parse(fs.readFileSync(require.resolve("../package.json"), "utf8"));
+  assert.equal(pkg.dependencies["@fontsource/vazirmatn"], "5.3.0");
+  assert.match(css, /vazirmatn-arabic-400-normal\\.woff2/);
+  assert.match(css, /vazirmatn-arabic-700-normal\\.woff2/);
+  assert.match(css, /vazirmatn-latin-400-normal\\.woff2/);
+  assert.match(css, /vazirmatn-latin-700-normal\\.woff2/);
+  assert.doesNotMatch(css, /https?:\\/\\/[^)]*\\.(?:woff2?|ttf)/i);
+});
+
+test("Windows installer is configured to generate and use the PAMS ICO emblem", () => {
+  const pkg = JSON.parse(fs.readFileSync(require.resolve("../package.json"), "utf8"));
+  const script = fs.readFileSync(require.resolve("../scripts/create-windows-icon.ps1"), "utf8");
+  assert.equal(pkg.build.win.icon, "assets/pams.ico");
+  assert.match(pkg.scripts["prebuild:win"], /create-windows-icon\\.ps1/);
+  assert.match(script, /pams\\.ico/);
+  assert.match(script, /ImageFormat\\]::Png/);
+});

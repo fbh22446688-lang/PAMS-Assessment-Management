@@ -168,3 +168,14 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Second CI attempt (run 48974455108): 115/116 passed. The remaining failure was an incorrect test case: Jalali month 2 has 31 days, so 1404/2/31 is valid. The invalid-date test was corrected to 1404/7/31 (Jalali months 7–11 have 30 days) in commit d697b7635257175473df789f8ff1e1a96a519b45. A fresh run for this corrected test commit is pending discovery.
 
 - Corrected CI verification: GitHub Actions run 48974507309 completed successfully. All 116 automated tests passed, zero failed, including the Solar Hijri date validation and land-fee calculation tests. This verifies automated Node tests only; the assessment UI integration and Electron runtime remain untested.
+
+
+## Assessment fee form and SQLite integration — 2026-12-12
+- Added an assessment-form section for vehicle count, per-vehicle scale/weight fee, wire-seal fee, local/foreign soil-fee choice and per-vehicle amount, selectable electronic form/attachment components, Solar Hijri T1 registration/exit dates, land-fee base and daily percentage rate.
+- The form normalizes Persian/Arabic numerals in dates and sends raw inputs to the shared `calculateAssessmentFeeData` domain function. It previews per-fee totals and combined AFN total; incomplete or invalid T1/rate/vehicle inputs block finalization.
+- Electron main process independently recalculates the fee bundle before accepting the assessment record; renderer-provided calculated totals are not trusted.
+- Added migration 013 (`assessment_fee_json`) and updated SQLite save/list/get paths to persist and return the fee calculation snapshot. Audit metadata now records the total, vehicle count, soil selection, electronic selection and land calendar days.
+- Assessment draft persistence now includes the new input fields; final confirmation and assessment history display the combined entered fee total.
+- The amounts are operator-entered values pending approved tariff configuration. Workbook sample amounts are not automatically populated and must not be treated as official. No automatic rate catalog, admin approval workflow, or independent legal validation has been implemented yet.
+- Automated tests added: shared fee-bundle cases and static integration checks for renderer/main/database syntax, form controls, main-process recalculation and SQLite migration wiring. First integration CI run exposed an argument-name mismatch in the per-vehicle helper; corrected in commit `8901db05818578aba9be1eb5755b93c9f57f68f8`. A passing CI run for the complete current integration is still pending; do not claim green until verified.
+- Manual Electron UI testing, migration against an existing user database, and an end-to-end save/reopen check remain outstanding.

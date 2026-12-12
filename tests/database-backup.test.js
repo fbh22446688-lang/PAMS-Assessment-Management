@@ -16,7 +16,7 @@ test("SQLite backup is a consistent, integrity-checked copy of the complete PAMS
     const result=createDatabaseBackup(db,backupPath);
     assert.equal(result.schemaVersion,15);
     assert.ok(result.sizeBytes>4096);
-    assert.deepEqual(validateDatabaseBackup(backupPath),{valid:true,schemaVersion:15});
+    assert.deepEqual(validateDatabaseBackup(backupPath),{valid:true,schemaVersion:16});
     assert.throws(()=>createDatabaseBackup(db,backupPath),/BACKUP_TARGET_ALREADY_EXISTS/);
   }finally{
     if(db)db.close();
@@ -40,7 +40,7 @@ test("SQLite restore swaps in a verified snapshot and retains the previous datab
     assert.equal(result.restored,true);
     assert.ok(result.previousBackupPath&&fs.existsSync(result.previousBackupPath));
     assert.equal(db.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='post_backup_marker'").get(),undefined);
-    assert.equal(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,15);
+    assert.equal(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,16);
   }finally{
     if(db)db.close();
     fs.rmSync(folder,{recursive:true,force:true});

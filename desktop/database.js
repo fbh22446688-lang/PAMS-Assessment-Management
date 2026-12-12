@@ -3,7 +3,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 
-const MIGRATION_VERSION = 4;
+const MIGRATION_VERSION = 5;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -42,6 +42,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 2, "002_assessment_evidence", "002_assessment_evidence.sql");
     applyMigration(db, 3, "003_assessment_declaration_links", "003_assessment_declaration_links.sql");
     applyMigration(db, 4, "004_declaration_office_label", "004_declaration_office_label.sql");
+    applyMigration(db, 5, "005_duty_comparison_snapshots", "005_duty_comparison_snapshots.sql");
   } catch (error) {
     db.close();
     throw error;
@@ -186,6 +187,29 @@ function getAssessmentRecord(db,id) {
   return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }
 
+
+function saveDutyComparisonSnapshot(db, input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("INVALID_COMPARISON");
+  const id = String(input.id || crypto.randomUUID()).slice(0, 80);
+  const assessmentId = String(input.assessmentId || "").slice(0, 80);
+  const ruleVersion = String(input.ruleVersion || "").trim().slice(0, 100);
+  const comparison = input.comparison;
+  if (!assessmentId || !ruleVersion || !comparison || typeof comparison !== "object" || Array.isArray(comparison)) throw new Error("INVALID_COMPARISON");
+  if (!["incomplete", "pending_authorized_review"].includes(comparison.status)) throw new Error("INVALID_COMPARISON_STATUS");
+  const snapshot = JSON.stringify(comparison);
+  if (snapshot.length > 1000000) throw new Error("COMPARISON_TOO_LARGE");
+  db.prepare("INSERT INTO pams_duty_comparison_snapshots (id,assessment_id,rule_version,comparison_status,snapshot_json) VALUES (?,?,?,?,?)")
+    .run(id, assessmentId, ruleVersion, comparison.status, snapshot);
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.duty_comparison.snapshot', 'duty_comparison', ?, 'success', ?)")
+    .run(crypto.randomUUID(), id, JSON.stringify({assessmentId,ruleVersion,status:comparison.status}));
+  return {id,assessmentId,ruleVersion,status:comparison.status,created:true};
+}
+function listDutyComparisonSnapshots(db, assessmentId) {
+  if (typeof assessmentId !== "string" || !assessmentId || assessmentId.length > 80) throw new Error("INVALID_ASSESSMENT_ID");
+  return db.prepare("SELECT id,assessment_id AS assessmentId,rule_version AS ruleVersion,comparison_status AS status,snapshot_json AS snapshotJson,created_at AS createdAt FROM pams_duty_comparison_snapshots WHERE assessment_id=? ORDER BY created_at,id")
+    .all(assessmentId).map(row => ({...row,comparison:JSON.parse(row.snapshotJson),snapshotJson:undefined}));
+}
+
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();
@@ -194,4 +218,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots };

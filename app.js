@@ -353,31 +353,49 @@ function renderGenericModule(key){
 
 
 const VIOLATION_KEY="pams_violations_v1";
-function readViolations(){try{const raw=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");if(!Array.isArray(raw))return [];const clean=raw.map(v=>({...v,status:v.status==="تأییدشده"?"تأییدشده":"تحت بررسی"}));if(JSON.stringify(clean)!==JSON.stringify(raw))localStorage.setItem(VIOLATION_KEY,JSON.stringify(clean));return clean;}catch(e){return [];}}
-function renderViolations(){
+let violationCache=null;
+function readViolations(){
+ if(Array.isArray(violationCache))return violationCache;
+ try{const raw=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");if(!Array.isArray(raw))return [];const clean=raw.map(v=>({...v,status:v.status==="تأییدشده"?"تأییدشده":"تحت بررسی"}));if(JSON.stringify(clean)!==JSON.stringify(raw))localStorage.setItem(VIOLATION_KEY,JSON.stringify(clean));return clean;}catch(e){return [];}
+}
+async function loadViolationsFromStore(){
+ if(!window.pamsDesktop?.listViolations){violationCache=readViolations();return violationCache;}
+ try{
+  const legacy=readViolations();
+  if(legacy.length&&desktopUserRole==="admin"&&window.pamsDesktop.importLegacyViolationRecords)await window.pamsDesktop.importLegacyViolationRecords(legacy);
+  violationCache=await window.pamsDesktop.listViolations();
+ }catch(error){console.error("SQLite violations load failed",error);throw error;}
+ return violationCache;
+}
+async function renderViolations(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="violations";
- const companies=readMaster("companies"),declarations=readMaster("declarations");
+ try{await loadViolationsFromStore();}catch(error){root.innerHTML='<div class="notice">خواندن تخلفات از پایگاه داده انجام نشد: '+escapeHTML(error.message||"خطای نامشخص")+'</div>';return;}
+ let companies=readMaster("companies"),declarations=readMaster("declarations");
+ if(window.pamsDesktop?.listCompanies){
+  try{companies=await window.pamsDesktop.listCompanies("");declarations=await window.pamsDesktop.listDeclarations("");}
+  catch(error){root.innerHTML='<div class="notice">خواندن شرکت‌ها و اظهارنامه‌ها انجام نشد: '+escapeHTML(error.message||"خطای نامشخص")+'</div>';return;}
+ }
  const rows=readViolations();
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>ثبت و مدیریت تخلفات</h3><p>هر مورد با شرکت، اظهارنامه، نوع و وضعیت مستقل ثبت می‌شود.</p></div><span class="tag warning">ثبت محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>ثبت و مدیریت تخلفات</h3><p>هر مورد با شرکت، اظهارنامه، نوع و وضعیت مستقل ثبت می‌شود.</p></div><span class="tag '+(window.pamsDesktop?"success":"warning")+'">'+(window.pamsDesktop?"پایگاه داده SQLite":"ثبت محلی مرورگر")+'</span></div>'+
  '<form id="violationForm"><div class="form-grid">'+
  '<label>شرکت / واردکننده<select id="v-company"><option value="">انتخاب شرکت</option>'+companies.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("")+'</select></label>'+
  '<label>اظهارنامه مرتبط<select id="v-declaration"><option value="">بدون انتخاب</option>'+declarations.map(d=>'<option value="'+escapeHTML(d.id)+'">'+escapeHTML(d.number)+' — '+escapeHTML(d.companyName||"")+'</option>').join("")+'</select></label>'+
- '<label>نوع / عنوان مورد<input id="v-type" required placeholder="عنوان مورد یا تخلف"></label>'+
+ '<label>نوع / عنوان مورد<input id="v-type" required maxlength="250" placeholder="عنوان مورد یا تخلف"></label>'+
  '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>تأییدشده</option></select></label>'+
  '<label>مبلغ مرتبط (در صورت تثبیت)<input id="v-amount" type="number" min="0" step="any" placeholder="فقط مبلغ تأییدشده"></label>'+
- '<label>تاریخ ثبت<input id="v-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label></div>'+
- '<label class="wide-label">شرح و مستندات<textarea id="v-note" rows="2" placeholder="شرح واقعه، اسناد و دلیل وضعیت"></textarea></label>'+
+ '<label>تاریخ ثبت<input id="v-date" maxlength="40" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label></div>'+
+ '<label class="wide-label">شرح و مستندات<textarea id="v-note" rows="2" maxlength="5000" placeholder="شرح واقعه، اسناد و دلیل وضعیت"></textarea></label>'+
  '<div class="assessment-actions"><button class="primary-btn" type="submit">ثبت مورد</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست موارد ثبت‌شده</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="v-search" placeholder="جستجو..."></div>'+
  '<div class="table-scroll"><table><thead><tr><th>شرکت</th><th>اظهارنامه</th><th>عنوان</th><th>وضعیت</th><th>مبلغ</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="v-rows"></tbody></table></div>'+
- '<div class="notice">مورد تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
+ '<div class="notice">مورد تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. در حساب‌های محدود به گمرک، ثبت مورد باید به اظهارنامه همان گمرک وصل باشد.</div>';
  const form=$("violationForm");
  function draw(q=""){
   const data=readViolations().filter(v=>JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
-  $("v-rows").innerHTML=data.map(v=>'<tr><td>'+escapeHTML(v.companyName||"—")+'</td><td>'+escapeHTML(v.declarationNo||"—")+'</td><td>'+escapeHTML(v.type)+'</td><td><span class="tag '+(v.status==="تأییدشده"?"success":v.status==="تحت بررسی"?"warning":"info")+'">'+escapeHTML(v.status)+'</span></td><td>'+escapeHTML(v.status==="تأییدشده"?(v.amount||"—"):"—")+'</td><td>'+escapeHTML(v.date||"—")+'</td><td><button class="text-btn" data-v-status="'+escapeHTML(v.id)+'">تغییر وضعیت</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">موردی ثبت نشده است.</td></tr>';
+  $("v-rows").innerHTML=data.map(v=>'<tr><td>'+escapeHTML(v.companyName||"—")+'</td><td>'+escapeHTML(v.declarationNo||"—")+'</td><td>'+escapeHTML(v.type)+'</td><td><span class="tag '+(v.status==="تأییدشده"?"success":"warning")+'">'+escapeHTML(v.status)+'</span></td><td>'+escapeHTML(v.status==="تأییدشده"?(v.amount||"—"):"—")+'</td><td>'+escapeHTML(v.date||"—")+'</td><td><button class="text-btn" data-v-status="'+escapeHTML(v.id)+'">تغییر وضعیت</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">موردی ثبت نشده است.</td></tr>';
  }
- form.addEventListener("submit",e=>{
+ form.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!requirePermission("violations.create","ثبت مورد تخلف"))return;
   const companyId=$("v-company").value,declId=$("v-declaration").value;
@@ -387,24 +405,31 @@ function renderViolations(){
   if(decl&&decl.companyId!==companyId){alert("اظهارنامه انتخاب‌شده مربوط به این شرکت نیست.");return;}
   if(status!=="تأییدشده"&&amount){alert("مبلغ را تنها پس از تأیید مورد وارد کنید.");return;}
   const rec={id:"VIO-"+Date.now(),companyId,companyName:company.name,declarationId:declId,declarationNo:decl?.number||"",type:$("v-type").value.trim(),status,amount,date:$("v-date").value.trim(),note:$("v-note").value.trim(),createdAt:new Date().toISOString()};
-  const all=readViolations();all.push(rec);
-  try{localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("ثبت مورد تخلف",rec.type+" / "+rec.companyName);form.reset();draw($("v-search").value);}
-  catch(err){alert("ذخیره انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+  try{
+   if(window.pamsDesktop?.saveViolation){await window.pamsDesktop.saveViolation(rec);violationCache=await window.pamsDesktop.listViolations();}
+   else{const all=readViolations();all.push(rec);localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));violationCache=all;}
+   logMaster("ثبت مورد تخلف",rec.type+" / "+rec.companyName);form.reset();draw($("v-search").value);
+  }catch(err){alert("ذخیره تخلف انجام نشد: "+(err.message||"خطای نامشخص"));}
  });
  $("v-search").addEventListener("input",e=>draw(e.target.value));
- $("v-rows").addEventListener("click",e=>{
+ $("v-rows").addEventListener("click",async e=>{
   const b=e.target.closest("[data-v-status]");if(!b)return;
   const all=readViolations(),v=all.find(x=>x.id===b.dataset.vStatus);if(!v)return;
   const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / تأییدشده",v.status);
   if(!next)return;
-  if(!requirePermission(next==="تأییدشده"?"violations.confirm":"violations.review","تغییر وضعیت مورد"))return;
   if(!["تحت بررسی","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
+  if(!requirePermission(next==="تأییدشده"?"violations.confirm":"violations.review","تغییر وضعیت مورد"))return;
   if(next!=="تأییدشده")v.amount="";
   v.status=next;v.updatedAt=new Date().toISOString();
-  localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("تغییر وضعیت مورد",v.id+" → "+next);draw($("v-search").value);
+  try{
+   if(window.pamsDesktop?.saveViolation){await window.pamsDesktop.saveViolation(v);violationCache=await window.pamsDesktop.listViolations();}
+   else{localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));violationCache=all;}
+   logMaster("تغییر وضعیت مورد",v.id+" → "+next);draw($("v-search").value);
+  }catch(err){alert("تغییر وضعیت ذخیره نشد: "+(err.message||"خطای نامشخص"));}
  });
  draw();
 }
+
 
 
 const PAYMENT_KEY="pams_payments_v1";
@@ -770,10 +795,10 @@ async function renderEmployees(){
  $("e-search").addEventListener("input",e=>draw(e.target.value));draw();syncGroupChecks();
  renderEmployeeOffenderReport();
 }
-function renderReports(){
+async function renderReports(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="reports";
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>گزارش‌ها و آمار</h3><p>گزارش بر اساس داده‌های ثبت‌شده در همین مرورگر</p></div><span class="tag warning">گزارش محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>گزارش‌ها و آمار</h3><p>گزارش بر اساس داده‌های ثبت‌شده</p></div><span class="tag '+(window.pamsDesktop?"success":"warning")+'">'+(window.pamsDesktop?"پایگاه داده SQLite":"گزارش محلی")+"</span></div>'+
  '<div class="form-grid"><label>جستجو در شرکت / عنوان<input id="r-search" placeholder="نام شرکت یا عنوان مورد"></label><label>وضعیت<select id="r-status"><option value="">همه وضعیت‌ها</option><option>تأییدشده</option><option>تحت بررسی</option></select></label></div>'+
  '<div class="assessment-actions"><button class="outline-btn" id="r-export">خروجی CSV گزارش</button><button class="primary-btn" id="r-print">چاپ گزارش</button></div>'+
  '<div class="stats-grid" id="r-stats"></div><div class="panel-title"><div><h3>گزارش تخلفات و پرداخت‌ها</h3><p>مبالغ بر اساس موارد تأییدشده و دفتر پرداخت محاسبه می‌شوند.</p></div></div>'+

@@ -54,12 +54,17 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
     "007_device_trust_registry.sql", "008_user_authentication.sql",
     "009_user_display_name.sql", "010_password_recovery_requests.sql",
     "011_customs_office_scope.sql", "012_local_messaging.sql",
-    "013_assessment_fee_data.sql"
+    "013_assessment_fee_data.sql", "014_tariff_versions.sql",
+    "015_assessment_register_rows.sql"
   ];
   try {
     for (const migration of migrations) db.exec(read("database/migrations/" + migration));
     const columns = db.prepare("PRAGMA table_info(pams_assessment_records)").all();
     assert.ok(columns.some(column => column.name === "assessment_fee_json"));
+    for (const name of ["tin","ain","declaration_registered_at","t1_registered_at","exit_date","payment_confirmation","remarks"]) {
+      assert.ok(columns.some(column => column.name === name), "missing register header column " + name);
+    }
+    assert.ok(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name='pams_assessment_register_items'").get());
     const column = columns.find(item => item.name === "assessment_fee_json");
     assert.equal(column.dflt_value, "'{}'");
     assert.equal(column.notnull, 1);
@@ -68,7 +73,28 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
       .run("assessment-test", "2026-12-12T00:00:00.000Z", "1405/9/21", 1, "[]", JSON.stringify(snapshot));
     const stored = db.prepare("SELECT assessment_fee_json FROM pams_assessment_records WHERE id=?").get("assessment-test");
     assert.deepEqual(JSON.parse(stored.assessment_fee_json), snapshot);
+    db.prepare("UPDATE pams_assessment_records SET tin=?,ain=?,declaration_registered_at=?,t1_registered_at=?,exit_date=? WHERE id=?")
+      .run("TIN-01","AIN-02","1405/9/20","1405/9/21","","assessment-test");
+    db.prepare("INSERT INTO pams_assessment_register_items (id,assessment_id,item_number,item_name,goods_description,violation_type,offender_employee_json,write_off_usd,write_off_afn,payment_confirmation,remarks) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
+      .run("item-test","assessment-test",1,"قلم اول","شرح جنس","HSC","[]","100.50","7000","پرداخت شد","یادداشت قلم");
+    const header=db.prepare("SELECT tin,ain,declaration_registered_at,t1_registered_at,exit_date FROM pams_assessment_records WHERE id=?").get("assessment-test");
+    assert.deepEqual(header,{tin:"TIN-01",ain:"AIN-02",declaration_registered_at:"1405/9/20",t1_registered_at:"1405/9/21",exit_date:""});
+    const child=db.prepare("SELECT item_number,item_name,write_off_usd,write_off_afn,payment_confirmation,remarks FROM pams_assessment_register_items WHERE assessment_id=?").get("assessment-test");
+    assert.deepEqual(child,{item_number:1,item_name:"قلم اول",write_off_usd:"100.50",write_off_afn:"7000",payment_confirmation:"پرداخت شد",remarks:"یادداشت قلم"});
   } finally {
     db.close();
   }
+});
+
+test("assessment register history renders header fields once and each item as a child row", () => {
+  const html=read("index.html");
+  const app=read("app.js");
+  const db=read("desktop/database.js");
+  const main=read("desktop/main.js");
+  for(const label of ["شماره سنجش","نام شرکت","TIN","AIN","تاریخ ثبت اظهارنامه","تاریخ ثبت T1","تاریخ خروج","شماره قلم","شرح اجناس","نوع تخلف","مشخصات کارمند متخلف","مبلغ کسرشده USD","مبلغ کسرشده AFN","تأییدیه پرداخت","ملاحظات"]) assert.ok(html.includes(label),"missing register column "+label);
+  assert.match(app,/rowspan=/);
+  assert.match(app,/registerItems/);
+  assert.match(db,/FROM pams_assessment_register_items WHERE assessment_id=\?/);
+  assert.match(main,/ASSESSMENT_REGISTER_ITEM_COUNT_MISMATCH/);
+  assert.match(main,/INVALID_ASSESSMENT_REGISTER_AMOUNT_/);
 });

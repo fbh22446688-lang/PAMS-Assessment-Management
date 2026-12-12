@@ -689,28 +689,19 @@ async function renderEmployeeOffenderReport(){
 async function renderCompanyOffenderReport(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root||!window.pamsDesktop?.listCompanyOffenderRecords)return;
  let entries=[];try{entries=await window.pamsDesktop.listCompanyOffenderRecords();}catch(error){root.insertAdjacentHTML("beforeend",'<div class="notice">گزارش شرکت‌های متخلف بارگذاری نشد: '+escapeHTML(error.message||"خطا")+'</div>');return;}
- const companies=new Map();
- for(const entry of entries){
-  const key=String(entry.companyId||entry.companyName||"").trim().toLowerCase();if(!key)continue;
-  if(!companies.has(key))companies.set(key,{companyName:entry.companyName,tin:entry.tin,ain:entry.ain,records:[],total:0,cases:new Set()});
-  const company=companies.get(key);company.records.push(entry);company.total+=Number(entry.amountAfn)||0;company.cases.add(entry.assessmentId);
- }
- const groups=Array.from(companies.values()).sort((a,b)=>b.records.length-a.records.length);
- const totalCount=groups.reduce((n,x)=>n+x.records.length,0),totalAmount=groups.reduce((n,x)=>n+x.total,0);
+ const totalCount=entries.length,totalAmount=entries.reduce((sum,entry)=>sum+(Number(entry.amountAfn)||0),0);
  const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
- section.innerHTML='<div class="panel-title"><div><h3>شرکت‌های متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>تخلفات و مبالغ از سنجش‌های مرتبط با هر شرکت استخراج می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
- '<div class="stats-grid"><div class="stat-card"><span>تعداد شرکت‌های متخلف</span><b>'+groups.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
- '<div class="form-grid"><label>جستجوی شرکت<input id="offender-company-search" placeholder="نام شرکت، TIN یا AIN"></label></div>'+
- '<div class="table-scroll"><table><thead><tr><th>نام شرکت</th><th>TIN</th><th>AIN</th><th>تعداد پرونده‌ها</th><th>تعداد تخلفات</th><th>مجموع مبلغ (AFN)</th></tr></thead><tbody id="offender-company-summary"></tbody></table></div>'+
- '<div class="panel-title"><div><h3>جزئیات تخلفات شرکت‌ها</h3></div></div><div class="table-scroll"><table><thead><tr><th>نام شرکت</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-company-details"></tbody></table></div>'+
- '<div class="notice">تعداد تخلفات بر اساس ردیف‌های تخلف ثبت‌شده محاسبه می‌شود؛ تعداد پرونده‌ها جداگانه و بر اساس سنجش‌های یکتا است. مبالغ فقط از write-off AFN در دیتابیس گرفته می‌شود.</div>';
+ section.innerHTML='<div class="panel-title"><div><h3>شرکت‌های متخلف — گزارش مستقیم از دیتابیس سنجش‌ها</h3><p>هر ردیف یک مورد تخلف ثبت‌شده برای شرکت را نشان می‌دهد.</p></div><span class="tag success">SQLite</span></div>'+
+ '<div class="stats-grid"><div class="stat-card"><span>مجموع تعداد تخلفات</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
+ '<div class="form-grid"><label>جستجوی شرکت یا اظهارنامه<input id="offender-company-search" placeholder="نام شرکت، TIN، AIN یا شماره اظهارنامه"></label></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>شماره</th><th>اسم شرکت</th><th>شماره تشخیصیه (TIN)</th><th>شماره AIN</th><th>شماره اظهارنامه</th><th>تاریخ ثبت اظهارنامه</th><th>مبلغ تخلف (AFN)</th></tr></thead><tbody id="offender-company-details"></tbody></table></div>'+
+ '<div class="notice">اطلاعات از سنجش‌های ذخیره‌شده در SQLite گرفته می‌شود. تاریخ فقط از تاریخ ثبت اظهارنامه خوانده می‌شود؛ اگر در سنجش ثبت نشده باشد، خالی نمایش داده می‌شود. مبلغ از مبلغ تخلف افغانی هر قلم گرفته می‌شود.</div>';
  root.appendChild(section);
- const summary=section.querySelector("#offender-company-summary"),details=section.querySelector("#offender-company-details"),search=section.querySelector("#offender-company-search");
+ const details=section.querySelector("#offender-company-details"),search=section.querySelector("#offender-company-search");
  function draw(q=""){
   const term=normalizeSearchText(q);
-  const visible=groups.filter(x=>normalizeSearchText([x.companyName,x.tin,x.ain].join(" ")).includes(term));
-  summary.innerHTML=visible.map(x=>'<tr><td>'+escapeHTML(x.companyName||"—")+'</td><td>'+escapeHTML(x.tin||"—")+'</td><td>'+escapeHTML(x.ain||"—")+'</td><td>'+x.cases.size.toLocaleString("fa-AF")+'</td><td>'+x.records.length.toLocaleString("fa-AF")+'</td><td>'+x.total.toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">موردی یافت نشد.</td></tr>';
-  details.innerHTML=visible.flatMap(x=>x.records.map(r=>({company:x.companyName,record:r}))).map(({company,r})=>'<tr><td>'+escapeHTML(company||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.violationType||r.itemName||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">هیچ شرکت متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
+  const visible=entries.filter(r=>normalizeSearchText([r.companyName,r.tin,r.ain,r.declarationNo].join(" ")).includes(term));
+  details.innerHTML=visible.map((r,index)=>'<tr><td>'+ (index+1).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(r.tin||"—")+'</td><td>'+escapeHTML(r.ain||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.declarationRegistrationDate||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">هیچ شرکت متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
  }
  search.addEventListener("input",e=>draw(e.target.value));draw();
 }

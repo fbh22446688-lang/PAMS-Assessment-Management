@@ -306,6 +306,96 @@ $("tableSearch").addEventListener("input",e=>renderRecords(e.target.value));
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.go)));
 
+const GLOBAL_SEARCH_PAGES={company:"companies",declaration:"declarations",assessment:"assessment",duty_comparison:"assessment",violation:"violations",payment:"payments",employee:"employees",activity:"audit",audit:"audit"};
+let globalSearchResults=[];
+let globalSearchContextIndex=-1;
+function normalizeSearchText(value){
+ return String(value??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).toLowerCase();
+}
+function searchRecordDate(record){
+ for(const key of ["date","savedAt","saved_at","createdAt","created_at","updatedAt","updated_at","at","occurred_at","recordedAt","recorded_at"]){if(record&&record[key])return String(record[key]).slice(0,10);}
+ return "";
+}
+function globalDateMatches(record,from,to){
+ const date=normalizeSearchText(searchRecordDate(record)).replace(/[^0-9/.-]/g,"").replaceAll("/","-").slice(0,10);
+ const norm=v=>normalizeSearchText(v).replace(/[^0-9/.-]/g,"").replaceAll("/","-").slice(0,10);
+ if(!from&&!to)return true;if(!date)return false;
+ const a=norm(from),b=norm(to);return (!a||date>=a)&&(!b||date<=b);
+}
+function flattenSearchRecord(value){
+ if(value===null||value===undefined)return "";
+ if(typeof value==="string"||typeof value==="number"||typeof value==="boolean")return String(value);
+ if(Array.isArray(value))return value.map(flattenSearchRecord).join(" ");
+ if(typeof value==="object")return Object.entries(value).filter(([k])=>!["dataUrl","file_data","buffer","sha256","permissions","password_hash"].includes(k)).map(([k,v])=>k+" "+flattenSearchRecord(v)).join(" ");
+ return "";
+}
+function collectBrowserSearchResults(query,from,to){
+ const found=[];
+ const pages=[["pams_companies_v1","company","شرکت"],["pams_declarations_v1","declaration","اظهارنامه"],["pams_assessment_archive_v1","assessment","سنجش"],["pams_violations_v1","violation","تخلف"],["pams_payments_v1","payment","پرداخت"],["pams_employees_v1","employee","کارمند"],["pams_activity_log_v1","activity","تاریخچه"],["pams_duty_comparisons_v1","duty_comparison","مقایسه فیس"]];
+ for(const [storageKey,type,label] of pages){
+  let rows=[];try{const parsed=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(parsed))rows=parsed;}catch(e){}
+  rows.forEach(record=>{
+   const text=normalizeSearchText(flattenSearchRecord(record));
+   if((!query||text.includes(query))&&globalDateMatches(record,from,to)){
+    const title=record.name||record.number||record.caseNo||record.case_no||record.id||record.type||label;
+    const date=searchRecordDate(record);
+    found.push({type,label,title:String(title),summary:flattenSearchRecord(record).slice(0,260),date,record,page:GLOBAL_SEARCH_PAGES[type]||"dashboard",source:"browser"});
+   }
+  });
+ }
+ return found;
+}
+function renderGlobalSearchResults(rows){
+ $("globalSearchRows").innerHTML=rows.map((r,i)=>'<tr class="global-search-row" data-global-result="'+i+'" tabindex="0"><td><span class="tag info">'+escapeHTML(r.label)+'</span></td><td>'+escapeHTML(r.title)+'</td><td class="global-search-summary">'+escapeHTML(r.summary)+'</td><td>'+escapeHTML(r.date||"—")+'</td></tr>').join("")||'<tr><td colspan="4" class="empty-cell">با این معیارها نتیجه‌ای پیدا نشد.</td></tr>';
+ $("globalSearchStatus").textContent="تعداد نتایج: "+rows.length.toLocaleString("fa-AF")+" · جستجو در داده‌های ذخیره‌شده این دستگاه";
+}
+async function runGlobalSearch(){
+ const query=normalizeSearchText($("globalSearchQuery").value.trim()),from=$("globalSearchFrom").value.trim(),to=$("globalSearchTo").value.trim();
+ if(!query&&!from&&!to){$("globalSearchStatus").textContent="لطفاً عبارت جستجو یا تاریخ شروع/ختم را وارد کنید.";return;}
+ if(from&&to&&normalizeSearchText(from)>normalizeSearchText(to)){alert("تاریخ شروع نباید بعد از تاریخ ختم باشد.");return;}
+ $("globalSearchStatus").textContent="در حال جستجو در تمام منابع اطلاعاتی...";
+ let rows=collectBrowserSearchResults(query,from,to);
+ if(window.pamsDesktop?.searchAllRecords){
+  try{const dbRows=await window.pamsDesktop.searchAllRecords({query,fromDate:from,toDate:to});rows=rows.concat((dbRows||[]).map(r=>({...r,source:"sqlite"})));}
+  catch(error){$("globalSearchStatus").textContent="جستجوی پایگاه داده محلی ناموفق بود؛ نتایج مرورگر نمایش داده می‌شود.";}
+ }
+ const unique=new Map();rows.forEach(r=>unique.set([r.type,r.recordId||r.record?.id||r.title,r.date].join("|"),r));
+ globalSearchResults=Array.from(unique.values()).slice(0,500);renderGlobalSearchResults(globalSearchResults);
+}
+function closeGlobalSearchContext(){const menu=$("globalSearchContext");if(menu)menu.hidden=true;globalSearchContextIndex=-1;}
+function openGlobalSearchRecord(index){
+ const row=globalSearchResults[index];if(!row)return;closeGlobalSearchContext();
+ showPage(row.page||GLOBAL_SEARCH_PAGES[row.type]||"dashboard");
+ const detail=row.record||row.details||{};
+ if(row.type==="assessment"&&row.source==="sqlite"&&row.recordId&&window.pamsDesktop?.getAssessment){
+  window.pamsDesktop.getAssessment(row.recordId).then(full=>showGlobalRecordModal(row,full||detail)).catch(()=>showGlobalRecordModal(row,detail));
+ }else showGlobalRecordModal(row,detail);
+}
+function showGlobalRecordModal(row,record){
+ let modal=$("globalRecordModal");
+ if(!modal){modal=document.createElement("div");modal.id="globalRecordModal";modal.className="global-record-modal";document.body.appendChild(modal);}
+ const safe={...record};delete safe.attachments;delete safe.dataUrl;delete safe.file_data;
+ modal.innerHTML='<div class="global-record-card" role="dialog" aria-modal="true"><div class="panel-title"><div><h3>فایل اصلی: '+escapeHTML(row.label)+' — '+escapeHTML(row.title)+'</h3><p>جزئیات رکورد اصلی ذخیره‌شده</p></div><button type="button" class="outline-btn" id="globalRecordClose">بستن</button></div><pre>'+escapeHTML((JSON.stringify(safe,null,2)||"{}").slice(0,24000))+'</pre><div class="assessment-actions"><button type="button" class="primary-btn" id="globalRecordGo">رفتن به بخش اصلی</button></div></div>';
+ modal.hidden=false;$("globalRecordClose").addEventListener("click",()=>modal.hidden=true);
+ $("globalRecordGo").addEventListener("click",()=>{modal.hidden=true;showPage(row.page||GLOBAL_SEARCH_PAGES[row.type]||"dashboard");});
+}
+function initializeGlobalSearch(){
+ $("globalSearchButton").addEventListener("click",runGlobalSearch);
+ $("globalSearchQuery").addEventListener("keydown",e=>{if(e.key==="Enter")runGlobalSearch();});
+ ["globalSearchFrom","globalSearchTo"].forEach(id=>$(id).addEventListener("keydown",e=>{if(e.key==="Enter")runGlobalSearch();}));
+ $("globalSearchRows").addEventListener("contextmenu",e=>{
+  const tr=e.target.closest("[data-global-result]");if(!tr)return;e.preventDefault();globalSearchContextIndex=Number(tr.dataset.globalResult);
+  const menu=$("globalSearchContext");menu.hidden=false;menu.style.top=Math.min(window.innerHeight-70,Math.max(8,e.clientY))+"px";menu.style.left=Math.min(window.innerWidth-230,Math.max(8,e.clientX))+"px";
+ });
+ $("globalSearchRows").addEventListener("dblclick",e=>{const tr=e.target.closest("[data-global-result]");if(tr)openGlobalSearchRecord(Number(tr.dataset.globalResult));});
+ $("globalSearchRows").addEventListener("keydown",e=>{if(e.key==="Enter"){const tr=e.target.closest("[data-global-result]");if(tr)openGlobalSearchRecord(Number(tr.dataset.globalResult));}});
+ $("globalSearchOpen").addEventListener("click",()=>openGlobalSearchRecord(globalSearchContextIndex));
+ document.addEventListener("click",e=>{if(!e.target.closest("#globalSearchContext"))closeGlobalSearchContext();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeGlobalSearchContext();const modal=$("globalRecordModal");if(modal)modal.hidden=true;}});
+}
+initializeGlobalSearch();
+
+
 const EMPLOYEE_KEY="pams_employees_v1";
 function readEmployees(){try{const x=JSON.parse(localStorage.getItem(EMPLOYEE_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return [];}}
 const EMPLOYEE_PERMISSION_GROUPS=[

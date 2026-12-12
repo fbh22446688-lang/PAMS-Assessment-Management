@@ -39,6 +39,7 @@ async function renderSQLiteCompanies(){
  $("sqlite-company-cancel").addEventListener("click",reset);$("sqlite-company-search").addEventListener("input",draw);
  $("sqlite-company-rows").addEventListener("click",async e=>{const edit=e.target.closest("[data-sqlite-edit]"),del=e.target.closest("[data-sqlite-delete]");if(edit){const rows=await window.pamsDesktop.listCompanies("");const row=rows.find(x=>x.id===edit.dataset.sqliteEdit);if(!row)return;editId=row.id;fields.forEach(k=>$("sqlite-company-"+k).value=row[k]||"");$("sqlite-company-save").textContent="ذخیره تغییرات";$("sqlite-company-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}if(del){if(!requirePermission("companies.deactivate","غیرفعال‌سازی شرکت"))return;if(readMaster("declarations").some(d=>d.companyId===del.dataset.sqliteDelete)){alert("این شرکت در یک یا چند اظهارنامه محلی استفاده شده است و حذف آن مجاز نیست.");return;}if(!confirm("آیا از حذف این شرکت مطمئن هستید؟"))return;try{await window.pamsDesktop.deleteCompany(del.dataset.sqliteDelete);await draw();}catch(error){alert(String(error?.message||"").includes("COMPANY_HAS_DECLARATIONS")?"این شرکت به اظهارنامه مرتبط است و حذف آن مجاز نیست.":"حذف شرکت انجام نشد.");}}});
  await draw();
+ await renderCompanyOffenderReport();
 }
 
 async function renderSQLiteDeclarations(){
@@ -567,6 +568,7 @@ function renderEmployees(){
   catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}
  });
  $("e-search").addEventListener("input",e=>draw(e.target.value));draw();syncGroupChecks();
+ renderEmployeeOffenderReport();
 }
 function renderReports(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
@@ -651,6 +653,66 @@ async function renderMessaging(){
  $("msg-send-form").addEventListener("submit",async e=>{e.preventDefault();if(!currentId)return alert("ابتدا یک گفت‌وگو را انتخاب کنید.");const body=$("msg-body").value.trim(),files=Array.from(fileInput?.files||[]);if(!body&&!files.length)return;try{const attachments=[];for(const file of files){if(file.size>5*1024*1024)throw new Error("حداکثر حجم هر فایل ۵ مگابایت است.");const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);});attachments.push({fileName:file.name,mimeType:file.type||"application/octet-stream",dataBase64:dataUrl.split(",")[1]||""});}await window.pamsDesktop.sendMessage({conversationId:currentId,body,attachments});$("msg-body").value="";if(fileInput)fileInput.value="";if($("msg-file-count"))$("msg-file-count").textContent="بدون ضمیمه";await loadConversations();await openChat(currentId);}catch(error){alert("ارسال پیام انجام نشد: "+String(error.message||error));}});
  $("msg-messages").addEventListener("click",async e=>{const b=e.target.closest("[data-msg-download]");if(!b)return;try{const f=await window.pamsDesktop.downloadMessageAttachment(b.dataset.msgDownload);const bytes=Uint8Array.from(atob(f.dataBase64),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:f.mimeType}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=f.fileName;a.click();URL.revokeObjectURL(url);}catch(error){alert("دریافت ضمیمه انجام نشد: "+String(error.message||error));}});
  try{await loadUsers();await loadConversations();}catch(error){$("msg-conversations").textContent="بارگذاری پیام‌رسان ناموفق بود: "+String(error.message||error);}
+}
+
+
+async function renderEmployeeOffenderReport(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root||!window.pamsDesktop?.listEmployeeOffenderRecords)return;
+ let entries=[];try{entries=await window.pamsDesktop.listEmployeeOffenderRecords();}catch(error){root.insertAdjacentHTML("beforeend",'<div class="notice">گزارش کارمندان متخلف بارگذاری نشد: '+escapeHTML(error.message||"خطا")+'</div>');return;}
+ const people=new Map();
+ for(const entry of entries){for(const person of (entry.offenderEmployees||[])){
+  const key=String(person.personnelNo||"").trim().toLowerCase()||[person.name,person.fatherName].join("|").trim().toLowerCase();
+  if(!key)continue;
+  if(!people.has(key))people.set(key,{...person,records:[],total:0});
+  const p=people.get(key);p.records.push(entry);p.total+=Number(entry.amountAfn)||0;
+ }}
+ const groups=Array.from(people.values()).sort((a,b)=>b.records.length-a.records.length);
+ const totalCount=groups.reduce((n,p)=>n+p.records.length,0),totalAmount=groups.reduce((n,p)=>n+p.total,0);
+ const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
+ section.innerHTML='<div class="panel-title"><div><h3>کارمندان متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>اطلاعات از نام و مشخصات افراد ثبت‌شده در هر سنجش و ردیف تخلف استخراج می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
+ '<div class="stats-grid"><div class="stat-card"><span>تعداد کارمندان متخلف</span><b>'+groups.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
+ '<div class="form-grid"><label>جستجوی کارمند<input id="offender-employee-search" placeholder="نام، نام پدر یا شماره پرسونل"></label></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>نام و تخلص</th><th>نام پدر</th><th>شماره پرسونل</th><th>تعداد تخلفات</th><th>مجموع مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-summary"></tbody></table></div>'+
+ '<div class="panel-title"><div><h3>جزئیات تخلفات کارمندان</h3></div></div><div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>نام پدر</th><th>شماره پرسونل</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-details"></tbody></table></div>'+
+ '<div class="notice">تعداد تخلفات بر اساس ردیف‌های تخلف ثبت‌شده در سنجش محاسبه می‌شود؛ مبلغ از ستون مبلغ تخلف افغانی (write-off AFN) گرفته می‌شود. اگر مبلغ در سنجش ثبت نشده باشد، صفر فرض نمی‌شود و در جمع مبلغ سهمی ندارد.</div>';
+ root.appendChild(section);
+ const summary=section.querySelector("#offender-employee-summary"),details=section.querySelector("#offender-employee-details"),search=section.querySelector("#offender-employee-search");
+ function draw(q=""){
+  const term=normalizeSearchText(q);
+  const visible=groups.filter(p=>normalizeSearchText([p.name,p.fatherName,p.personnelNo].join(" ")).includes(term));
+  summary.innerHTML=visible.map(p=>'<tr><td>'+escapeHTML(p.name||"—")+'</td><td>'+escapeHTML(p.fatherName||"—")+'</td><td>'+escapeHTML(p.personnelNo||"—")+'</td><td>'+p.records.length.toLocaleString("fa-AF")+'</td><td>'+p.total.toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">موردی یافت نشد.</td></tr>';
+  const detailRows=visible.flatMap(p=>p.records.map(r=>({p,r})));
+  details.innerHTML=detailRows.map(({p,r})=>'<tr><td>'+escapeHTML(p.name||"—")+'</td><td>'+escapeHTML(p.fatherName||"—")+'</td><td>'+escapeHTML(p.personnelNo||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.violationType||r.itemName||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">هیچ کارمند متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
+ }
+ search.addEventListener("input",e=>draw(e.target.value));draw();
+}
+async function renderCompanyOffenderReport(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root||!window.pamsDesktop?.listCompanyOffenderRecords)return;
+ let entries=[];try{entries=await window.pamsDesktop.listCompanyOffenderRecords();}catch(error){root.insertAdjacentHTML("beforeend",'<div class="notice">گزارش شرکت‌های متخلف بارگذاری نشد: '+escapeHTML(error.message||"خطا")+'</div>');return;}
+ const companies=new Map();
+ for(const entry of entries){
+  const key=String(entry.companyId||entry.companyName||"").trim().toLowerCase();if(!key)continue;
+  if(!companies.has(key))companies.set(key,{companyName:entry.companyName,tin:entry.tin,ain:entry.ain,records:[],total:0,cases:new Set()});
+  const company=companies.get(key);company.records.push(entry);company.total+=Number(entry.amountAfn)||0;company.cases.add(entry.assessmentId);
+ }
+ const groups=Array.from(companies.values()).sort((a,b)=>b.records.length-a.records.length);
+ const totalCount=groups.reduce((n,x)=>n+x.records.length,0),totalAmount=groups.reduce((n,x)=>n+x.total,0);
+ const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
+ section.innerHTML='<div class="panel-title"><div><h3>شرکت‌های متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>تخلفات و مبالغ از سنجش‌های مرتبط با هر شرکت استخراج می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
+ '<div class="stats-grid"><div class="stat-card"><span>تعداد شرکت‌های متخلف</span><b>'+groups.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
+ '<div class="form-grid"><label>جستجوی شرکت<input id="offender-company-search" placeholder="نام شرکت، TIN یا AIN"></label></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>نام شرکت</th><th>TIN</th><th>AIN</th><th>تعداد پرونده‌ها</th><th>تعداد تخلفات</th><th>مجموع مبلغ (AFN)</th></tr></thead><tbody id="offender-company-summary"></tbody></table></div>'+
+ '<div class="panel-title"><div><h3>جزئیات تخلفات شرکت‌ها</h3></div></div><div class="table-scroll"><table><thead><tr><th>نام شرکت</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-company-details"></tbody></table></div>'+
+ '<div class="notice">تعداد تخلفات بر اساس ردیف‌های تخلف ثبت‌شده محاسبه می‌شود؛ تعداد پرونده‌ها جداگانه و بر اساس سنجش‌های یکتا است. مبالغ فقط از write-off AFN در دیتابیس گرفته می‌شود.</div>';
+ root.appendChild(section);
+ const summary=section.querySelector("#offender-company-summary"),details=section.querySelector("#offender-company-details"),search=section.querySelector("#offender-company-search");
+ function draw(q=""){
+  const term=normalizeSearchText(q);
+  const visible=groups.filter(x=>normalizeSearchText([x.companyName,x.tin,x.ain].join(" ")).includes(term));
+  summary.innerHTML=visible.map(x=>'<tr><td>'+escapeHTML(x.companyName||"—")+'</td><td>'+escapeHTML(x.tin||"—")+'</td><td>'+escapeHTML(x.ain||"—")+'</td><td>'+x.cases.size.toLocaleString("fa-AF")+'</td><td>'+x.records.length.toLocaleString("fa-AF")+'</td><td>'+x.total.toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">موردی یافت نشد.</td></tr>';
+  details.innerHTML=visible.flatMap(x=>x.records.map(r=>({company:x.companyName,record:r}))).map(({company,r})=>'<tr><td>'+escapeHTML(company||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.violationType||r.itemName||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">هیچ شرکت متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
+ }
+ search.addEventListener("input",e=>draw(e.target.value));draw();
 }
 
 function showPage(key){

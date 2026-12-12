@@ -79,3 +79,12 @@ Added persistent local user administration to the Electron desktop application:
 - Global search is now filtered in the main process by the caller's permitted module pages. A user with dashboard search permission cannot retrieve companies, declarations, assessments, audit events, employees, violations, or payments unless the corresponding module-view permission is also granted. Administrator sees all indexed categories.
 - GitHub Actions run 48967560263 completed successfully: 87 tests passed, 0 failed. This includes the permission catalog parity test and module-scoped global search test.
 - This is automated Node/SQLite and static-source verification, not a manual Electron UI or multi-device network test.
+
+
+## Authentication improvements (2026-12-12)
+- Desktop authenticated sessions now use a 15-minute idle timeout; the renderer tracks pointer, keyboard, wheel, and touch activity and informs the main process. The main-process session expiry remains authoritative for guarded IPC.
+- Login screen includes a password-recovery request form collecting username, full name, father's name, personnel/file number, management, and customs office.
+- Requests are stored locally in SQLite and visible only to the administrator in User Management. Requests do not reveal whether a username exists and do not reset or transmit passwords.
+- Administrator must verify the employee's identity, use the existing admin password-reset action to set a temporary password, deliver it in person, then mark the request as physically issued. Audit events record request and admin status changes.
+- Migration 010 creates the password recovery request queue. The feature is desktop/SQLite only; browser preview has no secure account recovery.
+- Pending automated tests cover the 15-minute session expiry and recovery request lifecycle. This does not replace Electron runtime/UI testing.

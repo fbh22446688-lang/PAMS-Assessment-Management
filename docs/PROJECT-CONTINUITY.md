@@ -377,3 +377,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added a dashboard section/card showing the count, total amount, and itemized list of payments still awaiting central reporting. The card refreshes when the dashboard opens and after a payment is created or marked reported.
 - All recorded payments, including those reported to the center, remain included in paid totals and in the calculation of outstanding violation balances. Unpaid balances are not cleared by reporting a payment.
 - This change is currently in browser/localStorage payment UI, not a new SQLite payment workflow. Cross-device synchronization is not implied.
+
+
+## ساعت، تاریخ و تقویم دوگانه رابط اصلی — 2026-12-12
+- کنترل تغییر حالت روشن/تاریک از قبل در نوار بالایی موجود بود و تنظیم آن در دستگاه کاربر ذخیره می‌شود؛ همان کنترل حفظ شده است.
+- ساعت دیجیتال زنده با کلیک بین نمایش ۱۲ و ۲۴ ساعته تغییر می‌کند؛ انتخاب ۱۲/۲۴ ساعته در localStorage همان دستگاه حفظ می‌شود.
+- ساعت عقربه‌ای در کنار ساعت دیجیتال افزوده شد و هر ثانیه با منطقه زمانی کابل تازه می‌شود.
+- تاریخ نوار بالا نام روز هفته و تاریخ شمسی و میلادی را نشان می‌دهد.
+- پنجره تقویم دوگانه اجازه انتخاب تاریخ میلادی از تقویم ورودی و تبدیل خودکار به شمسی، یا واردکردن تاریخ شمسی (سال/ماه/روز) و تبدیل به میلادی را می‌دهد. ارقام فارسی، عربی و انگلیسی در ورودی شمسی پشتیبانی می‌شوند.
+- این قابلیت‌ها محلی و آفلاین‌اند و برای تبدیل تاریخ از تقویم فارسی پشتیبانی‌شده در موتور JavaScript استفاده می‌کنند؛ آزمون تقویم روی تاریخ‌های کبیسه و نسخه‌های هدف Electron/Windows لازم است.

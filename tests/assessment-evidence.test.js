@@ -23,3 +23,14 @@ test("assessment attachments and note are included in recoverable draft",()=>{
  assert.match(app,/attachments:assessmentAttachments,attachmentNote:/);
  assert.match(app,/saved\.attachments\)\?saved\.attachments:\[\]/);
 });
+
+test("mobile camera capture feeds the same assessment attachment collection",()=>{
+ assert.match(html,/id="assessmentCamera" type="file" accept="image\/\*" capture="environment"/);
+ assert.match(app,/\$\("assessmentCamera"\)\.addEventListener\("change",e=>addAssessmentFiles/);
+});
+test("assessment evidence can be previewed before finalization and opened from archive",()=>{
+ assert.match(app,/data-preview-assessment-attachment/);
+ assert.match(app,/function showEvidence\(/);
+ assert.match(app,/data-view-evidence/);
+ assert.match(html,/id="assessmentEvidenceModal"/);
+});

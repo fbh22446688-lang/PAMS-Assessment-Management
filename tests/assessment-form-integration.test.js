@@ -78,9 +78,9 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
     db.prepare("INSERT INTO pams_assessment_register_items (id,assessment_id,item_number,item_name,goods_description,violation_type,offender_employee_json,write_off_usd,write_off_afn,payment_confirmation,remarks) VALUES (?,?,?,?,?,?,?,?,?,?,?)")
       .run("item-test","assessment-test",1,"قلم اول","شرح جنس","HSC","[]","100.50","7000","پرداخت شد","یادداشت قلم");
     const header=db.prepare("SELECT tin,ain,declaration_registered_at,t1_registered_at,exit_date FROM pams_assessment_records WHERE id=?").get("assessment-test");
-    assert.deepEqual(header,{tin:"TIN-01",ain:"AIN-02",declaration_registered_at:"1405/9/20",t1_registered_at:"1405/9/21",exit_date:""});
+    assert.equal(header.tin,"TIN-01");assert.equal(header.ain,"AIN-02");assert.equal(header.declaration_registered_at,"1405/9/20");assert.equal(header.t1_registered_at,"1405/9/21");assert.equal(header.exit_date,"");
     const child=db.prepare("SELECT item_number,item_name,write_off_usd,write_off_afn,payment_confirmation,remarks FROM pams_assessment_register_items WHERE assessment_id=?").get("assessment-test");
-    assert.deepEqual(child,{item_number:1,item_name:"قلم اول",write_off_usd:"100.50",write_off_afn:"7000",payment_confirmation:"پرداخت شد",remarks:"یادداشت قلم"});
+    assert.equal(child.item_number,1);assert.equal(child.item_name,"قلم اول");assert.equal(child.write_off_usd,"100.50");assert.equal(child.write_off_afn,"7000");assert.equal(child.payment_confirmation,"پرداخت شد");assert.equal(child.remarks,"یادداشت قلم");
   } finally {
     db.close();
   }

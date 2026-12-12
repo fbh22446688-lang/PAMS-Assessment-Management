@@ -299,7 +299,7 @@ function approveTrustedDevice(db, deviceId, expectedFingerprint, approverUserId)
   const now = new Date().toISOString();
   db.exec("BEGIN IMMEDIATE;");
   try {
-    const result = db.prepare("UPDATE devices SET status='paired',paired_by=?,paired_at=? WHERE id=? AND public_key_fingerprint=? AND status='pending'")
+    const result = db.prepare("UPDATE devices SET status='paired',paired_by=?,paired_at=? WHERE id=? AND public_key_fingerprint=? AND status='pending' AND EXISTS (SELECT 1 FROM device_pairing_challenges c WHERE c.device_id=devices.id AND c.consumed_at IS NOT NULL)")
       .run(approverUserId,now,deviceId,expectedFingerprint);
     if (Number(result.changes) !== 1) throw new Error("DEVICE_NOT_PENDING_OR_FINGERPRINT_MISMATCH");
     db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'device.pairing.approve','device',?,'success',?)")

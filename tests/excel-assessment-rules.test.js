@@ -8,7 +8,8 @@ const {
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
   calculateLandFee,
-  calculateAssessmentFeeData
+  calculateAssessmentFeeData,
+  calculateHscTscComparison
 } = require("../domain/excel-assessment-rules");
 
 test("nearest whole AFN rounding uses half-up ties", () => {
@@ -156,4 +157,35 @@ test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1Count: 1001 }), /t1Count/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1ServiceFeeAfn: 1000 }), /t1Count is required/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1ServiceFeeAfn: 1.5 }), /t1ServiceFeeAfn/);
+});
+
+
+test("HSC and TSC comparison is conditional and reports differences without inventing duty", () => {
+  const base = {
+    violationType: "hsc",
+    processedTariffCode: "32081000", processedTc: "156", processedPercentage: 10, processedPrice: 1.5,
+    reviewedTariffCode: "32081000", reviewedTc: "145", reviewedPercentage: 16, reviewedPrice: 1.8
+  };
+  const result = calculateHscTscComparison(base);
+  assert.equal(result.applicable, true);
+  assert.equal(result.differences.tariffCodeMatch, true);
+  assert.equal(result.differences.tcMatch, false);
+  assert.equal(result.differences.percentage, 6);
+  assert.ok(Math.abs(result.differences.price - 0.3) < 1e-10);
+  assert.equal(calculateHscTscComparison({ violationType: "other" }).applicable, false);
+  assert.throws(() => calculateHscTscComparison({ ...base, reviewedPrice: "" }), /reviewedPrice/);
+});
+
+test("assessment fee bundle preserves HSC/TSC comparison in the saved calculation snapshot", () => {
+  const result = calculateAssessmentFeeData({
+    vehicleCount: 1, scaleFeeAfn: 0, wireSealFeeAfn: 0, soilType: "none", soilFeeAfn: 0,
+    formFeeAfn: 0, attachmentFeeAfn: 0, electronicSelection: "none", t1StartDate: "", t1EndDate: "",
+    landBaseAfn: 0, landDailyRatePercent: 0, exemptDays: 0,
+    violationType: "tsc",
+    processedTariffCode: "32081000", processedTc: "156", processedPercentage: 10, processedPrice: 1.5,
+    reviewedTariffCode: "32081000", reviewedTc: "145", reviewedPercentage: 16, reviewedPrice: 1.8
+  });
+  assert.equal(result.violationType, "tsc");
+  assert.equal(result.hscTscComparison.differences.percentage, 6);
+  assert.equal(result.calculations.totalAmountAfn, 0);
 });

@@ -641,8 +641,110 @@ function restorePamsBackup(file){
  reader.onerror=()=>alert("خواندن فایل پشتیبان ممکن نشد.");
  reader.readAsText(file);
 }
+
+const DUTY_COMPARISON_KEY="pams_duty_comparisons_v1";
+let dutyComparisonLines=[];
+let dutySelectedAssessment=null;
+function dutyAfnToPul(value){
+ const n=Number(value);
+ if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(Math.round(n*100)))throw new Error("مبلغ نامعتبر است.");
+ return Math.round(n*100);
+}
+function dutyPulToAfn(value){return (Number(value||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function readDutyComparisons(){
+ try{const rows=JSON.parse(localStorage.getItem(DUTY_COMPARISON_KEY)||"[]");return Array.isArray(rows)?rows:[];}catch(e){return [];}
+}
+async function getDutyAssessment(id){
+ if(!id)return null;
+ if(window.pamsDesktop?.getAssessment)return await window.pamsDesktop.getAssessment(id);
+ return readArchive().find(x=>x.id===id)||null;
+}
+async function refreshDutyAssessmentOptions(){
+ const select=$("dutyAssessmentSelect");if(!select)return;
+ let records=[];
+ try{records=window.pamsDesktop?.listAssessments?await window.pamsDesktop.listAssessments():readArchive().slice().reverse();}
+ catch(error){select.innerHTML='<option value="">خواندن سنجش‌ها ناموفق بود</option>';return;}
+ select.innerHTML='<option value="">انتخاب سنجش ثبت‌شده</option>'+records.map(r=>'<option value="'+escapeHTML(r.id)+'">'+escapeHTML(r.caseNo||r.id)+' — '+escapeHTML(r.declarationNo||"بدون اظهارنامه")+'</option>').join("");
+}
+function drawDutyComparisonLines(){
+ const body=$("dutyComparisonLines");if(!body)return;
+ body.innerHTML=dutyComparisonLines.length?dutyComparisonLines.map((x,i)=>'<tr><td>'+escapeHTML(x.itemLabel)+'</td><td>'+escapeHTML(x.feeCode)+'</td><td>'+escapeHTML(x.feeName)+'</td><td>'+dutyPulToAfn(x.collectedPul)+'</td><td>'+dutyPulToAfn(x.approvedPul)+'</td><td>'+ (x.approvedPul>x.collectedPul?'کم‌وصولی':x.approvedPul<x.collectedPul?'اضافه‌وصولی':'برابر') +'</td><td><button type="button" class="text-btn" data-duty-remove="'+i+'">حذف</button></td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">هنوز فیس مقایسه‌ای اضافه نشده است.</td></tr>';
+}
+async function refreshDutyComparisonHistory(){
+ const root=$("dutyComparisonHistory");if(!root)return;
+ if(!dutySelectedAssessment){root.innerHTML='<p class="muted">برای نمایش سوابق، سنجش را انتخاب کنید.</p>';return;}
+ let rows=[];
+ try{rows=window.pamsDesktop?.listDutyComparisons?await window.pamsDesktop.listDutyComparisons(dutySelectedAssessment.id):readDutyComparisons().filter(x=>x.assessmentId===dutySelectedAssessment.id);}
+ catch(error){root.innerHTML='<p class="muted">خواندن سوابق مقایسه ناموفق بود.</p>';return;}
+ root.innerHTML=rows.length?rows.map(x=>'<div class="activity"><div><b>نسخه قواعد: '+escapeHTML(x.ruleVersion||"—")+'</b><small>'+escapeHTML(x.createdAt||"ذخیره‌شده محلی")+' · وضعیت: '+(x.status==="pending_authorized_review"?"در انتظار بررسی مسئول":"ناقص")+'</small></div><span class="tag warning">اطلاعاتی</span></div>').join(""):'<p class="muted">برای این سنجش هنوز مقایسه‌ای ذخیره نشده است.</p>';
+}
+async function initializeDutyComparisonUI(){
+ const assessmentSelect=$("dutyAssessmentSelect");if(!assessmentSelect)return;
+ await refreshDutyAssessmentOptions();
+ assessmentSelect.addEventListener("change",async()=>{
+  dutySelectedAssessment=await getDutyAssessment(assessmentSelect.value);
+  dutyComparisonLines=[];
+  const itemSelect=$("dutyItemSelect");
+  const items=Array.isArray(dutySelectedAssessment?.items)?dutySelectedAssessment.items:[];
+  itemSelect.innerHTML='<option value="">انتخاب قلم</option>'+items.map((item,i)=>'<option value="'+i+'">قلم '+(i+1)+' — '+escapeHTML(item.name||item.description||"بدون شرح")+' ('+escapeHTML(item.tariff||item.tariffCode||"بدون کود")+')</option>').join("");
+  drawDutyComparisonLines();$("dutyComparisonResult").hidden=true;
+  await refreshDutyComparisonHistory();
+ });
+ $("dutyAddLine")?.addEventListener("click",()=>{
+  if(!dutySelectedAssessment){alert("ابتدا سنجش ثبت‌شده را انتخاب کنید.");return;}
+  const itemIndex=Number($("dutyItemSelect").value);
+  if(!$("dutyItemSelect").value||!dutySelectedAssessment.items?.[itemIndex]){alert("قلم مورد نظر را انتخاب کنید.");return;}
+  const feeCode=$("dutyFeeCode").value.trim(),feeName=$("dutyFeeName").value.trim();
+  if(!feeCode||!feeName||$("dutyCollected").value===""||$("dutyApproved").value===""){alert("کود، نام فیس و هر دو مبلغ وصول‌شده و محاسبه مصوب الزامی است.");return;}
+  let collectedPul,approvedPul;
+  try{collectedPul=dutyAfnToPul($("dutyCollected").value);approvedPul=dutyAfnToPul($("dutyApproved").value);}catch(e){alert(e.message);return;}
+  const item=dutySelectedAssessment.items[itemIndex];
+  dutyComparisonLines.push({
+   itemId:"item-"+(itemIndex+1),itemLabel:"قلم "+(itemIndex+1)+" — "+String(item.name||item.description||""),
+   tariffCode:String(item.tariff||item.tariffCode||""),description:String(item.name||item.description||""),
+   feeId:"item-"+(itemIndex+1)+"-fee-"+(dutyComparisonLines.length+1),feeCode,feeName,collectedPul,approvedPul,
+   basis:$("dutyBasis").value.trim(),rate:$("dutyRate").value.trim(),sourceReference:$("dutySource").value.trim(),reason:$("dutyReason").value.trim()
+  });
+  ["dutyFeeCode","dutyFeeName","dutyCollected","dutyApproved","dutyBasis","dutyRate","dutySource","dutyReason"].forEach(id=>$(id).value="");
+  drawDutyComparisonLines();
+ });
+ $("dutyComparisonLines")?.addEventListener("click",e=>{
+  const btn=e.target.closest("[data-duty-remove]");if(!btn)return;
+  dutyComparisonLines.splice(Number(btn.dataset.dutyRemove),1);drawDutyComparisonLines();
+ });
+ $("dutyRunComparison")?.addEventListener("click",async()=>{
+  if(!dutySelectedAssessment){alert("ابتدا سنجش را انتخاب کنید.");return;}
+  const ruleVersion=$("dutyRuleVersion").value.trim();
+  if(!ruleVersion){alert("نسخه جدول یا مرجع مصوب را وارد کنید.");$("dutyRuleVersion").focus();return;}
+  if(!dutyComparisonLines.length){alert("حداقل یک فیس مقایسه‌ای اضافه کنید.");return;}
+  if(!window.PAMSDutyComparison?.compareAssessmentItems){alert("موتور مقایسه بارگذاری نشده است.");return;}
+  const groups=new Map();
+  for(const line of dutyComparisonLines){
+   if(!groups.has(line.itemId))groups.set(line.itemId,{itemId:line.itemId,tariffCode:line.tariffCode,description:line.description,collectedLines:[],approvedLines:[]});
+   const group=groups.get(line.itemId);
+   const shared={feeId:line.feeId,feeCode:line.feeCode,feeName:line.feeName};
+   group.collectedLines.push({...shared,amountPul:line.collectedPul});
+   group.approvedLines.push({...shared,amountPul:line.approvedPul,basis:line.basis,rate:line.rate,sourceReference:line.sourceReference,reason:line.reason});
+  }
+  let comparison;
+  try{comparison=window.PAMSDutyComparison.compareAssessmentItems([...groups.values()]);}
+  catch(error){alert("محاسبه مقایسه ناموفق بود: "+(error.message||error));return;}
+  const snapshot={id:"PAMS-CMP-"+Date.now(),assessmentId:dutySelectedAssessment.id,ruleVersion,comparison,createdAt:new Date().toISOString()};
+  try{
+   if(window.pamsDesktop?.saveDutyComparison)await window.pamsDesktop.saveDutyComparison(snapshot);
+   else{const rows=readDutyComparisons();rows.push(snapshot);localStorage.setItem(DUTY_COMPARISON_KEY,JSON.stringify(rows));}
+  }catch(error){alert("ذخیره مقایسه انجام نشد: "+(error.message||error));return;}
+  const result=$("dutyComparisonResult");
+  result.hidden=false;
+  result.innerHTML='<b>نتیجه مقایسه — در انتظار بررسی مسئول</b><p>مجموع کم‌وصولی: '+dutyPulToAfn(comparison.underchargedPul)+' افغانی</p><p>مجموع اضافه‌وصولی: '+dutyPulToAfn(comparison.overchargedPul)+' افغانی</p><p>اختلاف خالص: '+dutyPulToAfn(comparison.netDifferencePul)+' افغانی</p><small>این نتیجه صرفاً اطلاعاتی است و تا تأیید مسئول صلاحیت‌دار، بدهی یا تخلف قطعی محسوب نمی‌شود.</small>';
+  await refreshDutyComparisonHistory();
+ });
+}
+
 if($("backupData"))$("backupData").addEventListener("click",downloadPamsBackup);
 if($("restoreData")&&$("restoreFile")){
  $("restoreData").addEventListener("click",()=>$("restoreFile").click());
  $("restoreFile").addEventListener("change",e=>{restorePamsBackup(e.target.files?.[0]);e.target.value="";});
 }
+
+initializeDutyComparisonUI();

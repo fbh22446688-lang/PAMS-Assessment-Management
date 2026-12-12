@@ -618,7 +618,7 @@ function saveMessage(db,input,actorId) {
   const id=crypto.randomUUID(),now=new Date().toISOString();
   db.exec("BEGIN IMMEDIATE;");
   try{
-    db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body_ciphertext,created_at) VALUES (?,?,?,?,?)").run(id,conversation.id,actorId,bodyCiphertext,now);
+    db.prepare("INSERT INTO messages (id,conversation_id,sender_user_id,sender_id,body_ciphertext,created_at) VALUES (?,?,?,?,?,?)").run(id,conversation.id,actorId,actorId,bodyCiphertext,now);
     const add=db.prepare("INSERT INTO message_attachments (id,message_id,file_name,mime_type,size_bytes,sha256,encrypted_data,created_at) VALUES (?,?,?,?,?,?,?,?)");
     for(const a of attachments)add.run(a.id,id,a.fileName,a.mimeType,a.sizeBytes,a.sha256,a.encryptedData,now);
     db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(now,conversation.id);

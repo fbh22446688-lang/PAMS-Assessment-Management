@@ -559,10 +559,10 @@ function requirePermission(permission,actionLabel="این عملیات"){if(hasP
 function refreshOperatorControl(){const select=$("activeOperator");if(!select)return;const active=localStorage.getItem(ACTIVE_OPERATOR_KEY)||"";const people=readEmployees();select.innerHTML='<option value="">مدیر سیستم (حالت آزمایشی)</option>'+people.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+' — '+escapeHTML(x.code)+(x.status==="فعال"?"":" (غیرفعال)")+'</option>').join("");select.value=people.some(x=>x.id===active)?active:"";if(active&&!select.value)localStorage.removeItem(ACTIVE_OPERATOR_KEY);}
 
 function showPage(key){
+ if(key==="users"&&window.pamsDesktop&&desktopUserRole!=="admin"){alert("مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.");return;}
  const needed=PAGE_PERMISSION[key];if(needed&&!requirePermission(needed,"مشاهده این بخش"))return;
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- if(key==="users"&&window.pamsDesktop&&desktopUserRole!=="admin"){alert("مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.");return;}
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
  else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}

@@ -17,12 +17,14 @@ function requireSession(event) {
 }
 
 function registerDatabaseHandlers() {
-  ipcMain.handle("pams:database-status", () => getDatabaseStatus(database));
-  ipcMain.handle("pams:companies:list", (event, search) => {\n    requireSession(event);
+  ipcMain.handle("pams:database-status", (event) => { requireSession(event); return getDatabaseStatus(database); });
+  ipcMain.handle("pams:companies:list", (event, search) => {
+    requireSession(event);
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listCompanies(database, search);
   });
-  ipcMain.handle("pams:companies:save", (event, input) => {\n    requireSession(event);
+  ipcMain.handle("pams:companies:save", (event, input) => {
+    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid company");
     for (const field of ["name","license","tin","phone","address"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 250)) throw new Error("Invalid company field");
@@ -32,16 +34,19 @@ function registerDatabaseHandlers() {
     if(!company.name) throw new Error("نام شرکت الزامی است.");
     return saveCompany(database,company);
   });
-  ipcMain.handle("pams:companies:delete", (event,id) => {\n    requireSession(event);
+  ipcMain.handle("pams:companies:delete", (event,id) => {
+    requireSession(event);
     if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
     return deleteCompany(database,id);
   });
 
-  ipcMain.handle("pams:declarations:list", (event, search) => {\n    requireSession(event);
+  ipcMain.handle("pams:declarations:list", (event, search) => {
+    requireSession(event);
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listDeclarations(database, search);
   });
-  ipcMain.handle("pams:declarations:save", (event, input) => {\n    requireSession(event);
+  ipcMain.handle("pams:declarations:save", (event, input) => {
+    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid declaration");
     for (const field of ["number","companyId","customs","date","status","note"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 500)) throw new Error("Invalid declaration field");
@@ -57,11 +62,13 @@ function registerDatabaseHandlers() {
     if (!declaration.companyId) throw new Error("انتخاب شرکت الزامی است.");
     return saveDeclaration(database, declaration);
   });
-  ipcMain.handle("pams:declarations:delete", (event, id) => {\n    requireSession(event);
+  ipcMain.handle("pams:declarations:delete", (event, id) => {
+    requireSession(event);
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid declaration id");
     return deleteDeclaration(database, id);
   });
-  ipcMain.handle("pams:assessments:save", (event, input) => {\n    requireSession(event);
+  ipcMain.handle("pams:assessments:save", (event, input) => {
+    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid assessment");
     if (typeof input.id !== "string" || input.id.length > 80) throw new Error("Invalid assessment id");
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("Invalid assessment items");
@@ -75,7 +82,8 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:search:all", (event, filters) => { requireSession(event); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
   ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requireSession(event); return saveDutyComparisonSnapshot(database, input); });
   ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requireSession(event); return listDutyComparisonSnapshots(database, assessmentId); });
-  ipcMain.handle("pams:assessments:get", (event, id) => {\n    requireSession(event);
+  ipcMain.handle("pams:assessments:get", (event, id) => {
+    requireSession(event);
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");
     return getAssessmentRecord(database, id);
   });

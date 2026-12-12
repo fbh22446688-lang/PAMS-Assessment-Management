@@ -26,7 +26,7 @@ test("device registry persists pending peers, consumes challenges once, approves
   assert.equal(approveTrustedDevice(db,identity.deviceId,request.fingerprint,"registry-admin").status,"paired");
   assert.equal(revokeTrustedDevice(db,identity.deviceId,"registry-admin","دستگاه از چرخه خارج شد").status,"revoked");
   assert.throws(()=>approveTrustedDevice(db,identity.deviceId,request.fingerprint,"registry-admin"),/NOT_PENDING/);
-  const actions=db.prepare("SELECT action FROM audit_events WHERE entity_type='device' ORDER BY occurred_at").all().map(x=>x.action);
+  const actions=db.prepare("SELECT action FROM audit_events WHERE entity_type='device' ORDER BY rowid").all().map(x=>x.action);
   assert.deepEqual(actions,["device.pairing.request","device.pairing.approve","device.pairing.revoke"]);
  } finally { if(db)closeDatabase(db); fs.rmSync(folder,{recursive:true,force:true}); }
 });

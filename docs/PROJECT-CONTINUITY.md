@@ -288,3 +288,10 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Existing-database upgrade verification: a new automated test constructs a genuine schema-v14 SQLite profile, inserts a legacy assessment, runs the normal initialization path, and verifies migration 015 upgrades it to schema 15 without losing the old assessment. GitHub Actions run 48981610545 passed 133 tests with zero failures.
 
 - Cross-platform test check: on the Windows runner, GitHub Actions run 48981898782 passed the automated test step after normalizing CRLF line endings in the permission-catalog parity test. The same run is continuing with the NSIS installer build; installer success is not yet confirmed.
+
+## Windows installer build verification — 2026-12-12
+- Added automatic Windows installer workflow on main-branch changes affecting application, desktop, domain, database, tests, or package configuration. The workflow runs the automated suite, packages an x64 NSIS installer, and uploads the executable as a 14-day artifact.
+- First successful Windows packaging run: GitHub Actions run 48982114802. Windows test step passed all 133 tests; `electron-builder --win nsis --publish never` completed and artifact upload succeeded.
+- Artifact: `PAMS-Windows-Installer`, 91,558,189 bytes, expires 2026-12-26. Installer filename reported by electron-builder: `PAMS Setup 1.0.0.exe`. SHA-256 artifact ZIP digest: `a5ab782210c11a24c57246ba13b25d097d68bc6e6952f97a6bbe94e5537126bb`.
+- Installer is currently unsigned because no code-signing certificate is configured, and electron-builder uses its default Electron icon because no PAMS application icon asset is configured. A Windows SmartScreen warning may appear. This build proves packaging, not full interactive Electron acceptance or production readiness.
+- The first packaging attempt produced the installer but failed when electron-builder tried implicit GitHub publishing without a token. The build script now explicitly uses `--publish never`; the successful run above confirms artifact-only packaging works without a publishing token.

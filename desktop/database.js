@@ -4,8 +4,9 @@ const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
+const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 8;
+const MIGRATION_VERSION = 9;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -48,6 +49,8 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 6, "006_assessment_employee_subject", "006_assessment_employee_subject.sql");
     applyMigration(db, 7, "007_device_trust_registry", "007_device_trust_registry.sql");
     applyMigration(db, 8, "008_user_authentication", "008_user_authentication.sql");
+    applyMigration(db, 9, "009_user_display_name", "009_user_display_name.sql");
+    seedPermissionCatalog(db);
   } catch (error) {
     db.close();
     throw error;
@@ -328,6 +331,103 @@ function revokeTrustedDevice(db, deviceId, approverUserId, reason) {
 }
 
 
+
+function seedPermissionCatalog(db) {
+  const insert=db.prepare("INSERT OR IGNORE INTO permissions (permission_key,label,module) VALUES (?,?,?)");
+  for(const permission of PERMISSIONS) insert.run(permission.key,permission.label,permission.module);
+}
+function requireAdminActor(db,actorId) {
+  const actor=db.prepare("SELECT id FROM users WHERE id=? AND is_active=1 AND role='admin'").get(actorId);
+  if(!actor) throw new Error("ACTIVE_ADMIN_REQUIRED");
+  return actor;
+}
+function listUsers(db) {
+  const rows=db.prepare("SELECT id,username,COALESCE(display_name,username) AS displayName,role,is_active AS isActive,last_login_at AS lastLoginAt,created_at AS createdAt FROM users ORDER BY created_at").all();
+  const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key");
+  return rows.map(user=>({...user,isActive:Number(user.isActive)===1,permissions:permissions.all(user.id).map(x=>x.permission_key)}));
+}
+function createUser(db,input,actorId) {
+  requireAdminActor(db,actorId);
+  const username=validateUsername(input?.username);
+  const password=validatePassword(input?.password);
+  const displayName=String(input?.displayName||"").trim();
+  const role=input?.role;
+  if(displayName.length<2||displayName.length>120) throw new Error("INVALID_DISPLAY_NAME");
+  if(!["manager","user"].includes(role)) throw new Error("INVALID_NEW_USER_ROLE");
+  const keys=input?.permissions===undefined?[]:input.permissions;
+  if(!Array.isArray(keys)||keys.length>PERMISSIONS.length||keys.some(key=>typeof key!=="string"||!PERMISSION_KEYS.has(key))||new Set(keys).size!==keys.length) throw new Error("INVALID_PERMISSION_LIST");
+  const id=crypto.randomUUID(),now=new Date().toISOString(),passwordHash=hashPassword(password);
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.prepare("INSERT INTO users (id,username,password_hash,is_active,role,password_updated_at,display_name,created_at) VALUES (?,?,?,1,?,?,?,?)")
+      .run(id,username,passwordHash,role,now,displayName,now);
+    const grant=db.prepare("INSERT INTO user_permissions (user_id,permission_key,granted_by) VALUES (?,?,?)");
+    for(const key of keys) grant.run(id,key,actorId);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.created','user',?,'success',?)")
+      .run(crypto.randomUUID(),actorId,id,JSON.stringify({username,displayName,role,permissionCount:keys.length}));
+    db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; }
+  return {id,username,displayName,role,isActive:true,permissions:keys};
+}
+function updateUserPermissions(db,targetId,keys,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof targetId!=="string"||!targetId||!Array.isArray(keys)||keys.length>PERMISSIONS.length||keys.some(key=>typeof key!=="string"||!PERMISSION_KEYS.has(key))||new Set(keys).size!==keys.length) throw new Error("INVALID_PERMISSION_LIST");
+  const target=db.prepare("SELECT id,role FROM users WHERE id=?").get(targetId);
+  if(!target) throw new Error("USER_NOT_FOUND");
+  if(target.role==="admin") throw new Error("ADMIN_PERMISSIONS_IMMUTABLE");
+  const old=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(targetId).map(x=>x.permission_key);
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.prepare("DELETE FROM user_permissions WHERE user_id=?").run(targetId);
+    const grant=db.prepare("INSERT INTO user_permissions (user_id,permission_key,granted_by) VALUES (?,?,?)");
+    for(const key of keys)grant.run(targetId,key,actorId);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.permissions.updated','user',?,'success',?)")
+      .run(crypto.randomUUID(),actorId,targetId,JSON.stringify({oldPermissions:old,newPermissions:keys}));
+    db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; }
+  return {userId:targetId,permissions:keys};
+}
+function setUserRole(db,targetId,role,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof targetId!=="string"||!["manager","user"].includes(role)) throw new Error("INVALID_USER_ROLE");
+  const target=db.prepare("SELECT id,role FROM users WHERE id=?").get(targetId);
+  if(!target) throw new Error("USER_NOT_FOUND");
+  if(target.role==="admin") throw new Error("ADMIN_ROLE_IMMUTABLE");
+  db.prepare("UPDATE users SET role=? WHERE id=?").run(role,targetId);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.role.updated','user',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,targetId,JSON.stringify({oldRole:target.role,newRole:role}));
+  return {userId:targetId,role};
+}
+function setUserActive(db,targetId,isActive,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof targetId!=="string"||typeof isActive!=="boolean") throw new Error("INVALID_USER_STATUS");
+  if(targetId===actorId&&!isActive) throw new Error("CANNOT_DEACTIVATE_SELF");
+  const target=db.prepare("SELECT id,role,is_active FROM users WHERE id=?").get(targetId);
+  if(!target) throw new Error("USER_NOT_FOUND");
+  if(target.role==="admin"&&!isActive){
+    const activeAdmins=Number(db.prepare("SELECT COUNT(*) AS count FROM users WHERE role='admin' AND is_active=1").get().count);
+    if(activeAdmins<=1)throw new Error("LAST_ACTIVE_ADMIN_REQUIRED");
+  }
+  db.prepare("UPDATE users SET is_active=? WHERE id=?").run(isActive?1:0,targetId);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.status.updated','user',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,targetId,JSON.stringify({oldIsActive:Number(target.is_active)===1,newIsActive:isActive}));
+  return {userId:targetId,isActive};
+}
+function resetUserPassword(db,targetId,newPassword,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof targetId!=="string"||!targetId||targetId===actorId) throw new Error("INVALID_PASSWORD_RESET_TARGET");
+  const target=db.prepare("SELECT id FROM users WHERE id=?").get(targetId);
+  if(!target)throw new Error("USER_NOT_FOUND");
+  const passwordHash=hashPassword(newPassword),now=new Date().toISOString();
+  db.prepare("UPDATE users SET password_hash=?,password_updated_at=?,failed_login_count=0,locked_until=NULL WHERE id=?").run(passwordHash,now,targetId);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.password.reset','user',?,'success','{}')")
+    .run(crypto.randomUUID(),actorId,targetId);
+  return {userId:targetId,passwordResetAt:now};
+}
+function userHasPermission(db,userId,permissionKey) {
+  if(!PERMISSION_KEYS.has(permissionKey))return false;
+  return !!db.prepare("SELECT 1 AS granted FROM user_permissions WHERE user_id=? AND permission_key=?").get(userId,permissionKey);
+}
 function getAuthStatus(db) {
   const row=db.prepare("SELECT COUNT(*) AS count FROM users").get();
   return {needsSetup:Number(row.count)===0,userCount:Number(row.count)};
@@ -353,7 +453,7 @@ function authenticateUser(db,rawUsername,password) {
   let username;
   try { username=validateUsername(rawUsername); } catch { verifyPassword(typeof password==="string"?password:"",null); throw new Error("INVALID_CREDENTIALS"); }
   if(typeof password!=="string" || password.length>128 || password.includes("\u0000")) { verifyPassword("",null); throw new Error("INVALID_CREDENTIALS"); }
-  const user=db.prepare("SELECT id,username,password_hash,is_active,role,failed_login_count,locked_until FROM users WHERE username=? COLLATE NOCASE").get(username);
+  const user=db.prepare("SELECT id,username,password_hash,is_active,role,display_name,failed_login_count,locked_until FROM users WHERE username=? COLLATE NOCASE").get(username);
   if(!user) { verifyPassword(password,null); throw new Error("INVALID_CREDENTIALS"); }
   const now=Date.now();
   if(user.locked_until && Date.parse(user.locked_until)>now) throw new Error("ACCOUNT_TEMPORARILY_LOCKED");
@@ -370,7 +470,7 @@ function authenticateUser(db,rawUsername,password) {
   db.prepare("UPDATE users SET failed_login_count=0,locked_until=NULL,last_login_at=? WHERE id=?").run(timestamp,user.id);
   db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'auth.login.success','user',?,'success',?)")
     .run(crypto.randomUUID(),user.id,user.id,JSON.stringify({role:user.role}));
-  return {id:user.id,username:user.username,role:user.role,displayName:user.username};
+  const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(user.id).map(x=>x.permission_key);\n  return {id:user.id,username:user.username,role:user.role,displayName:user.display_name||user.username,permissions};
 }
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
@@ -380,4 +480,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, userHasPermission };

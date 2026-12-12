@@ -59,3 +59,17 @@ test("scoped users cannot save unlinked assessment records or assign another off
   assert.throws(()=>setUserCustomsScope(db,user.id,["unknown-office"],admin.id),/CUSTOMS_OFFICE_NOT_FOUND_OR_INACTIVE/);
  }finally{if(db)closeDatabase(db);fs.rmSync(folder,{recursive:true,force:true});}
 });
+
+test("registering an office links legacy declaration labels with the same name",()=>{
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-office-backfill-"));let db;
+ try{
+  db=initializeDatabase(folder);
+  const admin=createInitialAdmin(db,{username:"rootadmin",password:"Strong-Admin-Password-2026"});
+  const company=saveCompany(db,{name:"شرکت قدیمی",license:"LIC-LEGACY-01",tin:"TIN-LEGACY-01"});
+  const legacy=saveDeclaration(db,{number:"DECL-LEGACY",companyId:company.id,customs:"گمرک قدیمی"});
+  assert.equal(legacy.customsOfficeId,null);
+  const office=createCustomsOffice(db,{code:"OLD-01",name:"گمرک قدیمی"},admin.id);
+  assert.equal(db.prepare("SELECT customs_office_id FROM declarations WHERE id=?").get(legacy.id).customs_office_id,office.id);
+  assert.equal(listDeclarations(db,"",[office.id]).length,1);
+ }finally{if(db)closeDatabase(db);fs.rmSync(folder,{recursive:true,force:true});}
+});

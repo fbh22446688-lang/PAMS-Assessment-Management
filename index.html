@@ -4,13 +4,16 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#10243e">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self';">
-  <title>PAMS | سیستم مدیریت ارزیابی پس از ترخیص</title>
+  <title>PAMS | Post-Clearance Audit Management System | سیستم مدیریت نظارت پس از ترخیص اموال گمرک</title>
+  <meta name="application-name" content="PAMS — Post-Clearance Audit Management System">
+  <meta name="description" content="سیستم مدیریت نظارت پس از ترخیص اموال گمرک | PAMS — Post-Clearance Audit Management System">
+  <link rel="icon" type="image/svg+xml" href="assets/pams-logo.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <section id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-card">
-    <div class="auth-brand"><span class="brand-mark">P</span><span><strong>PAMS</strong><small>سیستم مدیریت ارزیابی پس از ترخیص</small></span></div>
+    <div class="auth-brand"><img class="brand-logo" src="assets/pams-logo.svg" alt="لوگوی PAMS"><span class="brand-copy"><strong>PAMS</strong><small lang="en" dir="ltr">Post-Clearance Audit Management System</small><small>سیستم مدیریت نظارت پس از ترخیص اموال گمرک</small></span></div>
     <h1 id="authTitle">ورود به سیستم</h1>
     <p id="authDescription">برای دسترسی به معلومات، با حساب کاربری خود وارد شوید.</p>
     <form id="authForm" autocomplete="on">
@@ -41,7 +44,7 @@
 
 <div class="app-shell auth-locked">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><div class="brand-mark"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 31V9h11c7 0 11 3 11 9s-4 9-11 9h-4" /><path d="M17 27v4"/></svg></div><div><strong>PAMS</strong><small>سیستم مدیریت نظارت پس از ترخیص</small></div></div>
+    <div class="brand"><img class="brand-logo" src="assets/pams-logo.svg" alt=""><div class="brand-copy"><strong>PAMS</strong><small lang="en" dir="ltr">Post-Clearance Audit Management System</small><small>سیستم مدیریت نظارت پس از ترخیص اموال گمرک</small></div></div>
     <div class="side-caption">منوی اصلی</div>
     <nav id="navigation">
       <button class="nav-link active" data-page="dashboard"><span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span> داشبورد</button>
@@ -63,8 +66,8 @@
   </aside>
   <main class="main">
     <header class="topbar">
-      <button class="icon-btn mobile-menu" id="menuToggle" aria-label="منو">☰</button>
-      <div class="top-brand"><div class="top-brand-title">سیستم جامع مدیریت نظارت پس از ترخیص اموال گمرک</div><div class="eyebrow">PCA – Post Clearance Audit Management System</div><h1 id="pageTitle">داشبورد مرکزی</h1></div>
+      <button class="icon-btn mobile-menu" id="menuToggle" aria-label="بازکردن منو"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="top-brand"><div class="top-brand-title">سیستم مدیریت نظارت پس از ترخیص اموال گمرک</div><div class="eyebrow" lang="en" dir="ltr">PAMS · Post-Clearance Audit Management System (PCA)</div><h1 id="pageTitle">داشبورد مرکزی</h1></div>
       <div class="top-actions"><button class="outline-btn" id="backupData" type="button">پشتیبان‌گیری</button><button class="outline-btn" id="restoreData" type="button">بازیابی</button><input id="restoreFile" type="file" accept="application/json,.json" hidden><label class="date-filter" id="demoOperatorControl">کاربر فعال <select id="activeOperator" aria-label="انتخاب کاربر فعال"><option value="">مدیر سیستم (حالت آزمایشی)</option></select></label><span id="authIdentity" class="auth-identity" hidden></span><button class="outline-btn" id="authLogout" type="button" hidden>خروج</button><label class="date-filter">از تاریخ <input id="fromDate" type="text" placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="date-filter">تا تاریخ <input id="toDate" type="text" placeholder="۱۴۰۵/۱۲/۲۹"></label><div class="pams-clock-widget" aria-label="ساعت و تاریخ">
           <div class="clock-readout"><button class="clock-digital" id="clockDigital" type="button" title="تغییر قالب ساعت ۱۲ و ۲۴ ساعته">--:--:--</button><div class="clock-date" id="clockDate">در حال بارگذاری تاریخ...</div></div>
           <div class="analog-clock" id="analogClock" aria-label="ساعت عقربه‌ای"><span class="clock-hand hour" id="clockHour"></span><span class="clock-hand minute" id="clockMinute"></span><span class="clock-hand second" id="clockSecond"></span><i></i></div>

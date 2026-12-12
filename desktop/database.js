@@ -644,10 +644,12 @@ function validateDatabaseBackup(filePath) {
 function restoreDatabaseFromBackup(currentDb,userDataPath,sourcePath) {
   if(typeof userDataPath!=="string"||!path.isAbsolute(userDataPath)||typeof sourcePath!=="string")throw new Error("INVALID_BACKUP_RESTORE_PATH");
   const source=path.resolve(sourcePath),databasePath=path.join(userDataPath,"pams.sqlite");
-  const normalizedSource=process.platform==="win32"?source.toLowerCase():source;
-  const normalizedDatabase=process.platform==="win32"?path.resolve(databasePath).toLowerCase():path.resolve(databasePath);
-  if(normalizedSource===normalizedDatabase)throw new Error("CANNOT_RESTORE_ACTIVE_DATABASE");
   const validation=validateDatabaseBackup(source);
+  const canonicalSource=fs.realpathSync(source);
+  const canonicalDatabase=fs.existsSync(databasePath)?fs.realpathSync(databasePath):path.resolve(databasePath);
+  const normalizedSource=process.platform==="win32"?canonicalSource.toLowerCase():canonicalSource;
+  const normalizedDatabase=process.platform==="win32"?canonicalDatabase.toLowerCase():canonicalDatabase;
+  if(normalizedSource===normalizedDatabase)throw new Error("CANNOT_RESTORE_ACTIVE_DATABASE");
   fs.mkdirSync(userDataPath,{recursive:true});
   const staged=path.join(userDataPath,"pams-restore-"+crypto.randomUUID()+".sqlite");
   const previous=path.join(userDataPath,"pams-before-restore-"+new Date().toISOString().replace(/[:.]/g,"-")+"-"+crypto.randomUUID().slice(0,8)+".sqlite");

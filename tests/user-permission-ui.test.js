@@ -3,13 +3,14 @@ const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
+const vm=require("node:vm");
 const root=path.join(__dirname,"..");
 const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
 const catalog=fs.readFileSync(path.join(root,"domain","permission-catalog.js"),"utf8");
 test("desktop user editor renders every catalog permission exactly once",()=>{
  const match=app.match(/const EMPLOYEE_PERMISSION_GROUPS=(\[[\s\S]*?\]);/);
  assert.ok(match,"user editor permission groups must be defined");
- const uiGroups=JSON.parse(match[1]);
+ const uiGroups=vm.runInNewContext(match[1]);
  const source=catalog.match(/const PERMISSIONS=Object\.freeze\(PERMISSION_GROUPS\.flatMap\(group=>group\.items\.map\(item=>Object\.freeze\(\{key:item\.key,module:group\.id,label:item\.label\}\)\)\)\);/);
  assert.ok(source,"permission catalog format changed; update UI parity test");
  const sourceGroups=catalog.slice(catalog.indexOf("const PERMISSION_GROUPS=")+ "const PERMISSION_GROUPS=".length,catalog.indexOf(";\nconst PERMISSIONS"));

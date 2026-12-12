@@ -21,7 +21,21 @@
       <p id="authError" class="auth-error" role="alert" hidden></p>
       <button id="authSubmit" class="primary-btn auth-submit" type="submit">ورود</button>
     </form>
-    <small class="auth-footnote">ورود به این کمپیوتر جداگانه انجام می‌شود. پس از ۸ ساعت عدم فعالیت، نشست بسته خواهد شد.</small>
+    <button id="forgotPasswordOpen" type="button" class="text-btn auth-forgot">رمز عبور را فراموش کرده‌اید؟</button>
+    <form id="forgotPasswordForm" hidden autocomplete="off">
+      <h2>درخواست بازیابی رمز عبور</h2>
+      <p class="auth-hint">معلومات را دقیق وارد کنید. درخواست برای بررسی مدیر سیستم ثبت می‌شود؛ رمز از طریق این فورم تغییر یا ارسال نمی‌گردد.</p>
+      <label>نام کاربری<input id="recoveryUsername" required minlength="3" maxlength="40" dir="ltr"></label>
+      <label>اسم و تخلص<input id="recoveryFullName" required minlength="2" maxlength="160"></label>
+      <label>اسم ولد<input id="recoveryFatherName" required minlength="2" maxlength="160"></label>
+      <label>شماره سوانح / پرسونل<input id="recoveryPersonnelNo" required minlength="2" maxlength="160"></label>
+      <label>ریاست / مدیریت مربوطه<input id="recoveryManagement" required minlength="2" maxlength="160"></label>
+      <label>گمرک مربوطه<input id="recoveryCustoms" required minlength="2" maxlength="160"></label>
+      <p id="recoveryError" class="auth-error" role="alert" hidden></p>
+      <button id="recoverySubmit" class="primary-btn auth-submit" type="submit">ثبت درخواست</button>
+      <button id="forgotPasswordBack" type="button" class="text-btn">بازگشت به صفحه ورود</button>
+    </form>
+    <small class="auth-footnote">در صورت ۱۵ دقیقه عدم فعالیت، حساب به‌صورت خودکار از سیستم خارج می‌شود.</small>
   </div>
 </section>
 

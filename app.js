@@ -422,7 +422,7 @@ async function loadPaymentsFromStore(){
  }catch(error){console.error("SQLite payments load failed",error);throw error;}
  return paymentCache;
 }
-async function loadEmployeesFromStore(){
+async async function loadEmployeesFromStore(){
  if(!window.pamsDesktop?.listEmployees){employeeCache=readEmployees();return employeeCache;}
  try{
   if(window.pamsDesktop.importLegacyEmployeePaymentRecords){

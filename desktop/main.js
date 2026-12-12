@@ -224,8 +224,9 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:violations:save", (event,input) => {
     if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_VIOLATION");
     const session=requireSession(event),scope=officeScope(session);
-    const existing=input.id?getViolationRecord(database,String(input.id),scope):null;
-    if(input.id&&scope!==null&&!existing)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+    const existingAny=input.id?getViolationRecord(database,String(input.id)):null;
+    const existing=existingAny&&scope!==null?getViolationRecord(database,String(input.id),scope):existingAny;
+    if(existingAny&&!existing)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
     if(existing){
       if(existing.status!==input.status)requirePermission(event,input.status==="تأییدشده"?"violations.confirm":"violations.review");
       if(input.status==="تأییدشده"&&String(existing.amount??"")!==String(input.amount??""))requirePermission(event,"violations.amount");

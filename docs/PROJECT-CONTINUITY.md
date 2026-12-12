@@ -253,3 +253,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 
 - Legacy compatibility: assessments created before migration 015 do not have normalized child rows. History/list and detail reads now reconstruct display rows from the existing `items_json` snapshot, so older records remain visible in the new register instead of appearing blank.
 - GitHub Actions run 48979504926 completed successfully: 127 automated tests passed, zero failed. This run includes the register migration/history tests, Jalali header-date controls, draft recovery assertions, and per-item offender-selection checks. The later legacy-history fallback change still requires its own CI run.
+
+- Follow-up verification: GitHub Actions run 48979598886 completed successfully on the legacy-history compatibility test commit. All 127 automated tests passed, zero failed. This confirms the new register history tests and legacy JSON-to-display fallback at the automated test level; it does not replace Electron runtime or real-user-database migration testing.

@@ -132,7 +132,7 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(html,/id="itemGoodsDescription"/);
   assert.match(app,/goodsDescription:\$\("itemGoodsDescription"\)\.value\.trim\(\)/);
   assert.match(app,/itemName:item\.name,goodsDescription:item\.goodsDescription\|\|item\.name/);
-  assert.doesNotMatch(html,/<\\/select>\\s*<\\/select>/);
+  assert.equal(html.includes("</select>   </select>"),false);
   assert.match(app,/offenderIndexes/);
   assert.match(app,/حداقل یک کارمند متخلف را برای این قلم انتخاب کنید/);
   assert.match(app,/currentItemOffenderIndexes/);

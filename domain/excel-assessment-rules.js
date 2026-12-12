@@ -58,25 +58,77 @@ function calculateSelectableElectronicFee({ selection, formAmountPul, attachment
 }
 
 /**
- * Elapsed calendar days between two ISO Gregorian dates (YYYY-MM-DD).
- * The UI must normalize displayed Jalali dates to ISO Gregorian dates before
- * calling this function. The end date is not counted inclusively.
+ * Solar Hijri/Jalali conversion. The workbook uses YYYY/M/D dates.
+ * The break-year algorithm validates leap years and converts to UTC days.
  */
-function calculateCalendarDayDifference({ startDate, endDate }) {
-  function parseIsoDate(value, field) {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-      throw new TypeError(field + " must use YYYY-MM-DD Gregorian format.");
-    }
-    const [year, month, day] = value.split("-").map(Number);
-    const timestamp = Date.UTC(year, month - 1, day);
-    const date = new Date(timestamp);
-    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-      throw new RangeError(field + " is not a valid calendar date.");
-    }
-    return timestamp;
+const JALALI_BREAKS = [-61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192, 2262, 2324, 2394, 2456, 3178];
+function floorDiv(a, b) { return Math.floor(a / b); }
+function positiveMod(a, b) { return a - Math.floor(a / b) * b; }
+
+function jalaliYearInfo(jy) {
+  if (!Number.isInteger(jy) || jy < JALALI_BREAKS[0] || jy >= JALALI_BREAKS[JALALI_BREAKS.length - 1]) {
+    throw new RangeError("Jalali year is outside the supported conversion range.");
   }
-  const start = parseIsoDate(startDate, "startDate");
-  const end = parseIsoDate(endDate, "endDate");
+  const gy = jy + 621;
+  let leapJ = -14;
+  let jp = JALALI_BREAKS[0];
+  let jm = 0;
+  let jump = 0;
+  for (let i = 1; i < JALALI_BREAKS.length; i++) {
+    jm = JALALI_BREAKS[i];
+    jump = jm - jp;
+    if (jy < jm) break;
+    leapJ += floorDiv(jump, 33) * 8 + floorDiv(positiveMod(jump, 33), 4);
+    jp = jm;
+  }
+  let n = jy - jp;
+  leapJ += floorDiv(n, 33) * 8 + floorDiv(positiveMod(n, 33) + 3, 4);
+  if (positiveMod(jump, 33) === 4 && jump - n === 4) leapJ += 1;
+  const leapG = floorDiv(gy, 4) - floorDiv((floorDiv(gy, 100) + 1) * 3, 4) - 150;
+  const march = 20 + leapJ - leapG;
+  if (jump - n < 6) n = n - jump + floorDiv(jump + 4, 33) * 33;
+  let leap = positiveMod(positiveMod(n + 1, 33) - 1, 4);
+  if (leap === -1) leap = 4;
+  return { gy, march, leap };
+}
+
+function jalaliDateToTimestamp(value, field) {
+  if (typeof value !== "string" || !/^\d{3,4}\/\d{1,2}\/\d{1,2}$/.test(value)) {
+    throw new TypeError(field + " must use Solar Hijri YYYY/M/D format.");
+  }
+  const [jy, jm, jd] = value.split("/").map(Number);
+  if (jm < 1 || jm > 12) throw new RangeError(field + " has an invalid Jalali month.");
+  const yearInfo = jalaliYearInfo(jy);
+  const monthLength = jm <= 6 ? 31 : jm <= 11 ? 30 : (yearInfo.leap === 0 ? 30 : 29);
+  if (jd < 1 || jd > monthLength) throw new RangeError(field + " has an invalid Jalali day.");
+  const daysBeforeMonth = jm <= 6 ? (jm - 1) * 31 : 186 + (jm - 7) * 30;
+  return Date.UTC(yearInfo.gy, 2, yearInfo.march + daysBeforeMonth + jd - 1);
+}
+
+function gregorianDateToTimestamp(value, field) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new TypeError(field + " must use YYYY-MM-DD Gregorian format.");
+  }
+  const [year, month, day] = value.split("-").map(Number);
+  const timestamp = Date.UTC(year, month - 1, day);
+  const date = new Date(timestamp);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
+    throw new RangeError(field + " is not a valid calendar date.");
+  }
+  return timestamp;
+}
+
+/**
+ * Elapsed calendar days. Defaults to Solar Hijri (YYYY/M/D), matching the
+ * uploaded workbook. Gregorian ISO dates require calendar:"gregorian".
+ * The exit date is not counted inclusively.
+ */
+function calculateCalendarDayDifference({ startDate, endDate, calendar = "jalali" }) {
+  const parse = calendar === "jalali" ? jalaliDateToTimestamp :
+    calendar === "gregorian" ? gregorianDateToTimestamp : null;
+  if (!parse) throw new TypeError("calendar must be jalali or gregorian.");
+  const start = parse(startDate, "startDate");
+  const end = parse(endDate, "endDate");
   const days = (end - start) / 86400000;
   if (!Number.isInteger(days) || days < 0) {
     throw new RangeError("endDate must be on or after startDate.");

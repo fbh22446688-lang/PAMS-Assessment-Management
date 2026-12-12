@@ -227,9 +227,13 @@ function registerDatabaseHandlers() {
     return saveEmployeeAndSyncUserPermissions(database,input,actor.id);
   });
   ipcMain.handle("pams:employees:active", (event,input) => {
-    requirePermission(event,"employees.deactivate");
     if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_EMPLOYEE_STATUS");
-    return setEmployeeActive(database,input.id,input.isActive,requireSession(event).id);
+    const existing=getEmployee(database,input.id);
+    if(!existing)throw new Error("EMPLOYEE_NOT_FOUND");
+    const actor=existing.linkedUserId?requireAdmin(event):requirePermission(event,"employees.deactivate");
+    const result=setEmployeeActive(database,input.id,input.isActive,actor.id);
+    if(!input.isActive&&existing.linkedUserId)revokeSessionsForUser(existing.linkedUserId);
+    return result;
   });
   ipcMain.handle("pams:payments:list", (event,filter="all") => {
     requirePermission(event,"payments.view");

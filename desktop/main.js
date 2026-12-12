@@ -79,7 +79,12 @@ function registerDatabaseHandlers() {
     if(choice.canceled||!choice.filePath)return {cancelled:true};
     let destination=path.resolve(choice.filePath);
     if(path.extname(destination).toLowerCase()!==".sqlite")destination+=".sqlite";
-    if(fs.existsSync(destination))throw new Error("BACKUP_DESTINATION_ALREADY_EXISTS");
+    const activeDatabasePath=path.join(app.getPath("userData"),"pams.sqlite");
+    const canonicalDestination=path.join(fs.realpathSync(path.dirname(destination)),path.basename(destination));
+    const canonicalActive=fs.realpathSync(activeDatabasePath);
+    const destinationKey=process.platform==="win32"?canonicalDestination.toLowerCase():canonicalDestination;
+    const activeKey=process.platform==="win32"?canonicalActive.toLowerCase():canonicalActive;
+    if(destinationKey===activeKey)throw new Error("BACKUP_DESTINATION_IS_ACTIVE_DATABASE");
     const temporary=path.join(app.getPath("userData"),"pams-backup-"+crypto.randomUUID()+".sqlite");
     try{
       const backup=createDatabaseBackup(database,temporary);

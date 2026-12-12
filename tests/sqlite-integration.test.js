@@ -96,3 +96,26 @@ test("desktop declarations are managed in SQLite with protected references",()=>
  assert.match(app,/ابتدا یک اظهارنامه ثبت‌شده را از فهرست انتخاب کنید/);
  assert.match(html,/id="assessmentDeclarationPicker"/);
 });
+
+
+test("SQLite migration 17 provides audited employee and payment storage APIs",()=>{
+ const database=read(path.join("desktop","database.js"));
+ const migration=read(path.join("database","migrations","017_employee_payment_records.sql"));
+ const main=read(path.join("desktop","main.js"));
+ const preload=read(path.join("desktop","preload.js"));
+ assert.match(database,/MIGRATION_VERSION = 17/);
+ assert.match(database,/applyMigration\(db, 17, "017_employee_payment_records"/);
+ assert.match(migration,/CREATE TABLE IF NOT EXISTS pams_employees/);
+ assert.match(migration,/CREATE TABLE IF NOT EXISTS pams_payments/);
+ assert.match(database,/function saveEmployee/);
+ assert.match(database,/function listEmployees/);
+ assert.match(database,/function savePayment/);
+ assert.match(database,/function markPaymentReported/);
+ assert.match(database,/payment\.reported_to_center/);
+ assert.match(main,/pams:employees:save/);
+ assert.match(main,/pams:payments:save/);
+ assert.match(main,/requirePermission\(event,"payments.create"\)/);
+ assert.match(preload,/saveEmployee/);
+ assert.match(preload,/savePayment/);
+ assert.match(preload,/reportPaymentToCenter/);
+});

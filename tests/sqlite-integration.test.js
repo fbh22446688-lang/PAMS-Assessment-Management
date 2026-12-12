@@ -58,3 +58,18 @@ test("desktop renderer saves assessments through SQLite instead of localStorage"
  assert.match(app,/window\.pamsDesktop\.listAssessments\(\)/);
  assert.match(app,/window\.pamsDesktop\.getAssessment\(/);
 });
+
+test("assessment records can link to existing declarations and companies without guessing",()=>{
+ const database=read(path.join("desktop","database.js"));
+ const migration=read(path.join("database","migrations","003_assessment_declaration_links.sql"));
+ const app=read("app.js");
+ assert.match(database,/findDeclarationLink/);
+ assert.match(database,/WHERE d\.declaration_number = \? COLLATE NOCASE/);
+ assert.match(database,/company_mismatch/);
+ assert.match(database,/declaration_not_found/);
+ assert.match(database,/declaration_id/);
+ assert.match(migration,/REFERENCES declarations\(id\)/);
+ assert.match(migration,/REFERENCES companies\(id\)/);
+ assert.match(app,/مرتبط به اظهارنامه و شرکت/);
+ assert.match(app,/بدون پیوند/);
+});

@@ -318,3 +318,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Reports are read-only and do not create duplicate offender records. Existing browser-only employee/company records are not merged into the SQLite offender reports.
 - Follow-up correctness guard: offender reports use only each register row's explicit `offenderEmployees` selection; they do not copy the assessment-wide offender list onto every item. Legacy assessments continue to use the existing per-row fallback created by `listAssessmentRecords`.
 - Grand-total safeguard: the employee report's overall offence count and AFN sum are calculated once per register item, not by adding each employee's assigned item amount; this avoids double-counting a single item when multiple employees are named. Per-employee subtotals still show the full amount associated with that employee's recorded item.
+
+## Company offender report field simplification (2026-12-12)
+- Reworked the Companies offender report into one flat row per saved offending assessment-register item, rather than separate company summary and detail tables.
+- Displayed fields are serial number, company name, TIN (identification number), AIN, declaration number, declaration registration date, and write-off amount in AFN.
+- Removed the separate case-count, offence-type, and company grouping columns from this report.
+- The two headline totals are the number of offending register rows and the sum of their AFN write-off amounts.
+- Added an explicit `declarationRegistrationDate` data field sourced only from `assessment.declarationRegisteredAt`; the company report no longer substitutes assessment save time for declaration registration date.
+- Updated regression assertions for the exact requested columns and date source.

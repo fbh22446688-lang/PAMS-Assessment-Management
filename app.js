@@ -9,7 +9,7 @@ const demoRecords = [
 const modules = {
  declarations:["مدیریت اسناد گمرکی","ثبت و پیگیری اظهارنامه‌ها، ضمایم، تاریخچه تغییرات و ارتباط هر سند با پرونده ارزیابی."],
  companies:["شرکت‌ها و واردکنندگان","مدیریت مشخصات شرکت، شماره جواز، سوابق اسناد و ارزیابی‌های مرتبط."],
- violations:["تخلفات و موارد تحت بررسی","ثبت جداگانه موارد تأییدشده، تحت بررسی و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
+ violations:["تخلفات و موارد تحت بررسی","ثبت جداگانه موارد تأییدشده و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
  payments:["پرداخت‌ها و عواید","ثبت مبالغ تثبیت‌شده، پرداخت‌شده و پرداخت‌نشده با حفظ کامل سوابق پرداخت."],
  employees:["مدیریت کارمندان","تعریف کارمندان، واحدها، مسئولیت‌ها و تخصیص پرونده‌ها."],
  reports:["گزارش‌ها و آمار","گزارش‌گیری بر اساس تاریخ، گمرک، شرکت، کارمند، وضعیت پرونده و مبالغ."],
@@ -135,14 +135,14 @@ function renderViolations(){
  '<label>شرکت / واردکننده<select id="v-company"><option value="">انتخاب شرکت</option>'+companies.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("")+'</select></label>'+
  '<label>اظهارنامه مرتبط<select id="v-declaration"><option value="">بدون انتخاب</option>'+declarations.map(d=>'<option value="'+escapeHTML(d.id)+'">'+escapeHTML(d.number)+' — '+escapeHTML(d.companyName||"")+'</option>').join("")+'</select></label>'+
  '<label>نوع / عنوان مورد<input id="v-type" required placeholder="عنوان مورد یا تخلف"></label>'+
- '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>تحت بررسی</option><option>تأییدشده</option></select></label>'+
+ '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>تأییدشده</option></select></label>'+
  '<label>مبلغ مرتبط (در صورت تثبیت)<input id="v-amount" type="number" min="0" step="any" placeholder="فقط مبلغ تأییدشده"></label>'+
  '<label>تاریخ ثبت<input id="v-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label></div>'+
  '<label class="wide-label">شرح و مستندات<textarea id="v-note" rows="2" placeholder="شرح واقعه، اسناد و دلیل وضعیت"></textarea></label>'+
  '<div class="assessment-actions"><button class="primary-btn" type="submit">ثبت مورد</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست موارد ثبت‌شده</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="v-search" placeholder="جستجو..."></div>'+
  '<div class="table-scroll"><table><thead><tr><th>شرکت</th><th>اظهارنامه</th><th>عنوان</th><th>وضعیت</th><th>مبلغ</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="v-rows"></tbody></table></div>'+
- '<div class="notice">مورد تحت بررسی یا تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
+ '<div class="notice">مورد تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
  const form=$("violationForm");
  function draw(q=""){
   const data=readViolations().filter(v=>JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
@@ -232,12 +232,67 @@ renderRecords();
 $("tableSearch").addEventListener("input",e=>renderRecords(e.target.value));
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.go)));
+
+const EMPLOYEE_KEY="pams_employees_v1";
+function readEmployees(){try{const x=JSON.parse(localStorage.getItem(EMPLOYEE_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return [];}}
+function renderEmployees(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const rows=readEmployees();
+ root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان</h3><p>ثبت مشخصات، واحد کاری و وضعیت فعالیت کارمندان</p></div><span class="tag warning">ذخیره محلی</span></div>'+
+ '<form id="employeeForm"><div class="form-grid">'+
+ '<label>نام و تخلص<input id="e-name" required placeholder="نام کامل کارمند"></label>'+
+ '<label>شماره پرسونل / ID<input id="e-code" required placeholder="شماره یکتای کارمند"></label>'+
+ '<label>گمرک / واحد کاری<input id="e-unit" required placeholder="نام گمرک یا آمریت"></label>'+
+ '<label>وظیفه / عنوان بست<input id="e-role" placeholder="عنوان وظیفه"></label>'+
+ '<label>شماره تماس<input id="e-phone" type="tel" placeholder="اختیاری"></label>'+
+ '<label>وضعیت فعالیت<select id="e-status"><option>فعال</option><option>غیرفعال</option></select></label>'+
+ '</div><div class="assessment-actions"><button class="primary-btn" type="submit" id="e-save">ثبت کارمند</button><button class="outline-btn" type="button" id="e-cancel" hidden>لغو ویرایش</button></div></form>'+
+ '<div class="panel-title"><div><h3>فهرست کارمندان</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="e-search" placeholder="جستجو بر اساس نام، شماره یا واحد"></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>شماره پرسونل</th><th>واحد کاری</th><th>وظیفه</th><th>تماس</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="e-rows"></tbody></table></div>'+
+ '<div class="notice">برای حفظ سابقه اداری، حذف دایمی کارمند در این نسخه وجود ندارد؛ کارمند را می‌توان غیرفعال کرد. اطلاعات فقط در همین مرورگر ذخیره می‌شود.</div>';
+ let editing=null;
+ const form=$("employeeForm");
+ function draw(q=""){
+  const list=readEmployees().filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
+  $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+escapeHTML(x.phone||"—")+'</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
+  root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
+  root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",()=>{const all=readEmployees(),x=all.find(v=>v.id===b.dataset.eToggle);if(!x)return;x.status=x.status==="فعال"?"غیرفعال":"فعال";localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster("تغییر وضعیت کارمند",x.code+" / "+x.status);draw($("e-search").value);}));
+ }
+ function reset(){form.reset();editing=null;$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
+ $("e-cancel").addEventListener("click",reset);
+ form.addEventListener("submit",e=>{e.preventDefault();const all=readEmployees(),code=$("e-code").value.trim();if(all.some(x=>x.code.toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}const item={id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,updatedAt:new Date().toISOString()};if(editing){const i=all.findIndex(x=>x.id===editing);if(i>=0)all[i]=item;}else{item.createdAt=item.updatedAt;all.push(item);}try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند":"ثبت کارمند",item.code+" / "+item.name);reset();draw($("e-search").value);}catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}});
+ $("e-search").addEventListener("input",e=>draw(e.target.value));draw();
+}
+function renderReports(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>گزارش‌ها و آمار</h3><p>گزارش بر اساس داده‌های ثبت‌شده در همین مرورگر</p></div><span class="tag warning">گزارش محلی</span></div>'+
+ '<div class="form-grid"><label>جستجو در شرکت / عنوان<input id="r-search" placeholder="نام شرکت یا عنوان مورد"></label><label>وضعیت<select id="r-status"><option value="">همه وضعیت‌ها</option><option>تأییدشده</option><option>تحت بررسی</option></select></label></div>'+
+ '<div class="assessment-actions"><button class="outline-btn" id="r-export">خروجی CSV گزارش</button><button class="primary-btn" id="r-print">چاپ گزارش</button></div>'+
+ '<div class="stats-grid" id="r-stats"></div><div class="panel-title"><div><h3>گزارش تخلفات و پرداخت‌ها</h3><p>مبالغ بر اساس موارد تأییدشده و دفتر پرداخت محاسبه می‌شوند.</p></div></div>'+
+ '<div class="table-scroll"><table id="r-table"><thead><tr><th>شرکت</th><th>عنوان مورد</th><th>وضعیت</th><th>مبلغ تأییدشده</th><th>پرداخت‌شده</th><th>باقی‌مانده</th><th>تاریخ</th></tr></thead><tbody id="r-rows"></tbody></table></div>'+
+ '<div class="notice">این گزارش از اطلاعات محلی فعلی ساخته می‌شود. موارد تحت بررسی در جمع مبالغ تثبیت‌شده شامل نمی‌شوند. خروجی CSV با Excel قابل بازشدن است؛ چاپ از قابلیت چاپ مرورگر استفاده می‌کند.</div>';
+ function dataset(){
+  const q=$("r-search").value.trim().toLowerCase(),status=$("r-status").value,payments=readPayments();
+  return readViolations().filter(v=>(!status||v.status===status)&&(!q||(String(v.companyName||"")+" "+String(v.type||"")).toLowerCase().includes(q))).map(v=>{const paid=v.status==="تأییدشده"?payments.filter(p=>p.violationId===v.id).reduce((n,p)=>n+Number(p.amount||0),0):0;const amount=v.status==="تأییدشده"?Number(v.amount||0):0;return {...v,reportAmount:amount,paid,remaining:Math.max(0,amount-paid)};});
+ }
+ function draw(){
+  const rows=dataset(),confirmed=rows.filter(x=>x.status==="تأییدشده"),pending=rows.filter(x=>x.status==="تحت بررسی"),sum=(arr,k)=>arr.reduce((n,x)=>n+Number(x[k]||0),0);
+  $("r-stats").innerHTML='<div class="stat-card"><span>کل موارد</span><b>'+rows.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>تأییدشده</span><b>'+confirmed.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>تحت بررسی</span><b>'+pending.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مبلغ تثبیت‌شده</span><b>'+sum(confirmed,"reportAmount").toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>پرداخت‌شده</span><b>'+sum(confirmed,"paid").toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>باقی‌مانده</span><b>'+sum(confirmed,"remaining").toLocaleString("fa-AF")+'</b></div>';
+  $("r-rows").innerHTML=rows.map(x=>'<tr><td>'+escapeHTML(x.companyName||"—")+'</td><td>'+escapeHTML(x.type||"—")+'</td><td>'+escapeHTML(x.status)+'</td><td>'+x.reportAmount.toLocaleString("fa-AF")+'</td><td>'+x.paid.toLocaleString("fa-AF")+'</td><td>'+x.remaining.toLocaleString("fa-AF")+'</td><td>'+escapeHTML(x.date||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">با این فیلتر موردی پیدا نشد.</td></tr>';
+ }
+ $("r-search").addEventListener("input",draw);$("r-status").addEventListener("change",draw);
+ $("r-export").addEventListener("click",()=>{const rows=dataset(),header=["شرکت","عنوان مورد","وضعیت","مبلغ تأییدشده","پرداخت‌شده","باقی‌مانده","تاریخ"],data=rows.map(x=>[x.companyName,x.type,x.status,x.reportAmount,x.paid,x.remaining,x.date||""]);const csv=[header,...data].map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="PAMS-report.csv";a.click();URL.revokeObjectURL(url);});
+ $("r-print").addEventListener("click",()=>window.print());draw();
+}
+
 function showPage(key){
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));

@@ -177,12 +177,50 @@ function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, c
   };
 }
 
+function normalizeComparisonText(value, field, maxLength = 100) {
+  const text = String(value ?? "").trim();
+  if (!text || text.length > maxLength) throw new TypeError(field + " is required and must be at most " + maxLength + " characters.");
+  return text;
+}
+function comparisonNumber(value, field) {
+  if (value === "" || value === null || value === undefined) throw new TypeError(field + " is required.");
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0 || number > 1000000000) throw new TypeError(field + " must be a non-negative valid number.");
+  return number;
+}
+function calculateHscTscComparison(input) {
+  const type = input.violationType || "none";
+  if (!["none", "other", "hsc", "tsc"].includes(type)) throw new TypeError("violationType must be none, other, hsc, or tsc.");
+  if (type !== "hsc" && type !== "tsc") return { violationType: type, applicable: false, processed: null, reviewed: null, differences: null };
+  const side = (prefix) => ({
+    tariffCode: normalizeComparisonText(input[prefix + "TariffCode"], prefix + "TariffCode", 32),
+    tc: normalizeComparisonText(input[prefix + "Tc"], prefix + "Tc", 32),
+    percentage: comparisonNumber(input[prefix + "Percentage"], prefix + "Percentage"),
+    price: comparisonNumber(input[prefix + "Price"], prefix + "Price")
+  });
+  const processed = side("processed");
+  const reviewed = side("reviewed");
+  return {
+    violationType: type,
+    applicable: true,
+    processed,
+    reviewed,
+    differences: {
+      tariffCodeMatch: processed.tariffCode.toUpperCase() === reviewed.tariffCode.toUpperCase(),
+      tcMatch: processed.tc.toUpperCase() === reviewed.tc.toUpperCase(),
+      percentage: reviewed.percentage - processed.percentage,
+      price: reviewed.price - processed.price
+    }
+  };
+}
+
 function calculateAssessmentFeeData(input) {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("assessment fee data is required.");
   const wholeAfn = (value, field) => {
     if (!Number.isSafeInteger(value) || value < 0) throw new TypeError(field + " must be a non-negative whole AFN amount.");
     return value;
   };
+  const hscTscComparison = calculateHscTscComparison(input);
   const vehicleCount = safeNonNegativeInteger(input.vehicleCount, "vehicleCount");
   if (vehicleCount < 1 || vehicleCount > 1000) throw new RangeError("vehicleCount must be between 1 and 1000.");
   const scaleFeeAfn = wholeAfn(input.scaleFeeAfn, "scaleFeeAfn");
@@ -259,6 +297,7 @@ function calculateAssessmentFeeData(input) {
     vehicleCount, scaleFeeAfn, wireSealFeeAfn, soilType, soilFeeAfn,
     formFeeAfn, attachmentFeeAfn, electronicSelection,
     t1Count, t1ServiceFeeAfn, educationAidFeeAfn, tirePairCount, tirePairFeeAfn,
+    violationType: hscTscComparison.violationType, hscTscComparison,
     t1StartDate: startDate, t1EndDate: endDate, t1CalendarDays, exemptDays,
     chargeableDays: t1CalendarDays === null ? null : t1CalendarDays - exemptDays,
     landBaseAfn, landDailyRatePercent: ratePercent,
@@ -273,7 +312,8 @@ const excelAssessmentRules = {
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
   calculateLandFee,
-  calculateAssessmentFeeData
+  calculateAssessmentFeeData,
+  calculateHscTscComparison
 };
 if (typeof module !== "undefined" && module.exports) module.exports = excelAssessmentRules;
 if (typeof window !== "undefined") window.PAMSExcelAssessmentRules = excelAssessmentRules;

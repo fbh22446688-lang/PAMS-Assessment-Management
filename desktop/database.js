@@ -234,7 +234,7 @@ function saveDutyComparisonSnapshot(db, input) {
 }
 function listDutyComparisonSnapshots(db, assessmentId) {
   if (typeof assessmentId !== "string" || !assessmentId || assessmentId.length > 80) throw new Error("INVALID_ASSESSMENT_ID");
-  return db.prepare("SELECT id,assessment_id AS assessmentId,rule_version AS ruleVersion,comparison_status AS status,snapshot_json AS snapshotJson,created_at AS createdAt FROM pams_duty_comparison_snapshots WHERE assessment_id=? ORDER BY created_at,id")
+  return db.prepare("SELECT s.id,s.assessment_id AS assessmentId,s.rule_version AS ruleVersion,s.comparison_status AS status,s.snapshot_json AS snapshotJson,s.created_at AS createdAt,d.customs_office_id AS customsOfficeId FROM pams_duty_comparison_snapshots s JOIN pams_assessment_records r ON r.id=s.assessment_id JOIN declarations d ON d.id=r.declaration_id WHERE assessment_id=? ORDER BY created_at,id")
     .all(assessmentId).map(row => ({...row,comparison:JSON.parse(row.snapshotJson),snapshotJson:undefined}));
 }
 
@@ -258,7 +258,7 @@ function searchAllRecords(db, filters = {}) {
   };
   for(const r of db.prepare("SELECT id,name,license_number AS license,tin,phone,address,created_at AS createdAt,updated_at AS updatedAt FROM companies").all())add("company","شرکت","companies",r,r.updatedAt||r.createdAt,r.name,[r.license,r.tin,r.phone,r.address].filter(Boolean).join(" · "));
   for(const r of db.prepare("SELECT d.id,d.declaration_number AS number,d.customs_office_name AS customs,d.customs_office_id AS customsOfficeId,d.declaration_date AS date,d.status,d.notes AS note,d.created_at AS createdAt,c.name AS companyName FROM declarations d JOIN companies c ON c.id=d.company_id").all())add("declaration","اظهارنامه","declarations",r,r.date||r.createdAt,r.number,[r.companyName,r.customs,r.status,r.note].filter(Boolean).join(" · "));
-  for(const r of db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,items_json AS itemsJson,attachment_note AS attachmentNote,offender_employee_json AS offenderEmployeeJson FROM pams_assessment_records").all()){
+  for(const r of db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,d.customs_office_id AS customsOfficeId FROM pams_assessment_records r LEFT JOIN declarations d ON d.id=r.declaration_id").all()){
     const record={...r};try{record.items=JSON.parse(record.itemsJson||"[]");}catch(e){}try{record.offenderEmployees=JSON.parse(record.offenderEmployeeJson||"[]");if(!Array.isArray(record.offenderEmployees))record.offenderEmployees=record.offenderEmployees&&typeof record.offenderEmployees==="object"?[record.offenderEmployees]:[];}catch(e){record.offenderEmployees=[];}delete record.itemsJson;delete record.offenderEmployeeJson;
     add("assessment","سنجش","assessment",record,r.savedAtText||r.savedAt,r.caseNo||r.declarationNo,[r.companyName,r.declarationNo,r.itemCount+" قلم","کارمندان متخلف: "+(record.offenderEmployees||[]).map(person=>[person.name,person.personnelNo,person.management,person.department].filter(Boolean).join(" / ")).join("؛ "),r.attachmentNote,JSON.stringify(record.items||[])].filter(Boolean).join(" · "));
   }

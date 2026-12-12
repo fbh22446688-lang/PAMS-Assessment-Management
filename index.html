@@ -36,6 +36,18 @@
     </header>
     <section id="dashboardPage" class="page active">
       <div class="welcome-row"><div><h2>خوش آمدید</h2><p>نمای کلی فعالیت‌ها و وضعیت ارزیابی‌های پس از ترخیص</p></div><button class="primary-btn" data-go="assessment">＋ شروع سنجش جدید</button></div>
+      <article class="panel global-search-panel" id="globalSearchPanel">
+        <div class="panel-title"><div><h3>جستجوی جامع اطلاعات PAMS</h3><p>جستجو در اسناد، شرکت‌ها، سنجش‌ها، اقلام، تخلفات، پرداخت‌ها، کارمندان و تاریخچه ثبت‌شده</p></div><span class="tag info">جستجوی سراسری</span></div>
+        <div class="global-search-controls">
+          <label class="global-search-query"><span>عبارت جستجو</span><input id="globalSearchQuery" type="search" placeholder="نام شرکت، شماره اظهارنامه، کود تعرفه، نام قلم، مبلغ، شماره پرونده و ..."></label>
+          <label><span>از تاریخ</span><input id="globalSearchFrom" type="text" placeholder="۱۴۰۵/۰۱/۰۱"></label>
+          <label><span>تا تاریخ</span><input id="globalSearchTo" type="text" placeholder="۱۴۰۵/۱۲/۲۹"></label>
+          <button class="primary-btn" id="globalSearchButton" type="button">جستجو</button>
+        </div>
+        <div class="global-search-meta"><span id="globalSearchStatus">برای جستجو، عبارت یا محدوده تاریخ را وارد کنید.</span><span>برای بازکردن سند، روی نتیجه راست‌کلیک کنید.</span></div>
+        <div class="table-scroll global-search-results"><table><thead><tr><th>نوع معلومات</th><th>عنوان / شماره</th><th>خلاصه</th><th>تاریخ</th></tr></thead><tbody id="globalSearchRows"><tr><td colspan="4" class="empty-cell">هنوز جستجویی انجام نشده است.</td></tr></tbody></table></div>
+        <div id="globalSearchContext" class="global-search-context" role="menu" hidden><button type="button" id="globalSearchOpen">↗ باز کردن فایل اصلی</button></div>
+      </article>
       <div class="stats-grid">
         <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های ثبت‌شده</span><b class="stat-icon blue">▤</b></div><strong>۲٬۴۵۰</strong><small class="muted">مجموع اظهارنامه‌های ثبت‌شده</small></article>
         <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های بیرون‌نویس‌شده</span><b class="stat-icon green">▤</b></div><strong>۳۲۰</strong><small class="muted">اظهارنامه‌های بیرون‌نویس‌شده</small></article>

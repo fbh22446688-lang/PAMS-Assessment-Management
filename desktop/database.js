@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 16;
+const MIGRATION_VERSION = 17;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -57,6 +57,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 14, "014_tariff_versions", "014_tariff_versions.sql");
     applyMigration(db, 15, "015_assessment_register_rows", "015_assessment_register_rows.sql");
     applyMigration(db, 16, "016_assessment_unpaid_amounts", "016_assessment_unpaid_amounts.sql");
+    applyMigration(db, 17, "017_employee_payment_records", "017_employee_payment_records.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -633,7 +634,7 @@ function validateDatabaseBackup(filePath) {
   try{
     const integrity=backup.prepare("PRAGMA integrity_check").get();
     if(!integrity||integrity.integrity_check!=="ok")throw new Error("BACKUP_INTEGRITY_CHECK_FAILED");
-    const required=["schema_migrations","users","pams_assessment_records","companies","declarations"];
+    const required=["schema_migrations","users","pams_assessment_records","companies","declarations","pams_employees","pams_payments"];
     for(const table of required)if(!backup.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?").get(table))throw new Error("BACKUP_SCHEMA_INVALID");
     const row=backup.prepare("SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations").get();
     const schemaVersion=Number(row.version);
@@ -815,4 +816,84 @@ function listAssessmentViolationEntries(db, allowedOfficeIds = null) {
   return entries;
 }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+
+function employeeRow(row) {
+  if(!row)return null;
+  let permissions=[];try{permissions=JSON.parse(row.permissionsJson||"[]");}catch{}
+  return {...row,permissions:Array.isArray(permissions)?permissions:[]};
+}
+function getEmployee(db,id) {
+  return employeeRow(db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE id=?").get(id));
+}
+function listEmployees(db,search="") {
+  const term=String(search||"").trim();
+  const rows=db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE (?='' OR full_name LIKE ? OR personnel_no LIKE ? OR unit_name LIKE ?) ORDER BY full_name COLLATE NOCASE").all(term,"%"+term+"%","%"+term+"%","%"+term+"%");
+  return rows.map(employeeRow);
+}
+function saveEmployee(db,input,actorId) {
+  const id=input.id||crypto.randomUUID(),now=new Date().toISOString();
+  const name=String(input.name||"").trim(),code=String(input.code||"").trim(),unit=String(input.unit||"").trim();
+  const role=String(input.role||"").trim(),phone=String(input.phone||"").trim(),status=input.status||"فعال";
+  const scope=input.scope||"assigned",customs=String(input.customs||"").trim();
+  const permissions=input.permissions===undefined?[]:input.permissions;
+  if(name.length<2||name.length>180||!code||code.length>80||!unit||unit.length>180||role.length>180||phone.length>60||!["فعال","غیرفعال"].includes(status)||!["assigned","one","selected","all"].includes(scope))throw new Error("INVALID_EMPLOYEE");
+  if(!Array.isArray(permissions)||permissions.length>300||permissions.some(x=>typeof x!=="string"||!x.trim()||x.length>120)||new Set(permissions).size!==permissions.length)throw new Error("INVALID_EMPLOYEE_PERMISSIONS");
+  const existing=db.prepare("SELECT id FROM pams_employees WHERE id=?").get(id);
+  const serialized=JSON.stringify(permissions);
+  if(existing){
+    db.prepare("UPDATE pams_employees SET full_name=?,personnel_no=?,unit_name=?,job_title=?,phone=?,status=?,permissions_json=?,scope_mode=?,customs_scope_text=?,updated_at=?,updated_by=? WHERE id=?")
+      .run(name,code,unit,role||null,phone||null,status,serialized,scope,customs,now,actorId,id);
+  }else{
+    db.prepare("INSERT INTO pams_employees (id,full_name,personnel_no,unit_name,job_title,phone,status,permissions_json,scope_mode,customs_scope_text,created_at,updated_at,created_by,updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id,name,code,unit,role||null,phone||null,status,serialized,scope,customs,now,now,actorId,actorId);
+  }
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,?,?,?,'success',?)")
+    .run(crypto.randomUUID(),actorId,existing?"employee.updated":"employee.created","employee",id,JSON.stringify({personnelNo:code,status,permissionCount:permissions.length}));
+  return getEmployee(db,id);
+}
+function setEmployeeActive(db,id,isActive,actorId) {
+  if(typeof id!=="string"||!id||typeof isActive!=="boolean")throw new Error("INVALID_EMPLOYEE_STATUS");
+  const result=db.prepare("UPDATE pams_employees SET status=?,updated_at=?,updated_by=? WHERE id=?")
+    .run(isActive?"فعال":"غیرفعال",new Date().toISOString(),actorId,id);
+  if(!Number(result.changes))throw new Error("EMPLOYEE_NOT_FOUND");
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome) VALUES (?,?,?,'employee',?,'success')")
+    .run(crypto.randomUUID(),actorId,isActive?"employee.activated":"employee.deactivated",id);
+  return getEmployee(db,id);
+}
+function paymentRow(row) {
+  if(!row)return null;
+  return {...row,amount:Number(row.amount),reportedToCenter:Number(row.reportedToCenter)===1};
+}
+function listPayments(db,filter="all") {
+  if(!["all","pending","reported"].includes(filter))throw new Error("INVALID_PAYMENT_FILTER");
+  const where=filter==="pending"?"WHERE reported_to_center=0":filter==="reported"?"WHERE reported_to_center=1":"";
+  return db.prepare("SELECT id,violation_id AS violationId,company_name AS companyName,violation_title AS violationTitle,amount,payment_date AS date,receipt_reference AS reference,note,created_at AS createdAt,reported_to_center AS reportedToCenter,reported_to_center_at AS reportedToCenterAt FROM pams_payments "+where+" ORDER BY created_at DESC").all().map(paymentRow);
+}
+function savePayment(db,input,actorId) {
+  const id=String(input.id||"").trim(),violationId=String(input.violationId||"").trim();
+  const companyName=String(input.companyName||"").trim(),violationTitle=String(input.violationTitle||"").trim();
+  const amount=Number(input.amount),date=String(input.date||"").trim(),reference=String(input.reference||"").trim(),note=String(input.note||"").trim();
+  if(!id||id.length>100||!violationId||violationId.length>100||!companyName||companyName.length>250||!violationTitle||violationTitle.length>250||!Number.isFinite(amount)||amount<=0||String(input.amount).length>40||date.length>40||reference.length>180||note.length>2000)throw new Error("INVALID_PAYMENT");
+  if(db.prepare("SELECT 1 FROM pams_payments WHERE id=?").get(id))throw new Error("PAYMENT_ALREADY_EXISTS");
+  const now=new Date().toISOString();
+  db.prepare("INSERT INTO pams_payments (id,violation_id,company_name,violation_title,amount,payment_date,receipt_reference,note,created_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?)")
+    .run(id,violationId,companyName,violationTitle,String(input.amount),date,reference,note,now,actorId);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'payment.created','payment',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,id,JSON.stringify({violationId,amount:String(input.amount)}));
+  return paymentRow(db.prepare("SELECT id,violation_id AS violationId,company_name AS companyName,violation_title AS violationTitle,amount,payment_date AS date,receipt_reference AS reference,note,created_at AS createdAt,reported_to_center AS reportedToCenter,reported_to_center_at AS reportedToCenterAt FROM pams_payments WHERE id=?").get(id));
+}
+function markPaymentReported(db,id,actorId) {
+  if(typeof id!=="string"||!id||id.length>100)throw new Error("INVALID_PAYMENT_ID");
+  const now=new Date().toISOString();
+  const result=db.prepare("UPDATE pams_payments SET reported_to_center=1,reported_to_center_at=? WHERE id=? AND reported_to_center=0").run(now,id);
+  if(!Number(result.changes)){
+    const existing=db.prepare("SELECT reported_to_center AS reportedToCenter FROM pams_payments WHERE id=?").get(id);
+    if(!existing)throw new Error("PAYMENT_NOT_FOUND");
+    throw new Error("PAYMENT_ALREADY_REPORTED");
+  }
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'payment.reported_to_center','payment',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,id,JSON.stringify({reportedAt:now}));
+  return paymentRow(db.prepare("SELECT id,violation_id AS violationId,company_name AS companyName,violation_title AS violationTitle,amount,payment_date AS date,receipt_reference AS reference,note,created_at AS createdAt,reported_to_center AS reportedToCenter,reported_to_center_at AS reportedToCenterAt FROM pams_payments WHERE id=?").get(id));
+}
+
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

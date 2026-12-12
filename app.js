@@ -358,12 +358,12 @@ function readViolations(){
  if(Array.isArray(violationCache))return violationCache;
  try{const raw=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");if(!Array.isArray(raw))return [];const clean=raw.map(v=>({...v,status:v.status==="تأییدشده"?"تأییدشده":"تحت بررسی"}));if(JSON.stringify(clean)!==JSON.stringify(raw))localStorage.setItem(VIOLATION_KEY,JSON.stringify(clean));return clean;}catch(e){return [];}
 }
-async function loadViolationsFromStore(){
+async function loadViolationsFromStore(forReports=false){
  if(!window.pamsDesktop?.listViolations){violationCache=readViolations();return violationCache;}
  try{
   const legacy=readViolations();
   if(legacy.length&&desktopUserRole==="admin"&&window.pamsDesktop.importLegacyViolationRecords)await window.pamsDesktop.importLegacyViolationRecords(legacy);
-  violationCache=await window.pamsDesktop.listViolations();
+  violationCache=await window.pamsDesktop.listViolations(forReports?"reports":"module");
  }catch(error){console.error("SQLite violations load failed",error);throw error;}
  return violationCache;
 }
@@ -797,7 +797,7 @@ async function renderEmployees(){
 }
 async function renderReports(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="reports";
- try{await Promise.all([loadViolationsFromStore(),loadPaymentsFromStore()]);}catch(error){root.innerHTML='<div class="notice">خواندن داده‌های گزارش انجام نشد: '+escapeHTML(error.message||"خطای نامشخص")+'</div>';return;}
+ try{await Promise.all([loadViolationsFromStore(true),loadPaymentsFromStore()]);}catch(error){root.innerHTML='<div class="notice">خواندن داده‌های گزارش انجام نشد: '+escapeHTML(error.message||"خطای نامشخص")+'</div>';return;}
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>گزارش‌ها و آمار</h3><p>گزارش بر اساس داده‌های ثبت‌شده</p></div><span class="tag '+(window.pamsDesktop?"success":"warning")+'">'+(window.pamsDesktop?"پایگاه داده SQLite":"گزارش محلی")+"</span></div>'+
  '<div class="form-grid"><label>جستجو در شرکت / عنوان<input id="r-search" placeholder="نام شرکت یا عنوان مورد"></label><label>وضعیت<select id="r-status"><option value="">همه وضعیت‌ها</option><option>تأییدشده</option><option>تحت بررسی</option></select></label></div>'+

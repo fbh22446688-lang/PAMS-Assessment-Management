@@ -142,12 +142,15 @@ function calculateCalendarDayDifference({ startDate, endDate, calendar = "jalali
  * elapsed calendar days. Rate and base are supplied by an approved rule set;
  * no workbook sample rate is hardcoded. Result is rounded to nearest AFN.
  */
-function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, calendar = "jalali" }) {
+function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, calendar = "jalali", exemptDays = 0 }) {
   const base = BigInt(safeNonNegativeInteger(basePul, "basePul"));
   const rate = BigInt(safeNonNegativeInteger(dailyRateBasisPoints, "dailyRateBasisPoints"));
   if (rate > 1000000n) throw new RangeError("dailyRateBasisPoints is outside the supported safety limit.");
-  const days = calculateCalendarDayDifference({ startDate, endDate, calendar });
-  const numerator = base * rate * BigInt(days);
+  const calendarDays = calculateCalendarDayDifference({ startDate, endDate, calendar });
+  const exempt = safeNonNegativeInteger(exemptDays, "exemptDays");
+  if (exempt > calendarDays) throw new RangeError("exemptDays cannot exceed elapsed calendar days.");
+  const chargeableDays = calendarDays - exempt;
+  const numerator = base * rate * BigInt(chargeableDays);
   const denominator = 10000n;
   const roundedAfn = (numerator + denominator * 50n) / (denominator * 100n);
   const amountPul = roundedAfn * 100n;
@@ -155,7 +158,9 @@ function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, c
   return {
     basePul: Number(base),
     dailyRateBasisPoints: Number(rate),
-    calendarDays: days,
+    calendarDays,
+    exemptDays: exempt,
+    chargeableDays,
     amountPul: Number(amountPul),
     amountAfn: Number(roundedAfn),
     roundingMode: "nearest_half_up"
@@ -198,10 +203,20 @@ function calculateAssessmentFeeData(input) {
     formAmountPul: formFeeAfn * 100,
     attachmentAmountPul: attachmentFeeAfn * 100
   });
-  let land = null;
   const startDate = String(input.t1StartDate || "").trim();
   const endDate = String(input.t1EndDate || "").trim();
-  if (startDate || endDate || landBaseAfn || ratePercent) {
+  const exemptDays = safeNonNegativeInteger(input.exemptDays ?? 0, "exemptDays");
+  let t1CalendarDays = null;
+  if (startDate || endDate) {
+    if (!startDate || !endDate) throw new Error("Both T1 dates are required.");
+    t1CalendarDays = calculateCalendarDayDifference({ startDate, endDate, calendar: "jalali" });
+    if (exemptDays > t1CalendarDays) throw new RangeError("exemptDays cannot exceed elapsed calendar days.");
+  } else if (exemptDays > 0) {
+    throw new Error("T1 dates are required when exempt days are entered.");
+  }
+  let land = null;
+  const hasLandInputs = landBaseAfn > 0 || ratePercent > 0;
+  if (hasLandInputs) {
     if (!startDate || !endDate || !landBaseAfn || !ratePercent) {
       throw new Error("Both T1 dates, land base and daily rate are required for land fee calculation.");
     }
@@ -210,7 +225,8 @@ function calculateAssessmentFeeData(input) {
       dailyRateBasisPoints: rateBasisPoints,
       startDate,
       endDate,
-      calendar: "jalali"
+      calendar: "jalali",
+      exemptDays
     });
   }
   const totalAmountPul = scale.totalAmountPul + wireSeal.totalAmountPul +
@@ -219,8 +235,9 @@ function calculateAssessmentFeeData(input) {
   return {
     vehicleCount, scaleFeeAfn, wireSealFeeAfn, soilType, soilFeeAfn,
     formFeeAfn, attachmentFeeAfn, electronicSelection,
-    t1StartDate: startDate, t1EndDate: endDate, landBaseAfn,
-    landDailyRatePercent: ratePercent,
+    t1StartDate: startDate, t1EndDate: endDate, t1CalendarDays, exemptDays,
+    chargeableDays: t1CalendarDays === null ? null : t1CalendarDays - exemptDays,
+    landBaseAfn, landDailyRatePercent: ratePercent,
     calculations: { scale, wireSeal, soil, electronic, land, totalAmountPul, totalAmountAfn: totalAmountPul / 100 }
   };
 }

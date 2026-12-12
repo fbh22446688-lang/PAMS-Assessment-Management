@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots } = require("./database");
 
 let database;
 
@@ -58,6 +58,8 @@ function registerDatabaseHandlers() {
     return saveAssessmentRecord(database, input);
   });
   ipcMain.handle("pams:assessments:list", () => listAssessmentRecords(database));
+  ipcMain.handle("pams:duty-comparisons:save", (_event, input) => saveDutyComparisonSnapshot(database, input));
+  ipcMain.handle("pams:duty-comparisons:list", (_event, assessmentId) => listDutyComparisonSnapshots(database, assessmentId));
   ipcMain.handle("pams:assessments:get", (_event, id) => {
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");
     return getAssessmentRecord(database, id);

@@ -959,11 +959,21 @@ async function initializeDesktopAuthentication(){
  if(!window.pamsDesktop?.getAuthStatus){if(gate)gate.hidden=true;shell?.classList.remove("auth-locked");return;}
  const title=$("authTitle"),description=$("authDescription"),confirmWrap=$("authConfirmWrap"),hint=$("authPasswordHint"),submit=$("authSubmit"),errorBox=$("authError");
  let setupRequired=false;
+ let idleTimer=null;
+ const idleMs=15*60*1000;
+ function resetIdleTimer(){
+  if(idleTimer)clearTimeout(idleTimer);
+  if(gate.hidden){idleTimer=setTimeout(async()=>{try{await window.pamsDesktop.logout();}catch{} $("authIdentity").hidden=true;$("authLogout").hidden=true;showGate(false);errorBox.textContent="به‌دلیل ۱۵ دقیقه عدم فعالیت، به‌صورت خودکار از سیستم خارج شدید.";errorBox.hidden=false;},idleMs);}
+ }
+ function noteActivity(){if(!gate.hidden){resetIdleTimer();window.pamsDesktop.recordActivity?.().catch(()=>{});}}
  function showGate(setup){
   setupRequired=!!setup;gate.hidden=false;shell?.classList.add("auth-locked");
   title.textContent=setupRequired?"ساخت مدیر نخست PAMS":"ورود به سیستم";
   description.textContent=setupRequired?"این پایگاه داده هنوز مدیر ندارد. حساب مدیر اصلی را ایجاد کنید.":"برای دسترسی به معلومات، نام کاربری و رمز عبور خود را وارد کنید.";
   confirmWrap.hidden=!setupRequired;hint.hidden=!setupRequired;
+  $("forgotPasswordOpen").hidden=setupRequired;
+  $("forgotPasswordForm").hidden=true;
+  $("authForm").hidden=false;
   $("authPassword").autocomplete=setupRequired?"new-password":"current-password";
   $("authPasswordConfirm").required=setupRequired;
   $("authPassword").value="";$("authPasswordConfirm").value="";
@@ -979,6 +989,7 @@ async function initializeDesktopAuthentication(){
   $("authLogout").hidden=false;
   const demo=$("demoOperatorControl");if(demo)demo.hidden=true;
   refreshDutyAssessmentOptions().catch(()=>{});
+  resetIdleTimer();
  }
  try{
   const state=await window.pamsDesktop.getAuthStatus();
@@ -1006,8 +1017,31 @@ async function initializeDesktopAuthentication(){
    if(err.message==="INITIAL_ADMIN_ALREADY_EXISTS")showGate(false);
   }finally{submit.disabled=false;submit.textContent=setupRequired?"ایجاد حساب مدیر":"ورود";}
  });
+
+ $("forgotPasswordOpen").addEventListener("click",()=>{
+  $("authForm").hidden=true;$("forgotPasswordOpen").hidden=true;$("forgotPasswordForm").hidden=false;
+  $("recoveryError").hidden=true;$("recoveryUsername").value=$("authUsername").value.trim();
+ });
+ $("forgotPasswordBack").addEventListener("click",()=>{
+  $("forgotPasswordForm").hidden=true;$("authForm").hidden=false;$("forgotPasswordOpen").hidden=false;
+ });
+ $("forgotPasswordForm").addEventListener("submit",async event=>{
+  event.preventDefault();const btn=$("recoverySubmit"),box=$("recoveryError");box.hidden=true;btn.disabled=true;btn.textContent="در حال ثبت...";
+  const input={username:$("recoveryUsername").value.trim(),fullName:$("recoveryFullName").value.trim(),fatherName:$("recoveryFatherName").value.trim(),personnelNo:$("recoveryPersonnelNo").value.trim(),management:$("recoveryManagement").value.trim(),customsOffice:$("recoveryCustoms").value.trim()};
+  try{
+   await window.pamsDesktop.submitPasswordRecovery(input);
+   $("forgotPasswordForm").reset();$("forgotPasswordForm").hidden=true;$("authForm").hidden=false;$("forgotPasswordOpen").hidden=false;
+   errorBox.textContent="درخواست شما ثبت شد. مدیر سیستم پس از بررسی، در صورت تأیید رمز موقت را حضوری تحویل می‌دهد.";errorBox.hidden=false;
+  }catch(error){box.textContent="ثبت درخواست انجام نشد. لطفاً همه معلومات را بررسی کنید.";box.hidden=false;}
+  finally{btn.disabled=false;btn.textContent="ثبت درخواست";}
+ });
+ document.addEventListener("pointerdown",noteActivity,true);
+ document.addEventListener("keydown",noteActivity,true);
+ document.addEventListener("wheel",noteActivity,{capture:true,passive:true});
+ document.addEventListener("touchstart",noteActivity,{capture:true,passive:true});
  $("authLogout").addEventListener("click",async()=>{
   try{await window.pamsDesktop.logout();}catch{}
+  if(idleTimer)clearTimeout(idleTimer);
   $("authIdentity").hidden=true;$("authLogout").hidden=true;
   showGate(false);
  });

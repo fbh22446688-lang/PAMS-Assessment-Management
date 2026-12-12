@@ -124,7 +124,7 @@ function registerDatabaseHandlers() {
     return saveAssessmentRecord(database, input);
   });
   ipcMain.handle("pams:assessments:list", (event) => { requirePermission(event,"assessment.view"); return listAssessmentRecords(database); });
-  ipcMain.handle("pams:search:all", (event, filters) => { requirePermission(event,"dashboard.view"); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
+  ipcMain.handle("pams:search:all", (event, filters) => { const session=requirePermission(event,"dashboard.view"); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); const pagePermissions={companies:"companies.view",declarations:"declarations.view",assessment:"assessment.view",audit:"audit.view",employees:"employees.view",violations:"violations.view",payments:"payments.view"}; const allowedPages=session.role==="admin"?Object.keys(pagePermissions):Object.entries(pagePermissions).filter(([,permission])=>userHasPermission(database,session.id,permission)).map(([page])=>page); return searchAllRecords(database,{...filters,allowedPages}); });
   ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requirePermission(event,"assessment.edit"); return saveDutyComparisonSnapshot(database, input); });
   ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requirePermission(event,"assessment.history"); return listDutyComparisonSnapshots(database, assessmentId); });
   ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });

@@ -562,3 +562,45 @@ body{font-family:"Segoe UI","Tahoma","Arial",sans-serif;font-size:14px;backgroun
 .dashboard-page .province-bars>div>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dashboard-page .activity-list .empty-cell{padding:20px 8px;color:#8392a4;text-align:center}
 .dashboard-page .table-footer{font-size:11px;color:#718096}
+
+/* Typography and consistent outline icon language */
+body,button,input,select,textarea{font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,sans-serif}
+body{font-size:14px;line-height:1.75;font-feature-settings:"kern" 1}
+h1,h2,h3,h4,.brand strong,.top-brand-title,.stat-card>strong{letter-spacing:0;line-height:1.55}
+h1{font-size:20px;font-weight:800}
+h2{font-size:18px;font-weight:800}
+h3{font-size:14px;font-weight:800}
+p,.welcome-row p,.panel-title p{line-height:1.9}
+.nav-link{font-size:13px;font-weight:600;line-height:1.7;gap:11px}
+.nav-link .nav-icon{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;color:#b8cbe0}
+.nav-icon svg,.stat-icon svg,.brand-mark svg{width:19px;height:19px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.nav-link.active .nav-icon{color:#fff}
+.nav-link:hover .nav-icon{color:#fff}
+.brand-mark svg{width:30px;height:30px;stroke-width:2.5}
+.stat-icon{display:grid;place-items:center}
+.stat-icon svg{width:19px;height:19px;stroke-width:1.8}
+.stat-head{font-size:12px;line-height:1.8}
+.stat-card>strong{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.panel-title h3{font-size:14px;line-height:1.7}
+.panel-title p,.stat-card small,.activity small{font-size:11px;line-height:1.8}
+button,input,select,textarea{font-size:inherit;line-height:1.65}
+input,select,textarea{border-color:#d7e2ee}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #4b91e5;outline-offset:2px}
+.sidebar nav{gap:6px}
+.nav-link{min-height:45px}
+.nav-link .nav-icon{transition:transform .18s ease,color .18s ease}
+.nav-link:hover .nav-icon{transform:translateX(-2px)}
+.stat-card{border-color:#e0e8f1}
+.stat-icon{width:38px;height:38px;border-radius:10px}
+.dashboard-page .stat-head{font-size:12px;line-height:1.9}
+.dashboard-page .panel-title h3{font-size:14px}
+.dashboard-page .panel-title p{font-size:11px}
+.dashboard-page .activity b{font-size:12px;line-height:1.7}
+.dashboard-page .activity small{font-size:10px}
+.dashboard-page table th{font-size:11px;font-weight:800}
+.dashboard-page table td{font-size:11px;line-height:1.8}
+@media(max-width:600px){
+ body{font-size:13px}
+ .nav-link{min-height:43px}
+ .dashboard-page .stat-card>strong{font-size:21px}
+}

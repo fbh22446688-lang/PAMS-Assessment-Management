@@ -13,7 +13,8 @@ test("desktop user editor renders every catalog permission exactly once",()=>{
  const uiGroups=JSON.parse(JSON.stringify(vm.runInNewContext(match[1])));
  const source=catalog.match(/const PERMISSIONS=Object\.freeze\(PERMISSION_GROUPS\.flatMap\(group=>group\.items\.map\(item=>Object\.freeze\(\{key:item\.key,module:group\.id,label:item\.label\}\)\)\)\);/);
  assert.ok(source,"permission catalog format changed; update UI parity test");
- const sourceGroups=catalog.slice(catalog.indexOf("const PERMISSION_GROUPS=")+ "const PERMISSION_GROUPS=".length,catalog.indexOf(";\nconst PERMISSIONS"));
+ const normalizedCatalog=catalog.replace(/\r\n/g,"\n");
+ const sourceGroups=normalizedCatalog.slice(normalizedCatalog.indexOf("const PERMISSION_GROUPS=")+ "const PERMISSION_GROUPS=".length,normalizedCatalog.indexOf(";\nconst PERMISSIONS"));
  const groups=JSON.parse(sourceGroups);
  const uiKeys=uiGroups.flatMap(g=>g.items.map(([action])=>g.id+"."+action)).sort();
  const catalogKeys=groups.flatMap(g=>g.items.map(x=>x.key)).sort();

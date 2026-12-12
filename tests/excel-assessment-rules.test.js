@@ -6,7 +6,8 @@ const {
   calculatePerVehicleFee,
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
-  calculateLandFee
+  calculateLandFee,
+  calculateAssessmentFeeData
 } = require("../domain/excel-assessment-rules");
 
 test("nearest whole AFN rounding uses half-up ties", () => {

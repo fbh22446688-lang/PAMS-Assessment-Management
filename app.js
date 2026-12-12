@@ -469,8 +469,12 @@ $("itemCount").addEventListener("change",()=>{let total=Math.max(1,Math.min(100,
 
 function renderAssessmentAttachments(){
  const root=$("assessmentAttachmentList");if(!root)return;
- root.innerHTML=assessmentAttachments.length?assessmentAttachments.map((f,i)=>'<div class="attachment-row"><span>'+escapeHTML(f.name)+' <small>('+Math.ceil(f.size/1024)+' KB)</small></span><button type="button" class="text-btn" data-remove-assessment-attachment="'+i+'">حذف</button></div>').join(""):'<p class="muted">هنوز ضمیمه‌ای انتخاب نشده است.</p>';
+ root.innerHTML=assessmentAttachments.length?assessmentAttachments.map((f,i)=>{
+  const isImage=String(f.type||"").startsWith("image/")&&String(f.dataUrl||"").startsWith("data:image/");
+  return '<div class="attachment-row">'+(isImage?'<img class="attachment-thumb" src="'+f.dataUrl+'" alt="پیش‌نمایش '+escapeHTML(f.name)+'">':'<span class="attachment-file-icon">📄</span>')+'<span class="attachment-name">'+escapeHTML(f.name)+' <small>('+Math.ceil(f.size/1024)+' KB)</small></span>'+(isImage?'<button type="button" class="text-btn" data-preview-assessment-attachment="'+i+'">نمایش</button>':'')+'<button type="button" class="text-btn" data-remove-assessment-attachment="'+i+'">حذف</button></div>';
+ }).join(""):'<p class="muted">هنوز ضمیمه‌ای انتخاب نشده است.</p>';
  root.querySelectorAll("[data-remove-assessment-attachment]").forEach(btn=>btn.addEventListener("click",()=>{assessmentAttachments.splice(Number(btn.dataset.removeAssessmentAttachment),1);renderAssessmentAttachments();persistDraft();}));
+ root.querySelectorAll("[data-preview-assessment-attachment]").forEach(btn=>btn.addEventListener("click",()=>showEvidence([assessmentAttachments[Number(btn.dataset.previewAssessmentAttachment)]],"پیش‌نمایش ضمیمه")));
 }
 async function addAssessmentFiles(fileList,input){
  const selected=Array.from(fileList||[]);
@@ -498,8 +502,22 @@ function renderArchive(){
  const records=readArchive();
  const body=$("assessmentHistoryBody");
  if(!body)return;
- body.innerHTML=records.length?records.slice().reverse().map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${r.items.length.toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این مرورگر ثبت نشده است.</td></tr>';
+ body.innerHTML=records.length?records.slice().reverse().map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${r.items.length.toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="8" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این مرورگر ثبت نشده است.</td></tr>';
+ body.querySelectorAll("[data-view-evidence]").forEach(btn=>btn.addEventListener("click",()=>{const record=records.find(r=>r.id===btn.dataset.viewEvidence);if(record)showEvidence(record.attachments||[], "ضمایم سنجش "+record.id,record.attachmentNote||"");}));
 }
+function showEvidence(files,title,note=""){
+ const modal=$("assessmentEvidenceModal"),content=$("evidenceModalBody");if(!modal||!content)return;
+ $("evidenceModalTitle").textContent=title;
+ const safeFiles=Array.isArray(files)?files:[];
+ content.innerHTML=(note?'<div class="evidence-note"><b>یادداشت سنجش:</b><p>'+escapeHTML(note)+'</p></div>':"")+(safeFiles.length?safeFiles.map((f,i)=>{
+  const image=String(f.type||"").startsWith("image/")&&String(f.dataUrl||"").startsWith("data:image/");
+  return '<div class="evidence-view-row">'+(image?'<a href="'+f.dataUrl+'" target="_blank" rel="noopener"><img class="evidence-preview" src="'+f.dataUrl+'" alt="'+escapeHTML(f.name)+'"></a>':'<span class="attachment-file-icon">📄</span>')+'<span>'+escapeHTML(f.name||("ضمیمه "+(i+1)))+' <small>('+Math.ceil(Number(f.size||0)/1024)+' KB)</small></span></div>';
+ }).join(""):'<p class="muted">برای این سنجش فایل ضمیمه ثبت نشده است.</p>');
+ modal.hidden=false;
+}
+$("closeEvidenceModal")?.addEventListener("click",()=>{$("assessmentEvidenceModal").hidden=true;});
+$("assessmentEvidenceModal")?.addEventListener("click",e=>{if(e.target.id==="assessmentEvidenceModal")e.currentTarget.hidden=true;});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("assessmentEvidenceModal"))$("assessmentEvidenceModal").hidden=true;});
 $("finishAssessment").addEventListener("click",()=>{
  if(!requirePermission("assessment.finalize","نهایی‌سازی سنجش"))return;
  assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();

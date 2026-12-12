@@ -197,7 +197,7 @@ function registerDatabaseHandlers() {
     for(const field of ["number","companyId","customs","customsOfficeId","date","status","note"])if(input[field]!==undefined&&(typeof input[field]!=="string"||input[field].length>500))throw new Error("Invalid declaration field");
     if(input.id!==undefined&&(typeof input.id!=="string"||input.id.length>80))throw new Error("Invalid declaration id");
     const declaration={id:input.id,number:String(input.number||"").trim(),companyId:String(input.companyId||"").trim(),customsOfficeId:String(input.customsOfficeId||"").trim(),date:String(input.date||"").trim(),status:String(input.status||"ثبت‌شده").trim(),note:String(input.note||"").trim()};
-    if(!declaration.number)throw new Error("شماره اظهارنامه الزامی است.");
+    if(!declaration.number)throw new Error("نمبر ثبت اظهارنامه الزامی است.");
     if(!declaration.companyId)throw new Error("انتخاب شرکت الزامی است.");
     return saveDeclaration(database,declaration,officeScope(session));
   });

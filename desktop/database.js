@@ -784,8 +784,7 @@ function listAssessmentViolationEntries(db, allowedOfficeIds = null) {
   for (const assessment of assessments) {
     const items = Array.isArray(assessment.registerItems) ? assessment.registerItems : [];
     for (const item of items) {
-      const people = Array.isArray(item.offenderEmployees) && item.offenderEmployees.length
-        ? item.offenderEmployees : (Array.isArray(assessment.offenderEmployees) ? assessment.offenderEmployees : []);
+      const people = Array.isArray(item.offenderEmployees) ? item.offenderEmployees : [];
       const amountAfn = toAmount(item.writeOffAfn);
       const hasViolation = Boolean(String(item.violationType || "").trim() || people.length || amountAfn > 0);
       if (!hasViolation) continue;

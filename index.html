@@ -41,7 +41,7 @@
 
 <div class="app-shell auth-locked">
   <aside class="sidebar" id="sidebar">
-    <div class="brand"><div class="brand-mark">P</div><div><strong>PAMS</strong><small>مدیریت ارزیابی پس از ترخیص</small></div></div>
+    <div class="brand"><div class="brand-mark">P</div><div><strong>PAMS</strong><small>سیستم مدیریت نظارت پس از ترخیص</small></div></div>
     <div class="side-caption">منوی اصلی</div>
     <nav id="navigation">
       <button class="nav-link active" data-page="dashboard"><span>▦</span> داشبورد</button>
@@ -73,6 +73,16 @@
     </header>
     <section id="dashboardPage" class="page active dashboard-page">
       <div class="welcome-row"><div><h2>خوش آمدید</h2><p>نمای کلی فعالیت‌ها و وضعیت ارزیابی‌های پس از ترخیص</p></div><button class="primary-btn" data-go="assessment">＋ شروع سنجش جدید</button></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های ثبت‌شده</span><b class="stat-icon blue">▤</b></div><strong id="dashDeclarations">۰</strong><small class="muted">مجموع اظهارنامه‌های ثبت‌شده</small></article>
+        <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های بیرون‌نویس‌شده</span><b class="stat-icon green">▤</b></div><strong id="dashAssessments">۰</strong><small class="muted">اظهارنامه‌های بیرون‌نویس‌شده</small></article>
+        <article class="stat-card"><div class="stat-head"><span>تعداد کل شرکت‌های ثبت‌شده</span><b class="stat-icon purple">▥</b></div><strong id="dashCompanies">۰</strong><small class="muted">مجموع شرکت‌ها</small></article>
+        <article class="stat-card"><div class="stat-head"><span>تعداد شرکت‌های متخلف</span><b class="stat-icon amber">⚑</b></div><strong id="dashOffenderCompanies">۰</strong><small class="muted">شرکت‌های دارای تخلف</small></article>
+        <article class="stat-card"><div class="stat-head"><span>تعداد کارمندان متخلف</span><b class="stat-icon teal">♙</b></div><strong id="dashOffenderEmployees">۰</strong><small class="muted">کارمندان ثبت‌شده در گزارش تخلف</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ تأییدشده تخلف</span><b class="stat-icon green">＄</b></div><strong id="dashConfirmedAmount">۰</strong><small class="muted">مبالغ تأییدشده</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌نشده تخلف</span><b class="stat-icon red">＄</b></div><strong id="dashUnpaidAmount">۰</strong><small class="muted">مبالغ پرداخت‌نشده</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌شده تخلف</span><b class="stat-icon orange">＄</b></div><strong id="dashPaidAmount">۰</strong><small class="muted">مبالغ پرداخت‌شده</small></article>
+      </div>
       <article class="panel global-search-panel" id="globalSearchPanel">
         <div class="panel-title"><div><h3>جستجوی جامع اطلاعات PAMS</h3><p>جستجو در اسناد، شرکت‌ها، سنجش‌ها، اقلام، تخلفات، پرداخت‌ها، کارمندان و تاریخچه ثبت‌شده</p></div><span class="tag info">جستجوی سراسری</span></div>
         <div class="global-search-controls">
@@ -85,16 +95,6 @@
         <div class="table-scroll global-search-results"><table><thead><tr><th>نوع معلومات</th><th>عنوان / شماره</th><th>خلاصه</th><th>تاریخ</th></tr></thead><tbody id="globalSearchRows"><tr><td colspan="4" class="empty-cell">هنوز جستجویی انجام نشده است.</td></tr></tbody></table></div>
         <div id="globalSearchContext" class="global-search-context" role="menu" hidden><button type="button" id="globalSearchOpen">↗ باز کردن فایل اصلی</button></div>
       </article>
-      <div class="stats-grid">
-        <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های ثبت‌شده</span><b class="stat-icon blue">▤</b></div><strong>۲٬۴۵۰</strong><small class="muted">مجموع اظهارنامه‌های ثبت‌شده</small></article>
-        <article class="stat-card"><div class="stat-head"><span>تعداد اظهارنامه‌های بیرون‌نویس‌شده</span><b class="stat-icon green">▤</b></div><strong>۳۲۰</strong><small class="muted">اظهارنامه‌های بیرون‌نویس‌شده</small></article>
-        <article class="stat-card"><div class="stat-head"><span>تعداد کل شرکت‌های ثبت‌شده</span><b class="stat-icon purple">▥</b></div><strong>۱٬۲۸۰</strong><small class="muted">مجموع شرکت‌ها</small></article>
-        <article class="stat-card"><div class="stat-head"><span>تعداد شرکت‌های متخلف</span><b class="stat-icon amber">⚑</b></div><strong>۱۲۵</strong><small class="muted">شرکت‌های دارای تخلف</small></article>
-        <article class="stat-card"><div class="stat-head"><span>تعداد کارمندان متخلف</span><b class="stat-icon teal">♙</b></div><strong>۷۸</strong><small class="muted">کارمندان ثبت‌شده در گزارش تخلف</small></article>
-        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ تأییدشده تخلف</span><b class="stat-icon green">＄</b></div><strong>۲۸٬۷۵۰٬۰۰۰</strong><small class="muted">مبالغ تأییدشده</small></article>
-        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌نشده تخلف</span><b class="stat-icon red">＄</b></div><strong>۱۸٬۵۰۰٬۰۰۰</strong><small class="muted">مبالغ پرداخت‌نشده</small></article>
-        <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌شده تخلف</span><b class="stat-icon orange">＄</b></div><strong>۱۰٬۲۵۰٬۰۰۰</strong><small class="muted">مبالغ پرداخت‌شده</small></article>
-      </div>
       <article class="panel" id="unreportedRevenueCard" style="margin-top:18px">
         <div class="panel-title"><div><h3>پرداخت‌ها / عواید راپور‌نشده به مرکز</h3><p id="unreportedRevenueCount">تعداد پرداخت‌های راپور‌نشده: ۰</p></div><span class="tag warning">در انتظار راپور</span></div>
         <div class="stat-card" style="margin-bottom:14px"><div class="stat-head"><span>مجموع مبلغ پرداخت‌های راپور‌نشده</span><b class="stat-icon orange">＄</b></div><strong id="unreportedRevenueAmount">۰</strong><small class="muted">این مبلغ تا زمان راپور به مرکز در داشبورد باقی می‌ماند.</small></div>
@@ -104,9 +104,9 @@
         <article class="panel chart-panel"><div class="panel-title"><div><h3>نمودار اظهارنامه‌ها در ماه‌های اخیر</h3><p>تعداد اظهارنامه‌های ثبت‌شده در هر ماه</p></div><select id="chartPeriod"><option>۶ ماه اخیر</option><option>۱۲ ماه اخیر</option></select></div><div class="chart-wrap"><canvas id="trendChart" height="220"></canvas></div></article>
         <article class="panel"><div class="panel-title"><div><h3>توزیع تخلفات به تفکیک نوع</h3><p>نمونه دسته‌بندی موضوعی تخلفات</p></div></div><div class="donut-area"><div class="donut"><div><strong>۱۲۴</strong><small>مجموع موارد</small></div></div><div class="legend"><span><i class="dot red"></i> تأییدشده <b>۷۶</b></span><span><i class="dot amber"></i> مشکوک <b>۲۵</b></span><span><i class="dot blue"></i> تحت بررسی <b>۲۳</b></span></div></div></article>
         <article class="panel"><div class="panel-title"><div><h3>توزیع تخلفات به تفکیک ولایت</h3><p>آمار نمونه بر اساس محل ثبت پرونده</p></div></div><div class="province-bars"><div><span>کابل</span><div class="bar"><i style="width:88%"></i></div><b>۸۸</b></div><div><span>هرات</span><div class="bar"><i style="width:64%"></i></div><b>۶۴</b></div><div><span>قندهار</span><div class="bar"><i style="width:48%"></i></div><b>۴۸</b></div><div><span>بلخ</span><div class="bar"><i style="width:35%"></i></div><b>۳۵</b></div><div><span>سایر ولایات</span><div class="bar"><i style="width:25%"></i></div><b>۲۵</b></div></div></article>
-        <article class="panel"><div class="panel-title"><div><h3>فعالیت‌های اخیر سیستم</h3><p>آخرین رویدادهای ثبت‌شده در سیستم</p></div><button class="text-btn" data-go="audit">مشاهده همه</button></div><div class="activity-list"><div class="activity"><i class="activity-icon blue">▤</i><div><b>ثبت سند جدید</b><small>اظهارنامه شماره ۴۵۸۲۱ · ۱۰ دقیقه قبل</small></div><span class="tag info">ثبت</span></div><div class="activity"><i class="activity-icon green">✓</i><div><b>تأیید نتیجه ارزیابی</b><small>پرونده شماره ۲۸۱ · ۴۵ دقیقه قبل</small></div><span class="tag success">تأیید</span></div><div class="activity"><i class="activity-icon amber">◷</i><div><b>ارجاع مورد برای بررسی</b><small>پرونده شماره ۲۷۹ · ۲ ساعت قبل</small></div><span class="tag warning">ارجاع</span></div></div></article>
+        <article class="panel"><div class="panel-title"><div><h3>فعالیت‌های اخیر سیستم</h3><p>آخرین رویدادهای ثبت‌شده در سیستم</p></div><button class="text-btn" data-go="audit">مشاهده همه</button></div><div class="activity-list" id="dashboardActivityList"><div class="empty-cell">هنوز فعالیتی ثبت نشده است.</div></div></article>
       </div>
-      <article class="panel table-panel"><div class="panel-title"><div><h3>پرونده‌های اخیر</h3><p>نمونه داده‌های نمایشی؛ اطلاعات واقعی هنوز وارد نشده است</p></div><div class="table-actions"><input id="tableSearch" class="search-input" placeholder="جستجو در پرونده‌ها..."><button class="outline-btn" id="exportCsv">خروجی Excel / CSV</button></div></div><div class="table-scroll"><table><thead><tr><th>شماره پرونده</th><th>نمبر ثبت اظهارنامه</th><th>شرکت / واردکننده</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ تثبیت‌شده</th></tr></thead><tbody id="recordsBody"></tbody></table></div><div class="table-footer"><span id="recordCount">نمایش ۵ پرونده</span><div><button class="page-btn" disabled>قبلی</button><button class="page-btn current">۱</button><button class="page-btn" disabled>بعدی</button></div></div></article>
+      <article class="panel table-panel"><div class="panel-title"><div><h3>پرونده‌های اخیر</h3><p>آخرین اسناد ثبت‌شده در سیستم</p></div><div class="table-actions"><input id="tableSearch" class="search-input" placeholder="جستجو در پرونده‌ها..."><button class="outline-btn" id="exportCsv">خروجی Excel / CSV</button></div></div><div class="table-scroll"><table><thead><tr><th>شماره پرونده</th><th>نمبر ثبت اظهارنامه</th><th>شرکت / واردکننده</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ تثبیت‌شده</th></tr></thead><tbody id="recordsBody"></tbody></table></div><div class="table-footer"><span id="recordCount">نمایش ۵ پرونده</span><div><button class="page-btn" disabled>قبلی</button><button class="page-btn current">۱</button><button class="page-btn" disabled>بعدی</button></div></div></article>
     </section>
     <section id="modulePage" class="page"><div class="panel module-placeholder"><div class="placeholder-icon">▧</div><h2 id="moduleTitle">ماژول</h2><p id="moduleDescription">این بخش در حال آماده‌سازی است.</p><div class="notice"><b>یادداشت توسعه:</b> داده‌های فعلی نمایشی‌اند. فرمول‌ها و ضرایب رسمی باید از اسناد مصوب شما وارد شوند؛ سیستم هیچ ضریب یا قاعده قانونی را حدس نمی‌زند.</div><button class="primary-btn" data-go="assessment">رفتن به سنجش چندقلمی</button></div></section>
     <section id="assessmentPage" class="page">

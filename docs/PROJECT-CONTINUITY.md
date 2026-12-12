@@ -333,3 +333,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Violation count and total AFN amount are calculated once per register item, preventing double-counting when multiple employees are involved.
 - Search checks all linked employees' names, father's names, and personnel numbers.
 - Added regression assertions for the single-row-per-item design and combined employee details.
+
+
+## Company offender report column adjustment (2026-12-12)
+- Removed the AIN column from the company offender report table.
+- Renamed the declaration-number column heading to «نمبر ثبت اظهارنامه».
+- Kept the remaining company report fields, date, and violation amount unchanged; updated the empty-table column span and regression tests.

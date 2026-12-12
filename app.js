@@ -235,11 +235,25 @@ document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click"
 
 const EMPLOYEE_KEY="pams_employees_v1";
 function readEmployees(){try{const x=JSON.parse(localStorage.getItem(EMPLOYEE_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return [];}}
+const EMPLOYEE_PERMISSION_GROUPS=[
+ {id:"dashboard",name:"داشبورد",items:[["view","مشاهده داشبورد"],["stats","مشاهده آمار مدیریتی"]]},
+ {id:"declarations",name:"اسناد و اظهارنامه‌ها",items:[["view","مشاهده"],["create","ثبت جدید"],["edit","ویرایش"],["delete","حذف"],["approve","تأیید"]]},
+ {id:"assessment",name:"سنجش و ارزیابی",items:[["view","مشاهده سنجش‌ها"],["create","ایجاد سنجش"],["temporary","ذخیره موقت اقلام"],["edit","ویرایش سنجش"],["finalize","نهایی‌سازی سنجش"],["history","مشاهده تاریخچه"]]},
+ {id:"companies",name:"شرکت‌ها و واردکنندگان",items:[["view","مشاهده"],["create","ثبت شرکت"],["edit","ویرایش"],["deactivate","غیرفعال‌سازی"]]},
+ {id:"violations",name:"تخلفات",items:[["view","مشاهده"],["create","ثبت مورد"],["review","تغییر وضعیت بررسی"],["confirm","تأیید مورد"],["amount","تعیین یا تغییر مبلغ تأییدشده"]]},
+ {id:"payments",name:"پرداخت‌ها و عواید",items:[["view","مشاهده پرداخت‌ها"],["create","ثبت پرداخت"],["balance","مشاهده باقی‌مانده"],["reports","گزارش پرداخت‌ها"]]},
+ {id:"employees",name:"کارمندان",items:[["view","مشاهده کارمندان"],["create","ثبت کارمند"],["edit","ویرایش مشخصات"],["permissions","تخصیص صلاحیت‌ها"],["deactivate","غیرفعال‌سازی"]]},
+ {id:"reports",name:"گزارش‌ها",items:[["view","مشاهده گزارش‌ها"],["customs","گزارش گمرک مشخص"],["all","گزارش تمام گمرک‌ها"],["export","خروجی Excel/CSV"],["print","چاپ گزارش"]]},
+ {id:"tasks",name:"وظایف و پیگیری",items:[["view","مشاهده وظایف"],["create","ایجاد وظیفه"],["assign","تخصیص پرونده"],["reassign","تغییر مسئول"],["close","بستن وظیفه"]]},
+ {id:"audit",name:"تاریخچه و نظارت",items:[["view","مشاهده تاریخچه"],["changes","مشاهده تغییرات"],["payments","مشاهده رویدادهای مالی"],["users","مشاهده فعالیت کاربران"]]},
+ {id:"users",name:"حساب‌ها و صلاحیت‌ها",items:[["view","مشاهده کاربران"],["create","ایجاد حساب"],["roles","تغییر نقش‌ها"],["permissions","تخصیص صلاحیت کاربران"],["deactivate","غیرفعال‌سازی حساب"]]},
+ {id:"settings",name:"تنظیمات سیستم",items:[["view","مشاهده تنظیمات"],["general","تغییر تنظیمات عمومی"],["units","مدیریت واحدها و گمرک‌ها"],["formulas","تغییر ضرایب و فرمول‌های مصوب"]]}
+];
 function renderEmployees(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
  const rows=readEmployees();
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان</h3><p>ثبت مشخصات، واحد کاری و وضعیت فعالیت کارمندان</p></div><span class="tag warning">ذخیره محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag warning">ذخیره محلی</span></div>'+
  '<form id="employeeForm"><div class="form-grid">'+
  '<label>نام و تخلص<input id="e-name" required placeholder="نام کامل کارمند"></label>'+
  '<label>شماره پرسونل / ID<input id="e-code" required placeholder="شماره یکتای کارمند"></label>'+
@@ -247,22 +261,43 @@ function renderEmployees(){
  '<label>وظیفه / عنوان بست<input id="e-role" placeholder="عنوان وظیفه"></label>'+
  '<label>شماره تماس<input id="e-phone" type="tel" placeholder="اختیاری"></label>'+
  '<label>وضعیت فعالیت<select id="e-status"><option>فعال</option><option>غیرفعال</option></select></label>'+
- '</div><div class="assessment-actions"><button class="primary-btn" type="submit" id="e-save">ثبت کارمند</button><button class="outline-btn" type="button" id="e-cancel" hidden>لغو ویرایش</button></div></form>'+
+ '<label>محدوده دسترسی<select id="e-scope"><option value="assigned">فقط پرونده‌های تخصیص‌یافته</option><option value="one">یک گمرک مشخص</option><option value="selected">چند گمرک انتخابی</option><option value="all">تمام گمرک‌ها</option></select></label>'+
+ '<label>نام گمرک / گمرک‌های مجاز<input id="e-customs" placeholder="برای یک یا چند گمرک، نام‌ها را با ویرگول جدا کنید"></label>'+
+ '</div>'+
+ '<div class="permission-toolbar"><h3>تعیین صلاحیت‌ها</h3><button type="button" class="outline-btn" id="e-all-perms">دادن تمام صلاحیت‌ها</button><button type="button" class="text-btn" id="e-no-perms">حذف تمام صلاحیت‌ها</button></div>'+
+ '<p class="notice">هر صلاحیت مستقل است؛ مثلاً می‌توانید اجازه مشاهده و ثبت بدهید، اما ویرایش، حذف یا تأیید را ندهید.</p>'+
+ '<div id="e-permission-groups" class="permission-groups">'+EMPLOYEE_PERMISSION_GROUPS.map(g=>'<section class="permission-group" data-perm-group="'+g.id+'"><div class="permission-group-head"><b>'+g.name+'</b><label><input type="checkbox" data-perm-select-group="'+g.id+'"> انتخاب همه این بخش</label></div><div class="permission-options">'+g.items.map(([action,label])=>'<label><input type="checkbox" class="e-permission" value="'+g.id+'.'+action+'"> '+label+'</label>').join("")+'</div></section>').join("")+'</div>'+
+ '<div class="assessment-actions"><button class="primary-btn" type="submit" id="e-save">ثبت کارمند</button><button class="outline-btn" type="button" id="e-cancel" hidden>لغو ویرایش</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست کارمندان</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="e-search" placeholder="جستجو بر اساس نام، شماره یا واحد"></div>'+
- '<div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>شماره پرسونل</th><th>واحد کاری</th><th>وظیفه</th><th>تماس</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="e-rows"></tbody></table></div>'+
- '<div class="notice">برای حفظ سابقه اداری، حذف دایمی کارمند در این نسخه وجود ندارد؛ کارمند را می‌توان غیرفعال کرد. اطلاعات فقط در همین مرورگر ذخیره می‌شود.</div>';
+ '<div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>شماره پرسونل</th><th>واحد کاری</th><th>وظیفه</th><th>صلاحیت‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="e-rows"></tbody></table></div>'+
+ '<div class="notice">صلاحیت‌ها در این نسخه در حافظه همین مرورگر ذخیره می‌شوند و فعلاً فقط برای مدیریت و نمایش تنظیمات‌اند. برای جلوگیری واقعی از دسترسی غیرمجاز، باید ورود کاربران و کنترول صلاحیت‌ها در سرور و پایگاه داده مرکزی پیاده‌سازی شود.</div>';
  let editing=null;
  const form=$("employeeForm");
+ const selectedPermissions=()=>Array.from(root.querySelectorAll(".e-permission:checked")).map(x=>x.value);
+ function setPermissions(values){const set=new Set(values||[]);root.querySelectorAll(".e-permission").forEach(x=>x.checked=set.has(x.value));syncGroupChecks();}
+ function syncGroupChecks(){EMPLOYEE_PERMISSION_GROUPS.forEach(g=>{const boxes=Array.from(root.querySelectorAll('[data-perm-group="'+g.id+'"] .e-permission'));const select=root.querySelector('[data-perm-select-group="'+g.id+'"]');if(select){select.checked=boxes.length>0&&boxes.every(x=>x.checked);select.indeterminate=boxes.some(x=>x.checked)&&!select.checked;}});}
+ root.querySelectorAll(".e-permission").forEach(x=>x.addEventListener("change",syncGroupChecks));
+ root.querySelectorAll("[data-perm-select-group]").forEach(x=>x.addEventListener("change",()=>{root.querySelectorAll('[data-perm-group="'+x.dataset.permSelectGroup+'"] .e-permission').forEach(b=>b.checked=x.checked);syncGroupChecks();}));
+ $("e-all-perms").addEventListener("click",()=>{root.querySelectorAll(".e-permission").forEach(x=>x.checked=true);syncGroupChecks();});
+ $("e-no-perms").addEventListener("click",()=>setPermissions([]));
  function draw(q=""){
   const list=readEmployees().filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
-  $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+escapeHTML(x.phone||"—")+'</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
-  root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
+  $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+((x.permissions||[]).length)+' مورد</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش / صلاحیت‌ها</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
+  root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-scope").value=x.scope||"assigned";$("e-customs").value=x.customs||"";setPermissions(x.permissions||[]);$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
   root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",()=>{const all=readEmployees(),x=all.find(v=>v.id===b.dataset.eToggle);if(!x)return;x.status=x.status==="فعال"?"غیرفعال":"فعال";localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster("تغییر وضعیت کارمند",x.code+" / "+x.status);draw($("e-search").value);}));
  }
- function reset(){form.reset();editing=null;$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
+ function reset(){form.reset();editing=null;setPermissions([]);$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
  $("e-cancel").addEventListener("click",reset);
- form.addEventListener("submit",e=>{e.preventDefault();const all=readEmployees(),code=$("e-code").value.trim();if(all.some(x=>x.code.toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}const item={id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,updatedAt:new Date().toISOString()};if(editing){const i=all.findIndex(x=>x.id===editing);if(i>=0)all[i]=item;}else{item.createdAt=item.updatedAt;all.push(item);}try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند":"ثبت کارمند",item.code+" / "+item.name);reset();draw($("e-search").value);}catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}});
- $("e-search").addEventListener("input",e=>draw(e.target.value));draw();
+ form.addEventListener("submit",e=>{
+  e.preventDefault();const all=readEmployees(),code=$("e-code").value.trim();
+  if(all.some(x=>x.code.toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}
+  const previous=editing?all.find(x=>x.id===editing):null;
+  const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:selectedPermissions(),scope:$("e-scope").value,customs:$("e-customs").value.trim(),updatedAt:new Date().toISOString()};
+  if(editing){const i=all.findIndex(x=>x.id===editing);if(i>=0)all[i]=item;}else{item.createdAt=item.updatedAt;all.push(item);}
+  try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);}
+  catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+ });
+ $("e-search").addEventListener("input",e=>draw(e.target.value));draw();syncGroupChecks();
 }
 function renderReports(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;

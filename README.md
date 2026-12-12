@@ -189,3 +189,12 @@
 - Duplicate code 45 rows have separate internal IDs; blank rows remain incomplete.
 - The 8-pair tire fee discrepancy (AFN 2,000 by unit multiplication versus AFN 1,000 shown) is explicitly blocked pending resolution.
 - See `docs/CUSTOMS-FEE-CATALOG-REVIEW.md` for the approval gate and unresolved details.
+
+
+## پایه پروتکل ارتباط همتا‌به‌همتا (P2P)
+- ماژول آزمایشی `domain/peer-protocol.js` قالب نسخه‌دار رویدادها را تعریف می‌کند و امضای دیجیتال Ed25519 را بررسی می‌کند.
+- پیام‌ها، ضمایم و تغییرات رکورد فقط در قالب داده رمز‌شده (ciphertext) پذیرفته می‌شوند؛ این ماژول خودش رمزگذاری یا انتقال شبکه را انجام نمی‌دهد.
+- آزمایش‌های خودکار دستکاری پیام، امضای نادرست، پیام بدون رمزگذاری، قطعات ضمیمه نامعتبر و اندازه بیش از حد را بررسی می‌کنند.
+- این فقط زیربنای پروتکل است؛ کشف دستگاه، جفت‌سازی امن، کلیدهای محافظت‌شده، رمزگذاری واقعی، اتصال شبکه، صف تحویل و احراز هویت کاربران هنوز پیاده‌سازی نشده‌اند.
+- تا تکمیل و آزمایش این لایه‌ها، پیام‌رسان و همگام‌سازی چندکمپیوتری برای اطلاعات محرمانه قابل استفاده نیست.
+- جزئیات در `docs/PEER-PROTOCOL.md` آمده است.

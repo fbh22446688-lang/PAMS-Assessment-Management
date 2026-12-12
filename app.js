@@ -195,8 +195,10 @@ function renderSettings(){
  '<button type="button" class="theme-mode-card" data-theme-mode="dark"><span class="theme-mode-icon">☾</span><b>تاریک</b><small>پس‌زمینه تیره</small></button></div></section>'+
  '<section class="settings-section"><h3>رنگ‌بندی سیستم</h3><p>یکی از شش رنگ اصلی را برای نوارها، دکمه‌ها و بخش‌های برجسته انتخاب کنید.</p><div class="palette-grid">'+Object.entries(PAMS_PALETTES).map(([id,p])=>'<button type="button" class="palette-option" data-theme-palette="'+id+'"><span class="palette-swatch" style="--swatch:'+p.primary+'"></span><b>'+p.name+'</b><small>'+({navy:"سرمه‌ای",emerald:"سبز زمردی",royal:"آبی سلطنتی",turquoise:"فیروزه‌ای",maroon:"عنابی",gray:"خاکستری"}[id])+'</small></button>').join("")+'</div></section>'+
  '<div class="settings-preview"><b>پیش‌نمایش رنگ انتخاب‌شده</b><div><button class="primary-btn" type="button">دکمه اصلی</button><button class="outline-btn" type="button">دکمه فرعی</button><span class="tag success">وضعیت موفق</span><span class="tag info">اطلاعات</span></div></div>'+
- '<div class="notice">تنظیمات ظاهر در همین دستگاه ذخیره می‌شود و با بستن و بازکردن برنامه باقی می‌ماند. این تغییرات فقط ظاهر برنامه را عوض می‌کند و به اطلاعات یا صلاحیت کاربران دست نمی‌زند.</div>'+\n '<section class="settings-section"><h3>تعرفه‌ها و فیس‌های رسمی</h3><p>تعرفه‌ها را به‌صورت نسخه‌دار ثبت کنید؛ فقط مدیر سیستم می‌تواند پیش‌نویس را تأیید کند.</p><button type="button" class="primary-btn" id="openTariffManager">بازکردن مدیریت تعرفه‌ها</button></section>';
- const tariffOpen=$("openTariffManager");if(tariffOpen)tariffOpen.addEventListener("click",renderTariffManager);\n root.querySelectorAll("[data-theme-mode]").forEach(b=>b.addEventListener("click",()=>{const next={...readThemeSettings(),mode:b.dataset.themeMode};applyThemeSettings(next);renderSettings();}));
+ '<div class="notice">تنظیمات ظاهر در همین دستگاه ذخیره می‌شود و با بستن و بازکردن برنامه باقی می‌ماند. این تغییرات فقط ظاهر برنامه را عوض می‌کند و به اطلاعات یا صلاحیت کاربران دست نمی‌زند.</div>'+
+ '<section class="settings-section"><h3>تعرفه‌ها و فیس‌های رسمی</h3><p>تعرفه‌ها را به‌صورت نسخه‌دار ثبت کنید؛ فقط مدیر سیستم می‌تواند پیش‌نویس را تأیید کند.</p><button type="button" class="primary-btn" id="openTariffManager">بازکردن مدیریت تعرفه‌ها</button></section>';
+ const tariffOpen=$("openTariffManager");if(tariffOpen)tariffOpen.addEventListener("click",renderTariffManager);
+ root.querySelectorAll("[data-theme-mode]").forEach(b=>b.addEventListener("click",()=>{const next={...readThemeSettings(),mode:b.dataset.themeMode};applyThemeSettings(next);renderSettings();}));
  root.querySelectorAll("[data-theme-palette]").forEach(b=>b.addEventListener("click",()=>{const next={...readThemeSettings(),palette:b.dataset.themePalette};applyThemeSettings(next);renderSettings();}));
  root.querySelectorAll(".theme-mode-card").forEach(b=>b.classList.toggle("selected",b.dataset.themeMode===current.mode));
  root.querySelectorAll(".palette-option").forEach(b=>b.classList.toggle("selected",b.dataset.themePalette===current.palette));
@@ -860,18 +862,22 @@ async function renderArchive(){
  if(!body)return;
  let records=[];
  const desktop=window.pamsDesktop&&typeof window.pamsDesktop.listAssessments==="function";
- try{
-  if(desktop) records=await window.pamsDesktop.listAssessments();
-  else records=readArchive().slice().reverse();
- }catch(err){body.innerHTML='<tr><td colspan="10" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
- body.innerHTML=records.length?records.map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${Number(r.itemCount||r.items?.length||0).toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td>${Number(r.assessmentFeeData?.calculations?.totalAmountAfn||0).toLocaleString()} افغانی</td><td>${r.linkStatus==="linked"?"مرتبط به اظهارنامه و شرکت":"بدون پیوند؛ اظهارنامه یافت نشد یا نام شرکت متفاوت است"}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="10" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این پایگاه داده ثبت نشده است.</td></tr>';
+ try{if(desktop)records=await window.pamsDesktop.listAssessments();else records=readArchive().slice().reverse();}
+ catch(err){body.innerHTML='<tr><td colspan="16" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
+ const renderOffenders=people=>(Array.isArray(people)?people:[]).map(p=>[p.name,p.fatherName,p.personnelNo,p.management,p.department].filter(Boolean).join("، ")).join(" | ")||"—";
+ body.innerHTML=records.length?records.map(r=>{
+  const items=Array.isArray(r.registerItems)&&r.registerItems.length?r.registerItems:(Array.isArray(r.items)?r.items:[]).map((item,index)=>({itemNumber:index+1,itemName:item.name,goodsDescription:item.name,violationType:item.violationType,offenderEmployees:r.offenderEmployees,writeOffUsd:item.writeOffUsd,writeOffAfn:item.writeOffAfn,paymentConfirmation:item.paymentConfirmation,remarks:item.remarks||item.note}));
+  const rows=items.length?items:[{}];
+  return rows.map((item,index)=>{
+   const parent=index===0?'<td rowspan="'+rows.length+'">'+escapeHTML(r.caseNo||r.id||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.companyName||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.tin||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.ain||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.declarationRegisteredAt||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.t1RegisteredAt||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.exitDate||"—")+'</td>':"";
+   const action=index===0?'<td rowspan="'+rows.length+'"><button type="button" class="text-btn" data-view-evidence="'+escapeHTML(r.id)+'">مشاهده ضمایم</button></td>':"";
+   return '<tr class="'+(index===0?"assessment-register-parent":"assessment-register-child")+'">'+parent+
+    '<td>'+escapeHTML(item.itemNumber??index+1)+'</td><td>'+escapeHTML(item.goodsDescription||item.itemName||item.name||"—")+'</td><td>'+escapeHTML(item.violationType||"—")+'</td><td>'+escapeHTML(renderOffenders(item.offenderEmployees||r.offenderEmployees))+'</td><td>'+escapeHTML(item.writeOffUsd||"—")+'</td><td>'+escapeHTML(item.writeOffAfn||"—")+'</td><td>'+escapeHTML(item.paymentConfirmation||"—")+'</td><td>'+escapeHTML(item.remarks||"—")+'</td>'+action+'</tr>';
+  }).join("");
+ }).join(""):'<tr><td colspan="16" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این پایگاه داده ثبت نشده است.</td></tr>';
  body.querySelectorAll("[data-view-evidence]").forEach(btn=>btn.addEventListener("click",async()=>{
-  try{
-   let record;
-   if(desktop)record=await window.pamsDesktop.getAssessment(btn.dataset.viewEvidence);
-   else record=records.find(r=>r.id===btn.dataset.viewEvidence);
-   if(record)showEvidence(record.attachments||[], "ضمایم سنجش "+record.id,record.attachmentNote||"");
-  }catch(err){alert("بازکردن ضمایم سنجش ممکن نشد.");console.error(err);}
+  try{let record;if(desktop)record=await window.pamsDesktop.getAssessment(btn.dataset.viewEvidence);else record=records.find(r=>r.id===btn.dataset.viewEvidence);if(record)showEvidence(record.attachments||[],"ضمایم سنجش "+record.id,record.attachmentNote||"");}
+  catch(err){alert("بازکردن ضمایم سنجش ممکن نشد.");console.error(err);}
  }));
 }
 function showEvidence(files,title,note=""){

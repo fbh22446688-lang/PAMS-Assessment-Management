@@ -238,3 +238,13 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The assessment form now captures TIN, AIN, declaration registration date, T1 registration date and optional exit date at header level.
 - Each item form now captures its violation type, write-off amount in USD and AFN, payment confirmation and remarks. Each item inherits the assessment's offender employee list as its associated offender details.
 - One finalization action passes a single header and one child row per saved item to SQLite.
+
+
+## Assessment register history milestone — 2026-12-12
+- Reworked the finalized assessment history into a register table with parent/header columns: assessment number, company, TIN, AIN, declaration registration date, T1 registration date and exit date.
+- Each assessment now renders one child row per item for item number, goods description, violation type, associated offender details, write-off USD/AFN, payment confirmation and remarks. Header and evidence-action cells span the number of child rows; empty exit dates display as an em dash.
+- Desktop SQLite history listing now returns normalized child rows from `pams_assessment_register_items`, not just the assessment header. Browser-only preview uses a best-effort fallback from locally archived draft item data.
+- Main-process assessment IPC validates register header field lengths, item-row count and field lengths, decimal-only USD/AFN amounts, and offender details associated with every item. The effective tariff read IPC now requires administrator authorization, matching the security-baseline test.
+- Fixed malformed literal escape sequences in the settings renderer that caused `app.js` syntax checks to fail.
+- Added automated coverage for migration 015 header/child-table persistence and the register history columns/rendering. GitHub Actions verification is pending for this commit; do not claim the tests pass until the run completes.
+- Important data limitation: each item currently inherits the full offender list entered for the assessment. Per-item offender selection is not yet available. The write-off amounts are recorded as entered and are not inferred from fee totals. Electron runtime, real database migration upgrade, and multi-item end-to-end save/reopen tests remain outstanding.

@@ -68,9 +68,24 @@ function renderMasterModule(key){
   const obj={id:editId||("PAMS-"+Date.now()),note:$("master-note").value.trim(),updatedAt:new Date().toISOString()};
   if(isCo){obj.name=$("master-name").value.trim();obj.license=$("master-license").value.trim();obj.tin=$("master-tin").value.trim();obj.phone=$("master-phone").value.trim();obj.address=$("master-address").value.trim();if(!obj.name){alert("نام شرکت الزامی است.");return;}}
   else{obj.number=$("master-number").value.trim();obj.companyId=$("master-company").value;obj.companyName=readMaster("companies").find(c=>c.id===obj.companyId)?.name||"";obj.customs=$("master-customs").value.trim();obj.date=$("master-date").value.trim();obj.status=$("master-status").value;if(!obj.number){alert("شماره اظهارنامه الزامی است.");return;}if(!obj.companyId){alert("ابتدا شرکت را انتخاب کنید. اگر فهرست خالی است، نخست شرکت را ثبت کنید.");return;}}
-  const all=readMaster(key);if(editId){const i=all.findIndex(x=>x.id===editId);if(i>=0)all[i]=obj;}else all.push(obj);
-  try{writeMaster(key,all);logMaster(isCo?"ثبت/ویرایش شرکت":"ثبت/ویرایش اظهارنامه",isCo?obj.name:obj.number);reset();draw($("masterSearch").value);$("modulePage").querySelector(".panel-title p").textContent="اطلاعات ذخیره شد · تعداد رکوردها: "+all.length;}
-  catch(err){alert("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+  const all=readMaster(key);
+  const duplicate=all.find(x=>x.id!==editId&&(isCo
+    ? ((obj.license&&x.license===obj.license)||(obj.tin&&x.tin===obj.tin))
+    : x.number===obj.number));
+  if(duplicate){alert(isCo?"شماره جواز یا TIN قبلاً برای شرکت دیگری ثبت شده است.":"این شماره اظهارنامه قبلاً ثبت شده است.");return;}
+  if(editId){const i=all.findIndex(x=>x.id===editId);if(i>=0)all[i]=obj;}else all.push(obj);
+  try{
+   writeMaster(key,all);
+   if(isCo){
+    const declarations=readMaster("declarations");
+    let changed=false;
+    declarations.forEach(d=>{if(d.companyId===obj.id&&d.companyName!==obj.name){d.companyName=obj.name;changed=true;}});
+    if(changed)writeMaster("declarations",declarations);
+   }
+   logMaster(isCo?"ثبت/ویرایش شرکت":"ثبت/ویرایش اظهارنامه",isCo?obj.name:obj.number);
+   reset();draw($("masterSearch").value);
+   $("modulePage").querySelector(".panel-title p").textContent="اطلاعات ذخیره شد · تعداد رکوردها: "+all.length;
+  }catch(err){alert("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کنید.");}
  });
  $("masterCancel").addEventListener("click",reset);
  $("masterSearch").addEventListener("input",e=>draw(e.target.value));
@@ -81,7 +96,16 @@ function renderMasterModule(key){
    else{$("master-number").value=r.number;$("master-company").value=r.companyId;$("master-customs").value=r.customs||"";$("master-date").value=r.date||"";$("master-status").value=r.status||"ثبت‌شده";}
    $("master-note").value=r.note||"";$("masterSave").textContent="ذخیره تغییرات";$("masterCancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});
   }
-  if(del){if(!confirm("آیا از حذف این رکورد مطمئن هستید؟"))return;const all=readMaster(key).filter(x=>x.id!==del.dataset.masterDelete);writeMaster(key,all);logMaster(isCo?"حذف شرکت":"حذف اظهارنامه",del.dataset.masterDelete);draw($("masterSearch").value);}
+  if(del){
+   const id=del.dataset.masterDelete;
+   if(isCo&&readMaster("declarations").some(d=>d.companyId===id)){
+    alert("این شرکت به یک یا چند اظهارنامه وصل است. برای حفظ سوابق، ابتدا اظهارنامه‌های مرتبط را بررسی کنید؛ حذف شرکت مجاز نیست.");
+    return;
+   }
+   if(!confirm("آیا از حذف این رکورد مطمئن هستید؟"))return;
+   const all=readMaster(key).filter(x=>x.id!==id);
+   writeMaster(key,all);logMaster(isCo?"حذف شرکت":"حذف اظهارنامه",id);draw($("masterSearch").value);
+  }
  });
  draw();
 }

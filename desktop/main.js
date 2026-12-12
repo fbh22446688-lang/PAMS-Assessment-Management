@@ -1,7 +1,8 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
-const { getAuthStatus, createInitialAdmin, authenticateUser } = require("./database");
+const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, listUserPermissions, userHasPermission } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 
 let database;
@@ -14,7 +15,28 @@ function requireSession(event) {
   assertLocalMainFrame(event);
   const session=getSession(sessions,event.sender.id);
   if(!session) throw new Error("AUTHENTICATION_REQUIRED");
+  const account=database.prepare("SELECT username,role,display_name,is_active FROM users WHERE id=?").get(session.id);
+  if(!account || Number(account.is_active)!==1) { destroySession(sessions,event.sender.id); throw new Error("AUTHENTICATION_REQUIRED"); }
+  session.username=account.username;session.role=account.role;session.displayName=account.display_name||account.username;
+  session.permissions=listUserPermissions(database,session.id);
+  sessions.set(event.sender.id,session);
   return session;
+}
+function auditDenied(session,permission) {
+  database.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'authorization.denied','permission',?,'denied',?)")
+    .run(crypto.randomUUID(),session.id,permission,JSON.stringify({permission}));
+}
+function requirePermission(event,permission) {
+  const session=requireSession(event);
+  if(session.role==="admin" || userHasPermission(database,session.id,permission)) return session;
+  auditDenied(session,permission);
+  throw new Error("PERMISSION_DENIED");
+}
+function requireAdmin(event) {
+  const session=requireSession(event);
+  if(session.role==="admin") return session;
+  auditDenied(session,"admin.required");
+  throw new Error("ADMIN_REQUIRED");
 }
 
 function registerDatabaseHandlers() {
@@ -39,15 +61,15 @@ function registerDatabaseHandlers() {
     destroySession(sessions,event.sender.id);
     return {success:true};
   });
-  ipcMain.handle("pams:database-status", (event) => { requireSession(event); return getDatabaseStatus(database); });
+  ipcMain.handle("pams:database-status", (event) => { requirePermission(event,"settings.view"); return getDatabaseStatus(database); });
   ipcMain.handle("pams:companies:list", (event, search) => {
-    requireSession(event);
+    requirePermission(event,"companies.view");
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listCompanies(database, search);
   });
   ipcMain.handle("pams:companies:save", (event, input) => {
-    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid company");
+    requirePermission(event,input.id && database.prepare("SELECT 1 FROM companies WHERE id=?").get(input.id)?"companies.edit":"companies.create");
     for (const field of ["name","license","tin","phone","address"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 250)) throw new Error("Invalid company field");
     }
@@ -57,19 +79,19 @@ function registerDatabaseHandlers() {
     return saveCompany(database,company);
   });
   ipcMain.handle("pams:companies:delete", (event,id) => {
-    requireSession(event);
+    requirePermission(event,"companies.deactivate");
     if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
     return deleteCompany(database,id);
   });
 
   ipcMain.handle("pams:declarations:list", (event, search) => {
-    requireSession(event);
+    requirePermission(event,"declarations.view");
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listDeclarations(database, search);
   });
   ipcMain.handle("pams:declarations:save", (event, input) => {
-    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid declaration");
+    requirePermission(event,input.id && database.prepare("SELECT 1 FROM declarations WHERE id=?").get(input.id)?"declarations.edit":"declarations.create");
     for (const field of ["number","companyId","customs","date","status","note"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 500)) throw new Error("Invalid declaration field");
     }
@@ -85,13 +107,13 @@ function registerDatabaseHandlers() {
     return saveDeclaration(database, declaration);
   });
   ipcMain.handle("pams:declarations:delete", (event, id) => {
-    requireSession(event);
+    requirePermission(event,"declarations.delete");
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid declaration id");
     return deleteDeclaration(database, id);
   });
   ipcMain.handle("pams:assessments:save", (event, input) => {
-    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid assessment");
+    requirePermission(event,getAssessmentRecord(database,input.id)?"assessment.edit":"assessment.create");
     if (typeof input.id !== "string" || input.id.length > 80) throw new Error("Invalid assessment id");
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("Invalid assessment items");
     if (input.attachments !== undefined && (!Array.isArray(input.attachments) || input.attachments.length > 5)) throw new Error("Invalid assessment attachments");
@@ -100,12 +122,18 @@ function registerDatabaseHandlers() {
     for (const employee of input.offenderEmployees) { if (!employee || typeof employee !== "object" || Array.isArray(employee)) throw new Error("مشخصات کارمند متخلف نامعتبر است."); for (const field of ["name","fatherName","personnelNo","management","department"]) if (typeof employee[field] !== "string" || !employee[field].trim() || employee[field].length > 200) throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است."); }
     return saveAssessmentRecord(database, input);
   });
-  ipcMain.handle("pams:assessments:list", (event) => { requireSession(event); return listAssessmentRecords(database); });
-  ipcMain.handle("pams:search:all", (event, filters) => { requireSession(event); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
-  ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requireSession(event); return saveDutyComparisonSnapshot(database, input); });
-  ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requireSession(event); return listDutyComparisonSnapshots(database, assessmentId); });
+  ipcMain.handle("pams:assessments:list", (event) => { requirePermission(event,"assessment.view"); return listAssessmentRecords(database); });
+  ipcMain.handle("pams:search:all", (event, filters) => { requirePermission(event,"dashboard.view"); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
+  ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requirePermission(event,"assessment.edit"); return saveDutyComparisonSnapshot(database, input); });
+  ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requirePermission(event,"assessment.history"); return listDutyComparisonSnapshots(database, assessmentId); });
+  ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });
+  ipcMain.handle("pams:users:create", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER"); return createUser(database,input,actor.id); });
+  ipcMain.handle("pams:users:permissions", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PERMISSION_LIST"); return updateUserPermissions(database,input.userId,input.permissions,actor.id); });
+  ipcMain.handle("pams:users:role", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_ROLE"); return setUserRole(database,input.userId,input.role,actor.id); });
+  ipcMain.handle("pams:users:active", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_STATUS"); return setUserActive(database,input.userId,input.isActive,actor.id); });
+  ipcMain.handle("pams:users:password-reset", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PASSWORD_RESET"); return resetUserPassword(database,input.userId,input.password,actor.id); });
   ipcMain.handle("pams:assessments:get", (event, id) => {
-    requireSession(event);
+    requirePermission(event,"assessment.view");
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");
     return getAssessmentRecord(database, id);
   });

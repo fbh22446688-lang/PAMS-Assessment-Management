@@ -114,6 +114,40 @@ function renderMasterModule(key){
 
 
 
+const PAMS_THEME_KEY="pams_theme_settings_v1";
+const PAMS_PALETTES={
+ navy:{name:"سرمه‌ای",primary:"#183653",deep:"#10243e",accent:"#4b78a8"},
+ emerald:{name:"زمردی",primary:"#147a5b",deep:"#0b4c3b",accent:"#29a77b"},
+ royal:{name:"آبی شاهی",primary:"#2457b8",deep:"#173b7a",accent:"#4d82e6"},
+ turquoise:{name:"فیروزه‌ای",primary:"#138b91",deep:"#075b63",accent:"#31b8bd"},
+ maroon:{name:"عنابی",primary:"#87364e",deep:"#552033",accent:"#b85b73"},
+ gray:{name:"خاکستری",primary:"#566273",deep:"#303b49",accent:"#8995a5"}
+};
+function readThemeSettings(){try{return {...{mode:"light",palette:"navy"},...JSON.parse(localStorage.getItem(PAMS_THEME_KEY)||"{}")};}catch(e){return {mode:"light",palette:"navy"};}}
+function applyThemeSettings(settings){
+ const safe={mode:settings.mode==="dark"?"dark":"light",palette:PAMS_PALETTES[settings.palette]?settings.palette:"navy"};
+ document.documentElement.dataset.theme=safe.mode;document.documentElement.dataset.palette=safe.palette;
+ const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=safe.mode==="dark"?"#111a27":PAMS_PALETTES[safe.palette].deep;
+ const quick=$("themeQuickToggle");if(quick){quick.textContent=safe.mode==="dark"?"☀":"☾";quick.title=safe.mode==="dark"?"رفتن به حالت روشن":"رفتن به حالت تاریک";quick.setAttribute("aria-label",quick.title);}
+ try{localStorage.setItem(PAMS_THEME_KEY,JSON.stringify(safe));}catch(e){console.warn("Theme preference could not be saved",e);}
+}
+function renderSettings(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const current=readThemeSettings();
+ root.className="panel module-placeholder settings-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>تنظیمات ظاهر و رابط کاربری</h3><p>حالت نمایش و رنگ اصلی سیستم را مطابق سلیقه خود انتخاب کنید.</p></div><span class="tag info">قابل تغییر</span></div>'+
+ '<section class="settings-section"><h3>حالت نمایش</h3><p>حالت روشن برای محیط‌های پرنور و حالت تاریک برای کاهش روشنایی صفحه.</p><div class="theme-mode-options">'+
+ '<button type="button" class="theme-mode-card" data-theme-mode="light"><span class="theme-mode-icon">☀</span><b>روشن</b><small>پس‌زمینه روشن</small></button>'+
+ '<button type="button" class="theme-mode-card" data-theme-mode="dark"><span class="theme-mode-icon">☾</span><b>تاریک</b><small>پس‌زمینه تیره</small></button></div></section>'+
+ '<section class="settings-section"><h3>رنگ‌بندی سیستم</h3><p>یکی از شش رنگ اصلی را برای نوارها، دکمه‌ها و بخش‌های برجسته انتخاب کنید.</p><div class="palette-grid">'+Object.entries(PAMS_PALETTES).map(([id,p])=>'<button type="button" class="palette-option" data-theme-palette="'+id+'"><span class="palette-swatch" style="--swatch:'+p.primary+'"></span><b>'+p.name+'</b><small>'+({navy:"سرمه‌ای",emerald:"سبز زمردی",royal:"آبی سلطنتی",turquoise:"فیروزه‌ای",maroon:"عنابی",gray:"خاکستری"}[id])+'</small></button>').join("")+'</div></section>'+
+ '<div class="settings-preview"><b>پیش‌نمایش رنگ انتخاب‌شده</b><div><button class="primary-btn" type="button">دکمه اصلی</button><button class="outline-btn" type="button">دکمه فرعی</button><span class="tag success">وضعیت موفق</span><span class="tag info">اطلاعات</span></div></div>'+
+ '<div class="notice">تنظیمات ظاهر در همین دستگاه ذخیره می‌شود و با بستن و بازکردن برنامه باقی می‌ماند. این تغییرات فقط ظاهر برنامه را عوض می‌کند و به اطلاعات یا صلاحیت کاربران دست نمی‌زند.</div>';
+ root.querySelectorAll("[data-theme-mode]").forEach(b=>b.addEventListener("click",()=>{const next={...readThemeSettings(),mode:b.dataset.themeMode};applyThemeSettings(next);renderSettings();}));
+ root.querySelectorAll("[data-theme-palette]").forEach(b=>b.addEventListener("click",()=>{const next={...readThemeSettings(),palette:b.dataset.themePalette};applyThemeSettings(next);renderSettings();}));
+ root.querySelectorAll(".theme-mode-card").forEach(b=>b.classList.toggle("selected",b.dataset.themeMode===current.mode));
+ root.querySelectorAll(".palette-option").forEach(b=>b.classList.toggle("selected",b.dataset.themePalette===current.palette));
+}
+
 function renderGenericModule(key){
  const root=$("modulePage").querySelector(".module-placeholder");
  if(!root)return;
@@ -347,9 +381,11 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
+applyThemeSettings(readThemeSettings());
+$("themeQuickToggle").addEventListener("click",()=>applyThemeSettings({...readThemeSettings(),mode:readThemeSettings().mode==="dark"?"light":"dark"}));
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 if($("activeOperator")){refreshOperatorControl();$("activeOperator").addEventListener("change",e=>{if(e.target.value){const person=readEmployees().find(x=>x.id===e.target.value);if(!person||person.status!=="فعال"){alert("این کارمند فعال نیست.");e.target.value="";return;}localStorage.setItem(ACTIVE_OPERATOR_KEY,e.target.value);}else localStorage.removeItem(ACTIVE_OPERATOR_KEY);showPage("dashboard");});}
 $("langToggle").addEventListener("click",()=>{const en=document.documentElement.lang!=="en";document.documentElement.lang=en?"en":"fa";document.documentElement.dir=en?"ltr":"rtl";$("langToggle").textContent=en?"دری":"English";alert(en?"The interface shell is ready for English localization.":"رابط دری فعال است.");});

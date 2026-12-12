@@ -56,3 +56,24 @@ test("Windows installer is configured to generate and use the PAMS ICO emblem", 
   assert.match(script, /pams\\.ico/);
   assert.match(script, /ImageFormat\\]::Png/);
 });
+
+const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+
+test("dashboard KPI cards use a balanced multi-accent executive layout in light and dark modes", () => {
+  assert.match(css, /\.dashboard-page>\.stats-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.dashboard-page \.stat-card:nth-child\(8\)\{--card-accent:#d17b37\}/);
+  assert.match(css, /:root\[data-theme="dark"\] \.dashboard-page \.stat-card/);
+  assert.match(css, /\.dashboard-page \.stat-card:hover/);
+});
+
+test("dashboard charts are theme-aware, responsive and use accurate grouped totals", () => {
+  assert.match(app, /--chart-grid/);
+  assert.match(app, /--chart-label/);
+  assert.match(app, /--chart-primary/);
+  assert.match(app, /const otherCount=ranked\.slice\(4\)/);
+  assert.match(app, /dashboardData\.assessments\.forEach\(a=>\{const name=String\(a\.customs/);
+  assert.doesNotMatch(app.slice(app.indexOf("function dashboardRenderOfficeBreakdown"), app.indexOf("function dashboardRenderTrend")), /dashboardData\.declarations\.forEach/);
+  assert.match(css, /\.dashboard-page \.donut-area\{min-height:235px/);
+  assert.match(css, /@media\(max-width:650px\)/);
+  assert.match(html, /aria-label="نمودار تعداد سنجش‌های ثبت‌شده/);
+});

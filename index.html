@@ -91,6 +91,11 @@
         <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌نشده تخلف</span><b class="stat-icon red">＄</b></div><strong>۱۸٬۵۰۰٬۰۰۰</strong><small class="muted">مبالغ پرداخت‌نشده</small></article>
         <article class="stat-card"><div class="stat-head"><span>مجموع مبالغ پرداخت‌شده تخلف</span><b class="stat-icon orange">＄</b></div><strong>۱۰٬۲۵۰٬۰۰۰</strong><small class="muted">مبالغ پرداخت‌شده</small></article>
       </div>
+      <article class="panel" id="unreportedRevenueCard" style="margin-top:18px">
+        <div class="panel-title"><div><h3>پرداخت‌ها / عواید راپور‌نشده به مرکز</h3><p id="unreportedRevenueCount">تعداد پرداخت‌های راپور‌نشده: ۰</p></div><span class="tag warning">در انتظار راپور</span></div>
+        <div class="stat-card" style="margin-bottom:14px"><div class="stat-head"><span>مجموع مبلغ پرداخت‌های راپور‌نشده</span><b class="stat-icon orange">＄</b></div><strong id="unreportedRevenueAmount">۰</strong><small class="muted">این مبلغ تا زمان راپور به مرکز در داشبورد باقی می‌ماند.</small></div>
+        <div class="table-scroll"><table><thead><tr><th>شرکت</th><th>عنوان مورد</th><th>مبلغ</th><th>تاریخ پرداخت</th><th>مرجع رسید</th></tr></thead><tbody id="unreportedRevenueRows"><tr><td colspan="5" class="empty-cell">پرداخت راپور‌نشده‌ای موجود نیست.</td></tr></tbody></table></div>
+      </article>
       <div class="content-grid">
         <article class="panel chart-panel"><div class="panel-title"><div><h3>نمودار اظهارنامه‌ها در ماه‌های اخیر</h3><p>تعداد اظهارنامه‌های ثبت‌شده در هر ماه</p></div><select id="chartPeriod"><option>۶ ماه اخیر</option><option>۱۲ ماه اخیر</option></select></div><div class="chart-wrap"><canvas id="trendChart" height="220"></canvas></div></article>
         <article class="panel"><div class="panel-title"><div><h3>توزیع تخلفات به تفکیک نوع</h3><p>نمونه دسته‌بندی موضوعی تخلفات</p></div></div><div class="donut-area"><div class="donut"><div><strong>۱۲۴</strong><small>مجموع موارد</small></div></div><div class="legend"><span><i class="dot red"></i> تأییدشده <b>۷۶</b></span><span><i class="dot amber"></i> مشکوک <b>۲۵</b></span><span><i class="dot blue"></i> تحت بررسی <b>۲۳</b></span></div></div></article>

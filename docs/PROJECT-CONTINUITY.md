@@ -200,3 +200,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The workbook sample shows 200 AFN per declaration for education aid and 250 AFN per tire pair. The UI defaults all amounts and quantities to zero; sample rates are explanatory only and are not automatically charged pending official confirmation.
 - Both fees are included in the shared calculation bundle, independently recalculated in Electron main process, and persisted with the assessment fee snapshot.
 - Automated tests cover quantity multiplication, bounds, and inclusion in the assessment total. Electron runtime verification remains outstanding.
+
+- Verification note: workflow run 48976632164 (on an earlier intermediate commit) failed because the calculation bundle did not yet return/include the new fee objects. The shared calculation function was subsequently rewritten to include T1 service, education-aid and tire-pair amounts in its returned calculation snapshot and total. A fresh CI result for the corrected head commit is still pending; do not treat this milestone as CI-passed yet.

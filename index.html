@@ -108,9 +108,9 @@
         <div class="form-grid"><label>شماره پرونده<input id="caseNo" placeholder="مثلاً PCA-1405-001"></label><label id="assessmentDeclarationPickerLabel" hidden>انتخاب اظهارنامه ثبت‌شده<select id="assessmentDeclarationPicker"><option value="">انتخاب اظهارنامه از فهرست</option></select></label><label>شماره اظهارنامه<input id="declarationNo" placeholder="شماره اظهارنامه گمرکی"></label><label>نام شرکت / واردکننده<input id="companyName" placeholder="نام شرکت"></label>
           <label>نمبر تشخیصیه مالیاتی (TIN)<input id="assessmentTin" maxlength="80"></label>
           <label>AIN نمبر<input id="assessmentAin" maxlength="80"></label>
-          <label>تاریخ ثبت اظهارنامه<input id="declarationRegisteredAt" type="date"></label>
-          <label>تاریخ ثبت T1<input id="t1RegisteredAt" type="date"></label>
-          <label>تاریخ خروج (در صورت تطبیق رسم‌الارضیه)<input id="assessmentExitDate" type="date"></label><div class="assessment-mode-control">
+          <label>تاریخ ثبت اظهارنامه (هجری شمسی)<input id="declarationRegisteredAt" type="text" maxlength="30" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label>
+          <label>تاریخ ثبت T1 (هجری شمسی)<input id="t1RegisteredAt" type="text" maxlength="30" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label>
+          <label>تاریخ خروج (در صورت تطبیق رسم‌الارضیه، هجری شمسی)<input id="assessmentExitDate" type="text" maxlength="30" placeholder="مثلاً ۱۴۰۵/۱۰/۰۵"></label><div class="assessment-mode-control">
           <label class="mode-label" for="assessmentMode">نوع سنجش</label>
           <select id="assessmentMode" class="assessment-mode-select" aria-label="انتخاب سنجش تک‌قلمی یا چندقلمی">
             <option value="single">● سنجش تک‌قلمی</option>

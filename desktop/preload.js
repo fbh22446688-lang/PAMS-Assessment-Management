@@ -37,6 +37,7 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   exportDatabaseBackup: () => ipcRenderer.invoke("pams:backup:export"),
   restoreDatabaseBackup: () => ipcRenderer.invoke("pams:backup:restore"),
   listCompanies: (search) => ipcRenderer.invoke("pams:companies:list", search),
+  importLegacyEmployeePaymentRecords: (payload) => ipcRenderer.invoke("pams:legacy:import-employee-payments", payload),
   listEmployees: (search) => ipcRenderer.invoke("pams:employees:list", search),
   saveEmployee: (employee) => ipcRenderer.invoke("pams:employees:save", employee),
   setEmployeeActive: (input) => ipcRenderer.invoke("pams:employees:active", input),

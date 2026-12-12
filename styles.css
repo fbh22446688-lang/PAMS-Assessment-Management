@@ -727,3 +727,49 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .master-module[data-module] form{padding:13px}
  .master-module[data-module] .panel-title:first-child{padding:12px}
 }
+
+
+/* Payments and employee administration workspaces */
+.master-module[data-module="payments"] .panel-title:first-child,
+.master-module[data-module="employees"] .panel-title:first-child{padding:15px 16px;margin:-2px 0 18px;border:1px solid var(--line);border-right:4px solid #178b78;border-radius:12px;background:linear-gradient(100deg,rgba(23,139,120,.075),transparent)}
+.master-module[data-module="payments"] #paymentForm,
+.master-module[data-module="employees"] #employeeForm{padding:18px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft,#f8fafc);margin-bottom:22px}
+.master-module[data-module="payments"] .panel-title:not(:first-child),
+.master-module[data-module="employees"] .panel-title:not(:first-child){margin-top:24px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.master-module[data-module="payments"] .table-scroll,
+.master-module[data-module="employees"] .table-scroll{border-radius:12px;box-shadow:0 3px 12px rgba(20,45,75,.04)}
+.master-module[data-module="payments"] .table-scroll th,
+.master-module[data-module="employees"] .table-scroll th{background:#edf3f9;color:#29435f;padding:12px 11px;font-size:11px;font-weight:850}
+.master-module[data-module="payments"] .table-scroll td,
+.master-module[data-module="employees"] .table-scroll td{padding:11px;font-size:11px;line-height:1.9}
+.master-module[data-module="payments"] .tag{white-space:nowrap}
+.master-module[data-module="payments"] #paymentForm .form-grid{gap:14px}
+.master-module[data-module="employees"] .permission-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:rgba(38,104,157,.045);margin:16px 0 10px}
+.master-module[data-module="employees"] .permission-toolbar h3{margin:0 auto 0 0;font-size:14px}
+.master-module[data-module="employees"] .permission-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:15px 0}
+.master-module[data-module="employees"] .permission-group{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--white)}
+.master-module[data-module="employees"] .permission-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:#edf3f9;color:#29435f;font-size:12px}
+.master-module[data-module="employees"] .permission-group-head label{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:650}
+.master-module[data-module="employees"] .permission-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px}
+.master-module[data-module="employees"] .permission-options label{display:flex;align-items:center;gap:7px;font-size:11px;line-height:1.8}
+.master-module[data-module="employees"] .permission-options input,
+.master-module[data-module="employees"] .permission-group-head input{accent-color:#1768ad}
+.master-module[data-module="employees"] .search-input{min-height:39px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--white);color:var(--ink);font:inherit;font-size:12px}
+:root[data-theme="dark"] .master-module[data-module="payments"] #paymentForm,
+:root[data-theme="dark"] .master-module[data-module="employees"] #employeeForm{background:#182d44;border-color:#30465e}
+:root[data-theme="dark"] .master-module[data-module="payments"] .panel-title:first-child,
+:root[data-theme="dark"] .master-module[data-module="employees"] .panel-title:first-child{background:linear-gradient(100deg,rgba(43,157,135,.12),transparent);border-color:#30465e}
+:root[data-theme="dark"] .master-module[data-module="payments"] .table-scroll th,
+:root[data-theme="dark"] .master-module[data-module="employees"] .table-scroll th,
+:root[data-theme="dark"] .master-module[data-module="employees"] .permission-group-head{background:#20364f;color:#e2edf8}
+:root[data-theme="dark"] .master-module[data-module="employees"] .permission-group{background:#14283e;border-color:#30465e}
+:root[data-theme="dark"] .master-module[data-module="employees"] .permission-toolbar{background:#182d44;border-color:#30465e}
+@media(max-width:760px){
+ .master-module[data-module="employees"] .permission-groups{grid-template-columns:1fr}
+ .master-module[data-module="employees"] .permission-options{grid-template-columns:1fr 1fr}
+ .master-module[data-module="payments"] #paymentForm,
+ .master-module[data-module="employees"] #employeeForm{padding:13px}
+}
+@media(max-width:420px){
+ .master-module[data-module="employees"] .permission-options{grid-template-columns:1fr}
+}

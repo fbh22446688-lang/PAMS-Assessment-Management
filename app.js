@@ -442,3 +442,50 @@ $("finishAssessment").addEventListener("click",()=>{
 renderArchive();
 restoreDraft();
 renderItems();
+
+// پشتیبان‌گیری و بازیابی آفلاین تمام داده‌های محلی PAMS
+const BACKUP_FORMAT = "PAMS_LOCAL_BACKUP";
+function collectPamsData(){
+ const data={};
+ for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key&&key.startsWith("pams_"))data[key]=localStorage.getItem(key);
+ }
+ return data;
+}
+function downloadPamsBackup(){
+ const payload={format:BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),application:"PAMS",data:collectPamsData()};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ const stamp=new Date().toISOString().replace(/[:.]/g,"-");
+ a.href=url;a.download="PAMS-backup-"+stamp+".json";a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ alert("فایل پشتیبان دانلود شد. آن را در جای امن مانند فلش یا هارد جداگانه نگهداری کنید.");
+}
+function restorePamsBackup(file){
+ if(!file)return;
+ const reader=new FileReader();
+ reader.onload=()=>{
+  try{
+   const payload=JSON.parse(String(reader.result||""));
+   if(!payload||payload.format!==BACKUP_FORMAT||!payload.data||typeof payload.data!=="object"||Array.isArray(payload.data))throw new Error("invalid");
+   const entries=Object.entries(payload.data);
+   if(!entries.length||entries.some(([k,v])=>!k.startsWith("pams_")||typeof v!=="string"))throw new Error("invalid");
+   // Validate every stored value before changing current data.
+   for(const [,value] of entries)JSON.parse(value);
+   if(!confirm("بازیابی پشتیبان، داده‌های فعلی PAMS را با اطلاعات داخل فایل جایگزین می‌کند. پیش از ادامه از اطلاعات فعلی پشتیبان بگیرید. ادامه می‌دهید؟"))return;
+   const oldKeys=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith("pams_"))oldKeys.push(k);}
+   oldKeys.forEach(k=>localStorage.removeItem(k));
+   entries.forEach(([k,v])=>localStorage.setItem(k,v));
+   alert("بازیابی انجام شد. برنامه دوباره بارگذاری می‌شود.");
+   location.reload();
+  }catch(err){alert("فایل پشتیبان معتبر نیست یا اطلاعات آن قابل خواندن نیست. هیچ داده‌ای بازیابی نشد.");}
+ };
+ reader.onerror=()=>alert("خواندن فایل پشتیبان ممکن نشد.");
+ reader.readAsText(file);
+}
+if($("backupData"))$("backupData").addEventListener("click",downloadPamsBackup);
+if($("restoreData")&&$("restoreFile")){
+ $("restoreData").addEventListener("click",()=>$("restoreFile").click());
+ $("restoreFile").addEventListener("change",e=>{restorePamsBackup(e.target.files?.[0]);e.target.value="";});
+}

@@ -9,5 +9,7 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   deleteDeclaration: (id) => ipcRenderer.invoke("pams:declarations:delete", id),
   saveAssessment: (record) => ipcRenderer.invoke("pams:assessments:save", record),
   listAssessments: () => ipcRenderer.invoke("pams:assessments:list"),
-  getAssessment: (id) => ipcRenderer.invoke("pams:assessments:get", id)
+  getAssessment: (id) => ipcRenderer.invoke("pams:assessments:get", id),
+  saveDutyComparison: (snapshot) => ipcRenderer.invoke("pams:duty-comparisons:save", snapshot),
+  listDutyComparisons: (assessmentId) => ipcRenderer.invoke("pams:duty-comparisons:list", assessmentId)
 }));

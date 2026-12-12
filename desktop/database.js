@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 14;
+const MIGRATION_VERSION = 15;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -55,6 +55,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 12, "012_local_messaging", "012_local_messaging.sql");
     applyMigration(db, 13, "013_assessment_fee_data", "013_assessment_fee_data.sql");
     applyMigration(db, 14, "014_tariff_versions", "014_tariff_versions.sql");
+    applyMigration(db, 15, "015_assessment_register_rows", "015_assessment_register_rows.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();

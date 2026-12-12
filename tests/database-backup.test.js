@@ -59,10 +59,13 @@ test("backup validation rejects a file that is not a PAMS SQLite database",()=>{
 test("desktop backup actions are admin-only and use native file dialogs",()=>{
  const main=fs.readFileSync(path.join(__dirname,"..","desktop","main.js"),"utf8");
  const preload=fs.readFileSync(path.join(__dirname,"..","desktop","preload.js"),"utf8");
+ const app=fs.readFileSync(path.join(__dirname,"..","app.js"),"utf8");
  assert.match(main,/pams:backup:export[\s\S]*?requireAdmin\(event\)/);
  assert.match(main,/pams:backup:restore[\s\S]*?requireAdmin\(event\)/);
  assert.match(main,/restoreDatabaseFromBackup\(database,userDataPath,source\)/);
  assert.match(main,/previousBackupKept:Boolean\(result\.previousBackupPath\)/);
  assert.match(preload,/exportDatabaseBackup/);
  assert.match(preload,/restoreDatabaseBackup/);
+ assert.match(app,/backupData.*hidden=user\.role!=="admin"/);
+ assert.match(app,/restoreData.*hidden=user\.role!=="admin"/);
 });

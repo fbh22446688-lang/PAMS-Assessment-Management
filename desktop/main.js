@@ -1,6 +1,7 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, getAuthStatus, createInitialAdmin, authenticateUser } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { getAuthStatus, createInitialAdmin, authenticateUser } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 
 let database;

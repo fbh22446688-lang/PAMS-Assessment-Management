@@ -6,6 +6,7 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { DatabaseSync } = require("node:sqlite");
 const os = require("node:os");
+const os = require("node:os");
 const databaseApi = require("../desktop/database");
 
 const root = path.join(__dirname, "..");
@@ -85,6 +86,56 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
     assert.equal(child.item_number,1);assert.equal(child.item_name,"قلم اول");assert.equal(child.write_off_usd,"100.50");assert.equal(child.write_off_afn,"7000");assert.equal(child.payment_confirmation,"پرداخت شد");assert.equal(child.remarks,"یادداشت قلم");
   } finally {
     db.close();
+  }
+});
+
+test("existing schema version 14 database upgrades to 15 and retains prior assessments",()=>{
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-v14-upgrade-"));
+  const dbPath=path.join(folder,"pams.sqlite");
+  let legacy,upgraded;
+  const migrations=[
+    [1,"001_initial","001_initial.sql"],
+    [2,"002_assessment_evidence","002_assessment_evidence.sql"],
+    [3,"003_assessment_declaration_links","003_assessment_declaration_links.sql"],
+    [4,"004_declaration_office_label","004_declaration_office_label.sql"],
+    [5,"005_duty_comparison_snapshots","005_duty_comparison_snapshots.sql"],
+    [6,"006_assessment_employee_subject","006_assessment_employee_subject.sql"],
+    [7,"007_device_trust_registry","007_device_trust_registry.sql"],
+    [8,"008_user_authentication","008_user_authentication.sql"],
+    [9,"009_user_display_name","009_user_display_name.sql"],
+    [10,"010_password_recovery_requests","010_password_recovery_requests.sql"],
+    [11,"011_customs_office_scope","011_customs_office_scope.sql"],
+    [12,"012_local_messaging","012_local_messaging.sql"],
+    [13,"013_assessment_fee_data","013_assessment_fee_data.sql"],
+    [14,"014_tariff_versions","014_tariff_versions.sql"]
+  ];
+  try{
+    legacy=new DatabaseSync(dbPath);
+    legacy.exec("PRAGMA foreign_keys=ON");
+    for(const [version,name,file] of migrations){
+      legacy.exec("BEGIN IMMEDIATE");
+      try{
+        legacy.exec(read(path.join("database","migrations",file)));
+        legacy.prepare("INSERT INTO schema_migrations (version,name) VALUES (?,?)").run(version,name);
+        legacy.exec("COMMIT");
+      }catch(error){legacy.exec("ROLLBACK");throw error;}
+    }
+    legacy.prepare("INSERT INTO pams_assessment_records (id,saved_at,saved_at_text,item_count,items_json,assessment_fee_json) VALUES (?,?,?,?,?,?)")
+      .run("legacy-v14-assessment","2026-12-12T00:00:00.000Z","1405/9/21",1,JSON.stringify([{name:"قلم قدیمی"}]),"{}");
+    legacy.close();legacy=null;
+    upgraded=databaseApi.initializeDatabase(folder);
+    const version=upgraded.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version;
+    assert.equal(version,15);
+    const oldRecord=upgraded.prepare("SELECT id,items_json,tin,ain FROM pams_assessment_records WHERE id=?").get("legacy-v14-assessment");
+    assert.equal(oldRecord.id,"legacy-v14-assessment");
+    assert.equal(JSON.parse(oldRecord.items_json)[0].name,"قلم قدیمی");
+    assert.equal(oldRecord.tin,"");
+    assert.equal(oldRecord.ain,"");
+    assert.ok(upgraded.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pams_assessment_register_items'").get());
+  }finally{
+    if(legacy)legacy.close();
+    if(upgraded)upgraded.close();
+    fs.rmSync(folder,{recursive:true,force:true});
   }
 });
 

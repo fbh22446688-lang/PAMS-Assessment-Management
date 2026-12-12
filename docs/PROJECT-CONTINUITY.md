@@ -316,3 +316,4 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Amounts are sourced only from each register item's `writeOffAfn`; missing values contribute zero to totals rather than substituting the overall assessment difference. Offence counts are register rows with a violation type, offending employee, or positive AFN amount.
 - Added regression test `tests/offender-reports.test.js` for SQLite source, required fields, permission gates, customs-office scoping, preload bridge and UI.
 - Reports are read-only and do not create duplicate offender records. Existing browser-only employee/company records are not merged into the SQLite offender reports.
+- Follow-up correctness guard: offender reports use only each register row's explicit `offenderEmployees` selection; they do not copy the assessment-wide offender list onto every item. Legacy assessments continue to use the existing per-row fallback created by `listAssessmentRecords`.

@@ -662,7 +662,7 @@ async function renderEmployeeOffenderReport(){
  const totalCount=entries.length,totalAmount=entries.reduce((n,entry)=>n+(Number(entry.amountAfn)||0),0);
  const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
  section.innerHTML='<div class="panel-title"><div><h3>کارمندان متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>هر قلم تخلف فقط یک ردیف دارد؛ مشخصات تمام کارمندان دخیل در همان قلم در یک خانه نمایش داده می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
- '<div class="stats-grid"><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stats-grid"><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
+ '<div class="stats-grid"><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
  '<div class="form-grid"><label>جستجوی کارمند<input id="offender-employee-search" placeholder="نام، نام پدر یا شماره پرسونل"></label></div>'+
  '<div class="table-scroll"><table><thead><tr><th>کارمندان دخیل در این قلم (نام و مشخصات)</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-details"></tbody></table></div>'+
  '<div class="notice">اگر در یک قلم دو یا چند کارمند دخیل باشند، همه نام‌ها، نام پدر و شماره پرسونلی آنان در همان ردیف درج می‌شود؛ آن قلم در تعداد تخلفات و مجموع مبلغ فقط یک‌بار محاسبه می‌گردد.</div>';

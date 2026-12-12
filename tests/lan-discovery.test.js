@@ -22,3 +22,5 @@ test("network broadcast address enumeration returns valid IPv4 destinations",()=
  const addresses=getBroadcastAddresses();assert.ok(addresses.includes("255.255.255.255"));
  assert.ok(addresses.every(x=>/^\d{1,3}(\.\d{1,3}){3}$/.test(x)));
 });
+
+test("LAN discovery caches remain bounded under a burst of distinct peer identities and nonces",()=>{\n const {rememberBounded,MAX_PEERS,MAX_SEEN_NONCES}=require("../desktop/lan-discovery");\n const peers=new Map(),nonces=new Map();\n for(let i=0;i<MAX_PEERS+25;i++)rememberBounded(peers,"peer-"+i,{id:i},MAX_PEERS);\n for(let i=0;i<MAX_SEEN_NONCES+100;i++)rememberBounded(nonces,"nonce-"+i,i,MAX_SEEN_NONCES);\n assert.equal(peers.size,MAX_PEERS);assert.equal(nonces.size,MAX_SEEN_NONCES);\n assert.equal(peers.has("peer-0"),false);assert.equal(peers.has("peer-"+(MAX_PEERS+24)),true);\n assert.equal(nonces.has("nonce-0"),false);assert.equal(nonces.has("nonce-"+(MAX_SEEN_NONCES+99)),true);\n});\n

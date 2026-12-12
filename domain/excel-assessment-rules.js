@@ -34,6 +34,16 @@ function calculatePerVehicleFee({ amountPerVehiclePul, vehicleCount }) {
   };
 }
 
+/** Fixed fee multiplied by a declared unit quantity (for example, tire pairs). */
+function calculatePerUnitFee({ amountPerUnitPul, quantity, field = "quantity" }) {
+  const unit = safeNonNegativeInteger(amountPerUnitPul, "amountPerUnitPul");
+  const count = safeNonNegativeInteger(quantity, field);
+  if (count > 10000) throw new RangeError(field + " must not exceed 10000.");
+  const total = unit * count;
+  if (!Number.isSafeInteger(total)) throw new RangeError("Per-unit fee total exceeds the safe integer range.");
+  return { amountPerUnitPul: unit, quantity: count, totalAmountPul: total, totalAmountAfn: total / 100 };
+}
+
 /**
  * Electronic fee 49 is intentionally selectable. Amounts are supplied by the
  * approved fee configuration; this module does not assume workbook sample
@@ -198,6 +208,8 @@ function calculateAssessmentFeeData(input) {
   const scale = calculatePerVehicleFee({ amountPerVehiclePul: scaleFeeAfn * 100, vehicleCount });
   const wireSeal = calculatePerVehicleFee({ amountPerVehiclePul: wireSealFeeAfn * 100, vehicleCount });
   const soil = calculatePerVehicleFee({ amountPerVehiclePul: (soilType === "none" ? 0 : soilFeeAfn) * 100, vehicleCount });
+  const educationAid = { amountPerDeclarationPul: educationAidFeeAfn * 100, declarationCount: 1, totalAmountPul: educationAidFeeAfn * 100, totalAmountAfn: educationAidFeeAfn };
+  const tirePairs = calculatePerUnitFee({ amountPerUnitPul: tirePairFeeAfn * 100, quantity: tirePairCount, field: "tirePairCount" });
   const electronic = calculateSelectableElectronicFee({
     selection: electronicSelection,
     formAmountPul: formFeeAfn * 100,
@@ -245,6 +257,7 @@ function calculateAssessmentFeeData(input) {
 const excelAssessmentRules = {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
+  calculatePerUnitFee,
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
   calculateLandFee,

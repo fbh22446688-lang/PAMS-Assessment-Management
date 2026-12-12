@@ -1,0 +1,85 @@
+const $ = (id) => document.getElementById(id);
+const demoRecords = [
+ {case:"PCA-1405-0281",decl:"45821",company:"شرکت بازرگانی آریانا",date:"۱۴۰۵/۰۹/۱۸",status:"تأییدشده",amount:"۲۴۵٬۰۰۰"},
+ {case:"PCA-1405-0279",decl:"45796",company:"تجارت بین‌المللی پامیر",date:"۱۴۰۵/۰۹/۱۷",status:"تحت بررسی",amount:"۱۸۰٬۰۰۰"},
+ {case:"PCA-1405-0276",decl:"45742",company:"شرکت وارداتی سپهر",date:"۱۴۰۵/۰۹/۱۵",status:"مشکوک",amount:"—"},
+ {case:"PCA-1405-0271",decl:"45688",company:"افغان ترانسپورت",date:"۱۴۰۵/۰۹/۱۳",status:"تأییدشده",amount:"۹۸٬۵۰۰"},
+ {case:"PCA-1405-0268",decl:"45631",company:"شرکت تجارتی خراسان",date:"۱۴۰۵/۰۹/۱۱",status:"پرداخت‌شده",amount:"۷۵٬۰۰۰"}
+];
+const modules = {
+ declarations:["مدیریت اسناد گمرکی","ثبت و پیگیری اظهارنامه‌ها، ضمایم، تاریخچه تغییرات و ارتباط هر سند با پرونده ارزیابی."],
+ companies:["شرکت‌ها و واردکنندگان","مدیریت مشخصات شرکت، شماره جواز، سوابق اسناد و ارزیابی‌های مرتبط."],
+ violations:["تخلفات و موارد مشکوک","ثبت جداگانه موارد تأییدشده، مشکوک و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
+ payments:["پرداخت‌ها و عواید","ثبت مبالغ تثبیت‌شده، پرداخت‌شده و پرداخت‌نشده با حفظ کامل سوابق پرداخت."],
+ employees:["مدیریت کارمندان","تعریف کارمندان، واحدها، مسئولیت‌ها و تخصیص پرونده‌ها."],
+ reports:["گزارش‌ها و آمار","گزارش‌گیری بر اساس تاریخ، گمرک، شرکت، کارمند، وضعیت پرونده و مبالغ."],
+ tasks:["وظایف و پیگیری","مدیریت مهلت‌ها، ارجاعات و کارهای در انتظار اقدام."],
+ audit:["تاریخچه و نظارت","ثبت رویدادهای مهم، تغییرات اطلاعات، تصمیم‌ها و عملیات مالی؛ سوابق حساس حذف دائمی نمی‌شوند."],
+ users:["کاربران و صلاحیت‌ها","مدیریت حساب‌ها، نقش‌ها و دسترسی‌ها بر اساس مسئولیت سازمانی."],
+ settings:["تنظیمات سیستم","تنظیم زبان، تاریخ، واحد پول، ساختار اداری و پارامترهای مصوب."],
+ dashboard:["داشبورد مدیریتی","نمای کلی فعالیت‌ها."]
+};
+function renderRecords(query=""){
+ const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
+ body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${r.case}</td><td>${r.decl}</td><td>${r.company}</td><td>${r.date}</td><td><span class="tag ${cls}">${r.status}</span></td><td>${r.amount}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
+ $("recordCount").textContent=`نمایش ${rows.length} پرونده از داده‌های نمایشی`;
+}
+renderRecords();
+$("tableSearch").addEventListener("input",e=>renderRecords(e.target.value));
+document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
+document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.go)));
+function showPage(key){
+ document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
+ document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+ if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
+ else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];}
+ $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
+}
+$("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("langToggle").addEventListener("click",()=>{const en=document.documentElement.lang!=="en";document.documentElement.lang=en?"en":"fa";document.documentElement.dir=en?"ltr":"rtl";$("langToggle").textContent=en?"دری":"English";alert(en?"The interface shell is ready for English localization.":"رابط دری فعال است.");});
+$("exportCsv").addEventListener("click",()=>{
+ const header=["شماره پرونده","شماره اظهارنامه","شرکت","تاریخ","وضعیت","مبلغ تثبیت‌شده"];
+ const lines=[header,...demoRecords.map(r=>[r.case,r.decl,r.company,r.date,r.status,r.amount])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
+ const blob=new Blob(["\ufeff"+lines],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PAMS-demo-records.csv";a.click();URL.revokeObjectURL(url);
+});
+function drawTrend(){
+ const canvas=$("trendChart");if(!canvas)return;const ctx=canvas.getContext("2d");const w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+ const vals=[28,42,35,58,49,73],labels=["سرطان","میزان","عقرب","قوس","جدی","دلو"],pad={l:14,r:14,t:15,b:28},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ ctx.font="10px Vazirmatn";ctx.textAlign="center";ctx.strokeStyle="#edf1f5";ctx.fillStyle="#8492a2";
+ for(let i=0;i<4;i++){const y=pad.t+ch*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(80-i*20),pad.l-3,y-4);}
+ const pts=vals.map((v,i)=>({x:pad.l+i*cw/(vals.length-1),y:pad.t+ch-(v/80)*ch}));
+ const grad=ctx.createLinearGradient(0,pad.t,0,h-pad.b);grad.addColorStop(0,"rgba(57,120,199,.22)");grad.addColorStop(1,"rgba(57,120,199,0)");
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineTo(pts.at(-1).x,h-pad.b);ctx.lineTo(pts[0].x,h-pad.b);ctx.closePath();ctx.fillStyle=grad;ctx.fill();
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#3978c7";ctx.lineWidth=2.5;ctx.stroke();
+ pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#3978c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8492a2";ctx.fillText(labels[i],p.x,h-7);});
+}
+window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);
+let draftItems=[];let currentItem=1;
+function requiredItemValues(){return ["itemName","tariffCode","quantity","declaredValue","assessedValue"].every(id=>$(id).value.trim()!=="");}
+function renderItems(){
+ $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${it.name}</td><td>${it.tariff}</td><td>${it.quantity}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
+ $("temporaryCount").textContent=draftItems.length+" قلم ذخیره موقت";
+ $("finishAssessment").disabled=draftItems.length===0;
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);renderItems();}));
+}
+function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");}
+$("resetItem").addEventListener("click",clearItem);
+$("saveItem").addEventListener("click",()=>{
+ const total=Math.max(1,Math.min(100,Number($("itemCount").value)||1));
+ if(!requiredItemValues()){alert("لطفاً شرح قلم، کود تعرفه، مقدار و ارزش‌های اظهارشده و بررسی‌شده را تکمیل کنید.");return;}
+ if(draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
+ const item={name:$("itemName").value.trim(),tariff:$("tariffCode").value.trim(),quantity:$("quantity").value,declared:$("declaredValue").value,assessed:$("assessedValue").value,coefficient:$("approvedCoefficient").value,note:$("itemNote").value};
+ draftItems.push(item);renderItems();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
+ if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
+});
+$("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);});
+$("finishAssessment").addEventListener("click",()=>{
+ const total=Math.max(1,Number($("itemCount").value)||1);
+ if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
+ const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
+ $("assessmentSummary").hidden=false;
+ $("assessmentSummary").innerHTML=`<b>خلاصه پیش‌نویس سنجش</b><br>پرونده: ${$("caseNo").value||"تعیین نشده"}<br>اظهارنامه: ${$("declarationNo").value||"تعیین نشده"}<br>شرکت: ${$("companyName").value||"تعیین نشده"}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این پیش‌نویس فقط در حافظه همین صفحه است و هنوز در پایگاه داده دائمی ذخیره نشده. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small>`;
+ $("assessmentSummary").scrollIntoView({behavior:"smooth",block:"center"});
+});
+renderItems();

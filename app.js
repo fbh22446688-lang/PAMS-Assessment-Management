@@ -727,8 +727,8 @@ function readAssessmentFeeFields(){
  const out={};for(const id of assessmentFeeFieldIds){const el=$(id);if(el)out[id]=el.type==="checkbox"?el.checked:el.value;}return out;
 }
 function resetAssessmentFeeFields(){
- for(const id of assessmentFeeFieldIds){const el=$(id);if(!el)continue;if(el.type==="checkbox")el.checked=false;else if(id==="assessmentVehicleCount")el.value="1";else if(id==="assessmentSoilType")el.value="none";else if(id==="assessmentT1StartDate"||id==="assessmentT1EndDate")el.value="";else el.value="0";}
- renderAssessmentFeePreview();
+ for(const id of assessmentFeeFieldIds){const el=$(id);if(!el)continue;if(el.type==="checkbox")el.checked=false;else if(id==="assessmentVehicleCount")el.value="1";else if(id==="assessmentSoilType"||id==="assessmentViolationType")el.value="none";else if(id==="assessmentT1StartDate"||id==="assessmentT1EndDate"||id.endsWith("TariffCode")||id.endsWith("Tc")||id.endsWith("Percentage")||id.endsWith("Price"))el.value="";else el.value="0";}
+ renderAssessmentFeePreview();renderHscTscComparison();
 }
 
 const offenderEmployeeFields=[["name","اسم و تخلص","نام و تخلص کارمند"],["fatherName","ولد","نام پدر"],["personnelNo","نمبر سوانح","شماره سوانح / پرسونل"],["management","مدیریت مربوطه","نام مدیریت"],["department","بخش در مدیریت مربوطه","نام آمریت / بخش"]];

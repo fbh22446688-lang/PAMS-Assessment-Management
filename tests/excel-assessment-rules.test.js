@@ -148,6 +148,11 @@ test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete
   assert.throws(() => calculateAssessmentFeeData({ ...base, landBaseAfn: 1000 }), /Both T1 dates/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, landDailyRatePercent: 0.005 }), /increments of 0.01/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1StartDate: "1404/1/1", t1EndDate: "1404/2/1", exemptDays: 32 }), /cannot exceed/);
+  const registrationOnly = calculateAssessmentFeeData({ ...base, t1StartDate: "1404/1/1" });
+  assert.equal(registrationOnly.t1StartDate,"1404/1/1");
+  assert.equal(registrationOnly.t1CalendarDays,null);
+  assert.equal(registrationOnly.calculations.land,null);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, t1EndDate: "1404/2/30" }), /T1 registration date is required/);
   const datesOnly = calculateAssessmentFeeData({ ...base, t1StartDate: "1404/1/1", t1EndDate: "1404/2/30" });
   assert.equal(datesOnly.t1CalendarDays, 60);
   assert.equal(datesOnly.chargeableDays, 60);

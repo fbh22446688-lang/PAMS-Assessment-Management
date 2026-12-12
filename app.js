@@ -77,11 +77,10 @@ function restoreDraft(){
 }
 function requiredItemValues(){return ["itemName","tariffCode","quantity","declaredValue","assessedValue"].every(id=>$(id).value.trim()!=="");}
 function renderItems(){
- $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${it.name}</td><td>${it.tariff}</td><td>${it.quantity}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
+ $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${escapeHTML(it.name)}</td><td>${escapeHTML(it.tariff)}</td><td>${escapeHTML(it.quantity)}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
  $("temporaryCount").textContent=draftItems.length+" قلم ذخیره موقت";
  $("finishAssessment").disabled=draftItems.length===0;
- document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);restoreDraft();
-renderItems();persistDraft();}));
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);renderItems();persistDraft();}));
 }
 function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");}
 $("resetItem").addEventListener("click",clearItem);
@@ -103,4 +102,5 @@ $("finishAssessment").addEventListener("click",()=>{
  $("assessmentSummary").innerHTML=`<b>خلاصه پیش‌نویس سنجش</b><br>پرونده: ${$("caseNo").value||"تعیین نشده"}<br>اظهارنامه: ${$("declarationNo").value||"تعیین نشده"}<br>شرکت: ${$("companyName").value||"تعیین نشده"}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این پیش‌نویس فقط در حافظه همین صفحه است و هنوز در پایگاه داده دائمی ذخیره نشده. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small>`;
  $("assessmentSummary").scrollIntoView({behavior:"smooth",block:"center"});
 });
+restoreDraft();
 renderItems();

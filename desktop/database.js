@@ -880,11 +880,24 @@ function saveEmployeeAndSyncUserPermissions(db,input,actorId) {
 
 function setEmployeeActive(db,id,isActive,actorId) {
   if(typeof id!=="string"||!id||typeof isActive!=="boolean")throw new Error("INVALID_EMPLOYEE_STATUS");
-  const result=db.prepare("UPDATE pams_employees SET status=?,updated_at=?,updated_by=? WHERE id=?")
-    .run(isActive?"فعال":"غیرفعال",new Date().toISOString(),actorId,id);
-  if(!Number(result.changes))throw new Error("EMPLOYEE_NOT_FOUND");
-  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome) VALUES (?,?,?,'employee',?,'success')")
-    .run(crypto.randomUUID(),actorId,isActive?"employee.activated":"employee.deactivated",id);
+  const existing=db.prepare("SELECT linked_user_id AS linkedUserId FROM pams_employees WHERE id=?").get(id);
+  if(!existing)throw new Error("EMPLOYEE_NOT_FOUND");
+  const now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    db.prepare("UPDATE pams_employees SET status=?,updated_at=?,updated_by=? WHERE id=?")
+      .run(isActive?"فعال":"غیرفعال",now,actorId,id);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome) VALUES (?,?,?,'employee',?,'success')")
+      .run(crypto.randomUUID(),actorId,isActive?"employee.activated":"employee.deactivated",id);
+    if(!isActive&&existing.linkedUserId){
+      const result=db.prepare("UPDATE users SET is_active=0 WHERE id=? AND is_active=1").run(existing.linkedUserId);
+      if(Number(result.changes)){
+        db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.status.updated','user',?,'success',?)")
+          .run(crypto.randomUUID(),actorId,existing.linkedUserId,JSON.stringify({source:"employee_deactivated",employeeId:id,newIsActive:false}));
+      }
+    }
+    db.exec("COMMIT;");
+  }catch(error){db.exec("ROLLBACK;");throw error;}
   return getEmployee(db,id);
 }
 function paymentRow(row) {

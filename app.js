@@ -9,7 +9,7 @@ const demoRecords = [
 const modules = {
  declarations:["مدیریت اسناد گمرکی","ثبت و پیگیری اظهارنامه‌ها، ضمایم، تاریخچه تغییرات و ارتباط هر سند با پرونده ارزیابی."],
  companies:["شرکت‌ها و واردکنندگان","مدیریت مشخصات شرکت، شماره جواز، سوابق اسناد و ارزیابی‌های مرتبط."],
- violations:["تخلفات و موارد تحت بررسی","ثبت جداگانه موارد تأییدشده و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
+ violations:["تخلفات و موارد تحت بررسی","ثبت موارد با دو وضعیت تأییدشده و تحت بررسی."],
  payments:["پرداخت‌ها و عواید","ثبت مبالغ تثبیت‌شده، پرداخت‌شده و پرداخت‌نشده با حفظ کامل سوابق پرداخت."],
  employees:["مدیریت کارمندان","تعریف کارمندان، واحدها، مسئولیت‌ها و تخصیص پرونده‌ها."],
  reports:["گزارش‌ها و آمار","گزارش‌گیری بر اساس تاریخ، گمرک، شرکت، کارمند، وضعیت پرونده و مبالغ."],
@@ -124,7 +124,7 @@ function renderGenericModule(key){
 
 
 const VIOLATION_KEY="pams_violations_v1";
-function readViolations(){try{const v=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function readViolations(){try{const raw=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");if(!Array.isArray(raw))return [];const clean=raw.map(v=>({...v,status:v.status==="تأییدشده"?"تأییدشده":"تحت بررسی"}));if(JSON.stringify(clean)!==JSON.stringify(raw))localStorage.setItem(VIOLATION_KEY,JSON.stringify(clean));return clean;}catch(e){return [];}}
 function renderViolations(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
  const companies=readMaster("companies"),declarations=readMaster("declarations");

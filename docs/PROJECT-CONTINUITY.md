@@ -1,0 +1,53 @@
+# PAMS project continuity and decisions
+
+This file is the durable project handover record. Update it when requirements or implementation status change.
+
+## Product
+- Name: PAMS — PCA Assessment Management System.
+- Intended use: customs post-clearance assessment workflows.
+- Primary interface language: Dari/Persian, right-to-left.
+- Target: Windows desktop application, with browser preview; desktop shortcut and installer.
+- User preference: build the complete extensible application first, then provide simple step-by-step training. The user is not expected to manage code or GitHub operations.
+- Main repository: https://github.com/fbh22446688-lang/PAMS-Assessment-Management (branch main).
+
+## User-confirmed functional requirements
+- Assessment supports single-item and multi-item declarations; user can choose quantity from 1 to 200.
+- Each assessment must identify 1 to 20 involved/offending employees. Each employee record contains name, father's name, personnel/file number, related management, and department/section.
+- Before saving an assessment, evidence must be attached (including camera capture where supported) or a written explanatory note must be recorded; if neither is supplied, do not save the assessment.
+- Assessment evidence supports common office documents and images, with preview/archive.
+- Fee comparison permits selecting all or individual fee lines; only selected lines are included in calculation.
+- Duty comparison must distinguish undercharged, overcharged, equal and incomplete items; never silently treat missing amounts as zero.
+- Correct recalculation depends on officially approved tariff/rules. Unconfirmed fee bases, units, rounding, and sample discrepancies must remain blocked/draft rather than guessed.
+- Parameter values may be changed only by an authorized administrator; formula logic is not user-editable. Every future change must record actor, time, old/new values and reason. Current admin checks are not yet secure authentication.
+- Global search should search across records and date ranges and let the user open the source record.
+- Messaging requirement: manager can message users; users can message manager and each other; attachments should be supported.
+- Interface: light/dark mode and six themes: navy, emerald, royal blue, turquoise, burgundy, grey.
+- Offline-first design. Local offices should communicate peer-to-peer without a permanent central server. Remote offices on separate networks need a secure VPN/network route.
+- Activity monitoring is restricted to PAMS app events; never capture unrelated OS activity, screenshots, or keystrokes.
+- Application should remain extensible for future features.
+
+## Architecture and security principles
+- SQLite per desktop device; Electron renderer isolation, narrow preload API, main-process validation.
+- Browser localStorage/demo roles are not secure multi-user authentication or access control.
+- P2P architecture requires device pairing, trusted fingerprint confirmation, protected private keys, authenticated user identity, per-action authorization, replay protection, encrypted transport, durable message queue, delivery receipts, and audit logs.
+- AES-256-GCM message helper and Ed25519/X25519 pairing/key-agreement foundations are code modules, not an operational messenger. Do not use real confidential customs data until end-to-end security and runtime tests are complete.
+- A valid self-signature proves key possession only; it does not prove that a device belongs to an authorized employee or office.
+- Keep backups distinct from synchronization. Sync requires idempotent event IDs, acknowledgements, conflict handling and resumable encrypted attachments.
+
+## Development workflow
+- Work against main and explicitly pass branch main on every GitHub create/update.
+- Fetch current file and SHA before every update; verify resulting commit on main.
+- Inspect GitHub Actions after changes. Never report tests passed until the run concludes success.
+- Keep this file and README aligned with real implementation. Distinguish implemented, tested, design-only, and blocked features.
+- Never claim PAMS is complete, secure, or production-ready without full verification.
+
+## Current stage (2026-12-12)
+- Core UI and modules exist, with multiple test suites.
+- SQLite migrations and desktop bridge exist for several records.
+- Tariff catalog is draft only; official calculation must await approved source material.
+- Assessment offender employee range 1–20 and selected fee-line comparison are implemented in prior commits.
+- Global search was implemented; confirm source-record navigation in runtime.
+- P2P protocol and signed-envelope foundation exist.
+- AES-256-GCM message encryption helper exists and its Actions run passed.
+- Device pairing and X25519/HKDF key agreement helper plus tests/docs were added. An Actions failure exposed numeric canonical-serialization bug; fix committed as 0b3edfcb5412b3ad14171152ffb7dc6fc132a844. Re-check CI before declaring success.
+- Operational peer transport, secure key persistence, trusted-device registry, real user authentication, secure authorization, and working messenger UI are not yet implemented.

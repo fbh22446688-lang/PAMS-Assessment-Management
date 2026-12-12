@@ -506,8 +506,8 @@ async function renderArchive(){
  try{
   if(desktop) records=await window.pamsDesktop.listAssessments();
   else records=readArchive().slice().reverse();
- }catch(err){body.innerHTML='<tr><td colspan="8" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
- body.innerHTML=records.length?records.map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${Number(r.itemCount||r.items?.length||0).toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="8" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این پایگاه داده ثبت نشده است.</td></tr>';
+ }catch(err){body.innerHTML='<tr><td colspan="9" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
+ body.innerHTML=records.length?records.map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${Number(r.itemCount||r.items?.length||0).toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td>${r.linkStatus==="linked"?"مرتبط به اظهارنامه و شرکت":"بدون پیوند؛ اظهارنامه یافت نشد یا نام شرکت متفاوت است"}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="9" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این پایگاه داده ثبت نشده است.</td></tr>';
  body.querySelectorAll("[data-view-evidence]").forEach(btn=>btn.addEventListener("click",async()=>{
   try{
    let record;

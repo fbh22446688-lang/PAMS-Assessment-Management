@@ -424,7 +424,10 @@ function resetUserPassword(db,targetId,newPassword,actorId) {
     .run(crypto.randomUUID(),actorId,targetId);
   return {userId:targetId,passwordResetAt:now};
 }
-function listUserPermissions(db,userId) {\n  return db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(userId).map(x=>x.permission_key);\n}\nfunction userHasPermission(db,userId,permissionKey) {
+function listUserPermissions(db,userId) {
+  return db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(userId).map(x=>x.permission_key);
+}
+function userHasPermission(db,userId,permissionKey) {
   if(!PERMISSION_KEYS.has(permissionKey))return false;
   return !!db.prepare("SELECT 1 AS granted FROM user_permissions WHERE user_id=? AND permission_key=?").get(userId,permissionKey);
 }

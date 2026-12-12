@@ -234,3 +234,7 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The screen warns that a draft is not an official tariff and unverified workbook sample values must not be approved.
 - The tariff catalogue is not yet wired into assessment calculations. No sample workbook amounts have been seeded as official.
 - Electron runtime verification and CI for this UI change remain outstanding.
+
+- The assessment form now captures TIN, AIN, declaration registration date, T1 registration date and optional exit date at header level.
+- Each item form now captures its violation type, write-off amount in USD and AFN, payment confirmation and remarks. Each item inherits the assessment's offender employee list as its associated offender details.
+- One finalization action passes a single header and one child row per saved item to SQLite.

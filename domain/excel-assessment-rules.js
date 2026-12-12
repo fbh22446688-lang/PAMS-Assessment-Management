@@ -190,9 +190,9 @@ function calculateAssessmentFeeData(input) {
     throw new TypeError("Invalid electronic fee selection.");
   }
   const electronicSelection = input.electronicSelection || "none";
-  const scale = calculatePerVehicleFee({ unitAmountPul: scaleFeeAfn * 100, vehicleCount });
-  const wireSeal = calculatePerVehicleFee({ unitAmountPul: wireSealFeeAfn * 100, vehicleCount });
-  const soil = calculatePerVehicleFee({ unitAmountPul: (soilType === "none" ? 0 : soilFeeAfn) * 100, vehicleCount });
+  const scale = calculatePerVehicleFee({ amountPerVehiclePul: scaleFeeAfn * 100, vehicleCount });
+  const wireSeal = calculatePerVehicleFee({ amountPerVehiclePul: wireSealFeeAfn * 100, vehicleCount });
+  const soil = calculatePerVehicleFee({ amountPerVehiclePul: (soilType === "none" ? 0 : soilFeeAfn) * 100, vehicleCount });
   const electronic = calculateSelectableElectronicFee({
     selection: electronicSelection,
     formAmountPul: formFeeAfn * 100,

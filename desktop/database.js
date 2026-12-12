@@ -236,6 +236,7 @@ function getAssessmentRecord(db,id,allowedOfficeIds=null) {
   const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
   const items=JSON.parse(row.itemsJson);const registerItems=db.prepare("SELECT item_number AS itemNumber,item_name AS itemName,goods_description AS goodsDescription,violation_type AS violationType,offender_employee_json AS offenderEmployeeJson,write_off_usd AS writeOffUsd,write_off_afn AS writeOffAfn,payment_confirmation AS paymentConfirmation,remarks FROM pams_assessment_register_items WHERE assessment_id=? ORDER BY item_number").all(id).map(x=>{try{x.offenderEmployees=JSON.parse(x.offenderEmployeeJson||"[]");}catch(e){x.offenderEmployees=[];}delete x.offenderEmployeeJson;return x;});
   if(!registerItems.length)registerItems.push(...items.map((item,index)=>({itemNumber:index+1,itemName:item.name||"",goodsDescription:item.name||"",violationType:item.violationType||"",offenderEmployees:row.offenderEmployees,writeOffUsd:item.writeOffUsd||"",writeOffAfn:item.writeOffAfn||"",paymentConfirmation:item.paymentConfirmation||"",remarks:item.remarks||item.note||""})));
+  delete row.itemsJson;
   return {...row,registerItems,items,attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }
 

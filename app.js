@@ -457,9 +457,9 @@ function restoreDraft(){
   const saved=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
   if(!saved||!Array.isArray(saved.items))return;
   $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
-  $("companyName").value=saved.companyName||"";$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=saved.itemCount||2;
+  $("companyName").value=saved.companyName||"";$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=String(Math.max(1,Math.min(200,Number(saved.itemCount)||1)));
   draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;currentItem=draftItems.length+1;
-  $("itemProgress").textContent="قلم شماره "+currentItem+" از "+Math.max(1,Number($("itemCount").value)||1);
+  $("itemProgress").textContent="قلم شماره "+currentItem+" از "+($("assessmentMode").value==="single"?1:Math.max(1,Number($("itemCount").value)||1));
  }catch(err){console.warn("PAMS local draft restore failed",err);}
 }
 function requiredItemValues(){return ["itemName","tariffCode","quantity","declaredValue","assessedValue"].every(id=>$(id).value.trim()!=="");}
@@ -482,7 +482,7 @@ $("saveItem").addEventListener("click",()=>{
  renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
  if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
 });
-function selectedAssessmentTotal(){return $("assessmentMode").value==="single"?1:Math.max(2,Math.min(100,Number($("itemCount").value)||2));}
+function selectedAssessmentTotal(){return $("assessmentMode").value==="single"?1:Math.max(1,Math.min(200,Number($("itemCount").value)||1));}
 function updateAssessmentMode(){
  const multiple=$("assessmentMode").value==="multiple";
  $("itemCountLabel").hidden=!multiple;
@@ -494,7 +494,7 @@ function updateAssessmentMode(){
  persistDraft();
 }
 $("assessmentMode").addEventListener("change",updateAssessmentMode);
-$("itemCount").addEventListener("change",()=>{let total=selectedAssessmentTotal();if(total<draftItems.length){const available=[2,3,4,5,6,7,8,9,10,15,20,25,50,100].find(n=>n>=draftItems.length);total=available||100;$("itemCount").value=total;alert("تعداد انتخابی از اقلام ذخیره‌شده کمتر است؛ تعداد به "+total+" تغییر کرد.");}$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+total;persistDraft();});
+$("itemCount").addEventListener("change",()=>{let total=selectedAssessmentTotal();if(total<draftItems.length){total=draftItems.length;$("itemCount").value=String(total);alert("تعداد انتخابی نمی‌تواند از تعداد اقلام ذخیره‌شده کمتر باشد؛ تعداد به "+total+" تغییر کرد.");}$("itemProgress").textContent=draftItems.length>=total?"همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.":"قلم شماره "+(draftItems.length+1)+" از "+total;persistDraft();});
 updateAssessmentMode();
 ["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));
 
@@ -585,7 +585,7 @@ $("finishAssessment").addEventListener("click",async()=>{
  if(window.pamsDesktop?.listDeclarations&&(!$("assessmentDeclarationPicker")?.value||!$("declarationNo").value.trim())){alert("در نسخه دسکتاپ، ابتدا یک اظهارنامه ثبت‌شده را از فهرست انتخاب کنید.");$("assessmentDeclarationPicker")?.focus();return;}
  assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();
  if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
- const total=Math.max(1,Number($("itemCount").value)||1);
+ const total=selectedAssessmentTotal();
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
  const now=new Date();
@@ -601,7 +601,7 @@ $("finishAssessment").addEventListener("click",async()=>{
  $("assessmentSummary").innerHTML=`<b>${window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"?"سنجش در پایگاه داده محلی SQLite این دستگاه ثبت شد.":"سنجش در حافظه محلی مرورگر ثبت شد."}</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
  draftItems=[];assessmentAttachments=[];assessmentAttachmentNote="";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value="";if($("assessmentAttachments"))$("assessmentAttachments").value="";renderAssessmentAttachments();currentItem=1;clearItem();
  ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");
- $("itemCount").value="1";localStorage.removeItem(DRAFT_KEY);
+ $("assessmentMode").value="single";$("itemCount").value="1";updateAssessmentMode();localStorage.removeItem(DRAFT_KEY);
  $("itemProgress").textContent="قلم شماره ۱ از ۱";
  renderItems();renderArchive();
  $("newAssessment").addEventListener("click",()=>{$("assessmentSummary").hidden=true;window.scrollTo({top:0,behavior:"smooth"});});

@@ -646,9 +646,14 @@ const DUTY_COMPARISON_KEY="pams_duty_comparisons_v1";
 let dutyComparisonLines=[];
 let dutySelectedAssessment=null;
 function dutyAfnToPul(value){
- const n=Number(value);
- if(!Number.isFinite(n)||n<0||!Number.isSafeInteger(Math.round(n*100)))throw new Error("مبلغ نامعتبر است.");
- return Math.round(n*100);
+ const raw=String(value).trim();
+ if(!/^\\d+(?:\\.\\d{1,2})?$/.test(raw))throw new Error("مبلغ باید عدد مثبت با حداکثر دو رقم اعشار باشد.");
+ const parts=raw.split(".");
+ const whole=BigInt(parts[0]);
+ const fraction=BigInt(((parts[1]||"")+"00").slice(0,2));
+ const pul=whole*100n+fraction;
+ if(pul>BigInt(Number.MAX_SAFE_INTEGER))throw new Error("مبلغ از حد مجاز بزرگ‌تر است.");
+ return Number(pul);
 }
 function dutyPulToAfn(value){return (Number(value||0)/100).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
 function readDutyComparisons(){

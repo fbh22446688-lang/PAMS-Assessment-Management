@@ -951,7 +951,7 @@ function collectPamsData(){
  return data;
 }
 async function downloadPamsBackup(){
- if(window.pamsDesktop?.exportDatabaseBackup){try{const result=await window.pamsDesktop.exportDatabaseBackup();if(result.cancelled)return;alert("نسخه پشتیبان کامل پایگاه داده PAMS ذخیره شد.\nنام فایل: "+result.fileName+"\nحجم: "+(result.sizeBytes/1024/1024).toFixed(2)+" MB\nنسخه ساختار: "+result.schemaVersion+"\nاین فایل حاوی اطلاعات حساس است؛ آن را در محل امن نگهداری کنید و برای انتقال به دستگاه دیگر، محدودیت کلیدهای رمزگذاری‌شده دستگاه را در نظر بگیرید.");}catch(error){alert("ساخت نسخه پشتیبان پایگاه داده ناموفق بود: "+(error.message||error));}return;}
+ if(window.pamsDesktop?.exportDatabaseBackup){try{const result=await window.pamsDesktop.exportDatabaseBackup();if(result.cancelled)return;alert("نسخه پشتیبان کامل پایگاه داده PAMS ذخیره شد.\nنام فایل: "+result.fileName+"\nحجم: "+(result.sizeBytes/1024/1024).toFixed(2)+" MB\nنسخه ساختار: "+result.schemaVersion+"\nاین فایل SQLite در این نسخه رمزگذاری نشده و حاوی اطلاعات حساس است؛ آن را فقط در محل امن یا حافظه رمزگذاری‌شده نگهداری کنید. کلیدهای محافظت‌شده دستگاه نیز ممکن است در کمپیوتر دیگر قابل استفاده نباشند.");}catch(error){alert("ساخت نسخه پشتیبان پایگاه داده ناموفق بود: "+(error.message||error));}return;}
  const payload={format:BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),application:"PAMS",data:collectPamsData()};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");

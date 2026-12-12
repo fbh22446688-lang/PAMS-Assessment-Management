@@ -35,3 +35,26 @@ test("packaged desktop app includes database migration files", () => {
   const pkg = JSON.parse(read("package.json"));
   assert.ok(pkg.build.files.includes("database/**/*"));
 });
+
+test("desktop assessment evidence is stored transactionally in SQLite",()=>{
+ const database=read(path.join("desktop","database.js"));
+ const migration=read(path.join("database","migrations","002_assessment_evidence.sql"));
+ const preload=read(path.join("desktop","preload.js"));
+ const main=read(path.join("desktop","main.js"));
+ assert.match(database,/applyMigration\(db, 2, "002_assessment_evidence"/);
+ assert.match(database,/saveAssessmentRecord/);
+ assert.match(database,/BEGIN IMMEDIATE/);
+ assert.match(database,/createHash\("sha256"\)/);
+ assert.match(database,/file_data/);
+ assert.match(migration,/pams_assessment_attachments/);
+ assert.match(migration,/ON DELETE CASCADE/);
+ assert.match(preload,/saveAssessment/);
+ assert.match(preload,/getAssessment/);
+ assert.match(main,/pams:assessments:save/);
+});
+test("desktop renderer saves assessments through SQLite instead of localStorage",()=>{
+ const app=read("app.js");
+ assert.match(app,/window\.pamsDesktop\.saveAssessment\(record\)/);
+ assert.match(app,/window\.pamsDesktop\.listAssessments\(\)/);
+ assert.match(app,/window\.pamsDesktop\.getAssessment\(/);
+});

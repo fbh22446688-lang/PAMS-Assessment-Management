@@ -101,3 +101,15 @@
 .evidence-view-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#dce3eb);overflow-wrap:anywhere}
 .evidence-preview{display:block;max-width:min(100%,520px);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--border,#dce3eb)}
 .evidence-note{padding:12px;margin:10px 0;background:var(--surface-alt,#f3f6fa);border-radius:10px;white-space:pre-wrap}
+
+
+/* Assessment duty comparison */
+.duty-comparison-panel{margin-top:20px}
+.duty-line-entry{margin-top:16px}
+.duty-comparison-panel .summary-box{display:block;margin-top:16px}
+.duty-comparison-panel .summary-box p{margin:8px 0}
+.duty-comparison-panel .activity-list{display:grid;gap:8px}
+.duty-comparison-panel .activity{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border-color);border-radius:10px}
+.duty-comparison-panel .activity small{display:block;color:var(--muted);margin-top:4px}
+.duty-comparison-panel .tag.warning{white-space:nowrap}
+@media(max-width:760px){.duty-line-entry{grid-template-columns:1fr}.duty-comparison-panel .activity{align-items:flex-start;flex-direction:column}}

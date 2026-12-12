@@ -22,6 +22,8 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm install
+      - name: Run automated tests
+        run: npm test
       - name: Build Windows installer
         run: npm run build:win
       - name: Upload installer

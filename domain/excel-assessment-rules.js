@@ -266,18 +266,21 @@ function calculateAssessmentFeeData(input) {
   const startDate = String(input.t1StartDate || "").trim();
   const endDate = String(input.t1EndDate || "").trim();
   const exemptDays = safeNonNegativeInteger(input.exemptDays ?? 0, "exemptDays");
+  const hasLandInputs = landBaseAfn > 0 || ratePercent > 0;
   let t1CalendarDays = null;
-  if (startDate || endDate) {
-    if (!startDate || !endDate) throw new Error("Both T1 dates are required.");
+  if (startDate && endDate) {
     t1CalendarDays = calculateCalendarDayDifference({ startDate, endDate, calendar: "jalali" });
     if (exemptDays > t1CalendarDays) throw new RangeError("exemptDays cannot exceed elapsed calendar days.");
+  } else if (hasLandInputs) {
+    throw new Error("Both T1 dates, land base and daily rate are required for land fee calculation.");
+  } else if (endDate && !startDate) {
+    throw new Error("T1 registration date is required when an exit date is entered.");
   } else if (exemptDays > 0) {
     throw new Error("T1 dates are required when exempt days are entered.");
   }
   let land = null;
-  const hasLandInputs = landBaseAfn > 0 || ratePercent > 0;
   if (hasLandInputs) {
-    if (!startDate || !endDate || !landBaseAfn || !ratePercent) {
+    if (!landBaseAfn || !ratePercent) {
       throw new Error("Both T1 dates, land base and daily rate are required for land fee calculation.");
     }
     land = calculateLandFee({

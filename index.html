@@ -326,7 +326,39 @@
         <div class="step-head"><div><h3>۳. اقلام ذخیره‌شده موقت</h3><p>پس از تکمیل همه اقلام، خلاصه سنجش را مرور کنید.</p></div></div>
         <div class="table-scroll"><table><thead><tr><th>قلم</th><th>کود تعرفه</th><th>مقدار</th><th>ارزش اظهارشده</th><th>ارزش بررسی‌شده</th><th>اختلاف</th><th>عملیات</th></tr></thead><tbody id="itemsBody"><tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr></tbody></table></div>
         <section class="assessment-fee-section">
-          <div class="step-head"><div><h3>۴. فیس‌ها و معلومات T1</h3><p>تعداد وسایط، فیس خدمات T1، گزینه‌های فیس الکترونیک و معلومات رسم‌الارضیه را وارد کنید.</p></div><span class="tag warning">مبالغ نیازمند تأیید</span></div>
+          <div class="step-head"><div><h3>۴. نوع تخلف و مقایسه HSC / TSC</h3><p>اگر تخلف مربوط HSC یا TSC باشد، معلومات ثبت‌شده و معلومات بررسی‌شده را وارد کنید.</p></div></div>
+          <div class="form-grid">
+            <label>نوع تخلف
+              <select id="assessmentViolationType">
+                <option value="none">انتخاب نشده</option>
+                <option value="hsc">HSC</option>
+                <option value="tsc">TSC</option>
+                <option value="other">سایر تخلفات</option>
+              </select>
+            </label>
+          </div>
+          <div id="assessmentHscTscFields" hidden>
+            <div class="hsc-tsc-grid">
+              <section class="hsc-tsc-side">
+                <h4>معلومات ثبت‌شده / اظهارشده</h4>
+                <label>کود تعرفه<input id="assessmentProcessedTariffCode" maxlength="32" placeholder="مثلاً 32081000"></label>
+                <label>TC<input id="assessmentProcessedTc" maxlength="32" placeholder="مثلاً 156"></label>
+                <label>فیصدی<input id="assessmentProcessedPercentage" type="number" min="0" step="any" placeholder="مثلاً 10"></label>
+                <label>قیمت<input id="assessmentProcessedPrice" type="number" min="0" step="any" placeholder="مثلاً 1.5"></label>
+              </section>
+              <section class="hsc-tsc-side">
+                <h4>معلومات بررسی‌شده</h4>
+                <label>کود تعرفه<input id="assessmentReviewedTariffCode" maxlength="32" placeholder="مثلاً 32081000"></label>
+                <label>TC<input id="assessmentReviewedTc" maxlength="32" placeholder="مثلاً 145"></label>
+                <label>فیصدی<input id="assessmentReviewedPercentage" type="number" min="0" step="any" placeholder="مثلاً 16"></label>
+                <label>قیمت<input id="assessmentReviewedPrice" type="number" min="0" step="any" placeholder="مثلاً 1.8"></label>
+              </section>
+            </div>
+            <div id="assessmentHscTscPreview" class="summary-box" aria-live="polite">پس از تکمیل معلومات، مقایسه نمایش داده می‌شود.</div>
+          </div>
+        </section>
+        <section class="assessment-fee-section">
+          <div class="step-head"><div><h3>۵. فیس‌ها و معلومات T1</h3><p>تعداد وسایط، فیس خدمات T1، گزینه‌های فیس الکترونیک و معلومات رسم‌الارضیه را وارد کنید.</p></div><span class="tag warning">مبالغ نیازمند تأیید</span></div>
           <div class="form-grid">
             <label>تعداد وسایط<input id="assessmentVehicleCount" type="number" min="1" max="1000" step="1" value="1"></label>
             <label>حق‌الوزن فی واسطه (افغانی)<input id="assessmentScaleFee" type="number" min="0" step="1" value="0"></label>

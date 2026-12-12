@@ -57,7 +57,7 @@ function drawTrend(){
 window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);
 const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
-let draftItems=[];let currentItem=1;
+let draftItems=[];let currentItem=1;let editingIndex=-1;
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
 }
@@ -77,19 +77,21 @@ function restoreDraft(){
 }
 function requiredItemValues(){return ["itemName","tariffCode","quantity","declaredValue","assessedValue"].every(id=>$(id).value.trim()!=="");}
 function renderItems(){
- $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${escapeHTML(it.name)}</td><td>${escapeHTML(it.tariff)}</td><td>${escapeHTML(it.quantity)}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
+ $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${escapeHTML(it.name)}</td><td>${escapeHTML(it.tariff)}</td><td>${escapeHTML(it.quantity)}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-edit="${i}">ویرایش</button><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
  $("temporaryCount").textContent=draftItems.length+" قلم ذخیره موقت";
  $("finishAssessment").disabled=draftItems.length===0;
- document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);renderItems();persistDraft();}));
+ document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.edit),it=draftItems[i];if(!it)return;editingIndex=i;$("itemName").value=it.name;$("tariffCode").value=it.tariff;$("quantity").value=it.quantity;$("declaredValue").value=it.declared;$("assessedValue").value=it.assessed;$("approvedCoefficient").value=it.coefficient||"";$("itemNote").value=it.note||"";$("saveItem").textContent="ثبت تغییرات قلم";$("itemProgress").textContent="ویرایش قلم شماره "+(i+1);document.querySelector(".item-entry").scrollIntoView({behavior:"smooth",block:"start"});}));
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.remove);if(editingIndex===i)clearItem();draftItems.splice(i,1);if(editingIndex>i)editingIndex--;renderItems();persistDraft();}));
 }
-function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");}
+function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");editingIndex=-1;$("saveItem").textContent="ذخیره موقت قلم و ادامه ←";}
 $("resetItem").addEventListener("click",clearItem);
 $("saveItem").addEventListener("click",()=>{
  const total=Math.max(1,Math.min(100,Number($("itemCount").value)||1));
  if(!requiredItemValues()){alert("لطفاً شرح قلم، کود تعرفه، مقدار و ارزش‌های اظهارشده و بررسی‌شده را تکمیل کنید.");return;}
  if(draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
  const item={name:$("itemName").value.trim(),tariff:$("tariffCode").value.trim(),quantity:$("quantity").value,declared:$("declaredValue").value,assessed:$("assessedValue").value,coefficient:$("approvedCoefficient").value,note:$("itemNote").value};
- draftItems.push(item);renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
+ if(editingIndex>=0){draftItems[editingIndex]=item;}else{draftItems.push(item);}
+ renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
  if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
 });
 $("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);persistDraft();});

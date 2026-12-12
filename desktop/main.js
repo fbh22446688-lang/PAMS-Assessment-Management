@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
-const { encryptMessage, decryptMessage } = require("../domain/message-crypto");
+const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
 
 let database;
 const sessions = new Map();
@@ -51,20 +51,6 @@ function getLocalMessagingKey() {
   setMessagingSecret(database,safeStorage.encryptString(key.toString("base64")));
   return key;
 }
-function encryptAttachment(data,key,conversationId,attachmentId) {
-  const nonce=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,nonce);
-  cipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
-  const encrypted=Buffer.concat([cipher.update(data),cipher.final()]);
-  return Buffer.concat([nonce,cipher.getAuthTag(),encrypted]);
-}
-function decryptAttachment(data,key,conversationId,attachmentId) {
-  const packed=Buffer.from(data);if(packed.length<29||packed.length>5242908)throw new Error("INVALID_ATTACHMENT_CIPHERTEXT");
-  const decipher=crypto.createDecipheriv("aes-256-gcm",key,packed.subarray(0,12));
-  decipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
-  decipher.setAuthTag(packed.subarray(12,28));
-  return Buffer.concat([decipher.update(packed.subarray(28)),decipher.final()]);
-}
-
 function registerDatabaseHandlers() {
   ipcMain.handle("pams:auth:status", (event) => {
     assertLocalMainFrame(event);
@@ -230,7 +216,7 @@ function registerDatabaseHandlers() {
       const data=Buffer.from(file.dataBase64,"base64");total+=data.length;
       if(!data.length||data.length>5*1024*1024||total>10*1024*1024)throw new Error("ATTACHMENT_SIZE_LIMIT");
       const id=crypto.randomUUID();
-      return {id,fileName,mimeType:file.mimeType,sizeBytes:data.length,sha256:crypto.createHash("sha256").update(data).digest("hex"),encryptedData:encryptAttachment(data,key,conversation.id,id)};
+      return {id,fileName,mimeType:file.mimeType,sizeBytes:data.length,sha256:crypto.createHash("sha256").update(data).digest("hex"),encryptedData:encryptBytes(data,key,conversation.id,id)};
     });
     if(!body&&!attachments.length)throw new Error("EMPTY_MESSAGE");
     return saveMessage(database,{conversationId:conversation.id,bodyCiphertext,attachments},session.id);
@@ -238,7 +224,7 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:messaging:attachment:download", (event,attachmentId) => {
     const session=requirePermission(event,"messaging.download_attachment");
     const file=getMessageAttachment(database,attachmentId,session.id);
-    const data=decryptAttachment(file.encryptedData,getLocalMessagingKey(),file.conversationId,file.id);
+    const data=decryptBytes(file.encryptedData,getLocalMessagingKey(),file.conversationId,file.id);
     if(crypto.createHash("sha256").update(data).digest("hex")!==file.sha256)throw new Error("ATTACHMENT_INTEGRITY_FAILED");
     return {fileName:file.fileName,mimeType:file.mimeType,dataBase64:data.toString("base64")};
   });

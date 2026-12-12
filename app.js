@@ -789,7 +789,7 @@ $("saveItem").addEventListener("click",()=>{
  if(editingIndex<0&&draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
  const offenderIndexes=selectedItemOffenderIndexes();if(!offenderIndexes.length){alert("حداقل یک کارمند متخلف را برای این قلم انتخاب کنید.");return;}const item={name:$("itemName").value.trim(),goodsDescription:$("itemGoodsDescription").value.trim(),tariff:$("tariffCode").value.trim(),quantity:$("quantity").value,declared:$("declaredValue").value,assessed:$("assessedValue").value,coefficient:$("approvedCoefficient").value,note:$("itemNote").value,violationType:$("itemViolationType").value.trim(),writeOffUsd:$("itemWriteOffUsd").value,writeOffAfn:$("itemWriteOffAfn").value,paymentConfirmation:$("itemPaymentConfirmation").value.trim(),remarks:$("itemRemarks").value.trim(),offenderIndexes};
  if(editingIndex>=0){draftItems[editingIndex]=item;}else{draftItems.push(item);}
- renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
+ renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;persistDraft();$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
  if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
 });
 function selectedAssessmentTotal(){return $("assessmentMode").value==="single"?1:Math.max(1,Math.min(200,Number($("itemCount").value)||1));}

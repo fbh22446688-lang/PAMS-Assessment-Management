@@ -875,9 +875,12 @@ $("finishAssessment").addEventListener("click",async()=>{
  if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
  const total=selectedAssessmentTotal();
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
+ let assessmentFeeData;
+ try{assessmentFeeData=collectAssessmentFeeData();}
+ catch(error){alert("اطلاعات فیس‌ها یا T1 درست نیست: "+error.message);$("assessmentFeePreview")?.scrollIntoView({behavior:"smooth",block:"center"});return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
  const now=new Date();
- const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployees:offenderEmployees.map(person=>({...person})),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),assessmentFeeData:collectAssessmentFeeData(),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
+ const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployees:offenderEmployees.map(person=>({...person})),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),assessmentFeeData,attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
  try{
   if(window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"){
    await window.pamsDesktop.saveAssessment(record);

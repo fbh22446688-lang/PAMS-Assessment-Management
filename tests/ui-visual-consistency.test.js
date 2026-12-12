@@ -45,7 +45,7 @@ test("Dari and English typography is bundled locally for offline desktop use", (
   assert.match(css, /vazirmatn-arabic-700-normal\\.woff2/);
   assert.match(css, /vazirmatn-latin-400-normal\\.woff2/);
   assert.match(css, /vazirmatn-latin-700-normal\\.woff2/);
-  assert.doesNotMatch(css, /https?:\\/\\/[^)]*\\.(?:woff2?|ttf)/i);
+  assert.doesNotMatch(css, /https?:\/\/[^)]*\.(?:woff2?|ttf)/i);
 });
 
 test("Windows installer is configured to generate and use the PAMS ICO emblem", () => {

@@ -10,3 +10,5 @@
 .province-bars{display:grid;gap:12px;padding:5px 0 8px}.province-bars>div{display:grid;grid-template-columns:78px 1fr 28px;gap:8px;align-items:center;font-size:10px;color:#65768a}.province-bars .bar i{background:#438bd5}
 @media(max-width:1100px){.topbar{margin:0 -20px;padding:15px 20px}}
 @media(max-width:760px){.topbar{margin:0 -14px;padding:14px;}.top-brand-title{font-size:12px}}
+
+@media print{.sidebar,.topbar,.assessment-actions,.search-input,button,footer{display:none!important}.main{margin:0!important;padding:0!important}.page{display:none!important}#modulePage.active{display:block!important}.panel{box-shadow:none!important;border:0!important}.table-scroll{overflow:visible!important}table{white-space:normal!important}body{background:#fff!important}}

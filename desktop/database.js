@@ -169,7 +169,7 @@ function findDeclarationLink(db, declarationNo, companyName) {
   return { declarationId: found.declarationId, companyId: found.companyId, status: "linked" };
 }
 function saveAssessmentRecord(db, input, allowedOfficeIds = null) {
-  if (!input || typeof input !== "object" || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("INVALID_ASSESSMENT");
+  if (!input || typeof input !== "object" || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 200) throw new Error("INVALID_ASSESSMENT");
   const note = String(input.attachmentNote || "").trim();
   const rawFiles = Array.isArray(input.attachments) ? input.attachments : [];
   if (rawFiles.length > 5) throw new Error("TOO_MANY_EVIDENCE_FILES");

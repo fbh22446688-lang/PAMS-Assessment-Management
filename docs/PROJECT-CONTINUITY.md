@@ -159,3 +159,6 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 
 - Follow-up: the calculation module now includes direct Solar Hijri conversion for dates such as 1404/1/1, defaults to Jalali mode to match the workbook, and has an explicit Gregorian mode. The browser export is guarded for both Node tests and renderer use, and index.html loads the module before app.js.
 - UI fields and persisted assessment integration are not yet connected. Automated tests have been committed but no Actions run for this new test suite has been located/confirmed; treat the module as unverified until tests execute.
+
+- Land-fee helper added: `calculateLandFee` takes the approved item-product base and daily rate as explicit inputs, computes elapsed Solar Hijri calendar days, then rounds the final amount to the nearest whole AFN. The workbook's sample 0.5% daily rate is not hardcoded or activated; it appears only in a test as a supplied example input.
+- The nearest-AFN helper uses BigInt arithmetic and rejects rounded results outside the safe integer range. Tests now include a Solar Hijri 60-day example and land-fee arithmetic.

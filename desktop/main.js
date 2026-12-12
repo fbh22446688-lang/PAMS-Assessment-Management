@@ -18,6 +18,27 @@ function requireSession(event) {
 }
 
 function registerDatabaseHandlers() {
+  ipcMain.handle("pams:auth:status", (event) => {
+    assertLocalMainFrame(event);
+    return {...getAuthStatus(database),session:getSession(sessions,event.sender.id)};
+  });
+  ipcMain.handle("pams:auth:setup", (event, input) => {
+    assertLocalMainFrame(event);
+    if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("INVALID_SETUP");
+    const user=createInitialAdmin(database,input);
+    return createSession(sessions,event.sender.id,user);
+  });
+  ipcMain.handle("pams:auth:login", (event, input) => {
+    assertLocalMainFrame(event);
+    if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("INVALID_LOGIN");
+    const user=authenticateUser(database,input.username,input.password);
+    return createSession(sessions,event.sender.id,user);
+  });
+  ipcMain.handle("pams:auth:logout", (event) => {
+    assertLocalMainFrame(event);
+    destroySession(sessions,event.sender.id);
+    return {success:true};
+  });
   ipcMain.handle("pams:database-status", (event) => { requireSession(event); return getDatabaseStatus(database); });
   ipcMain.handle("pams:companies:list", (event, search) => {
     requireSession(event);

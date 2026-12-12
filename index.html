@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10243e"><title>PAMS | سیستم مدیریت ارزیابی پس از ترخیص</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">P</div><div><strong>PAMS</strong><small>مدیریت ارزیابی پس از ترخیص</small></div></div>
+    <div class="side-caption">منوی اصلی</div>
+    <nav id="navigation">
+      <button class="nav-link active" data-page="dashboard"><span>▦</span> داشبورد</button>
+      <button class="nav-link" data-page="declarations"><span>▤</span> اسناد گمرکی</button>
+      <button class="nav-link" data-page="assessment"><span>▧</span> سنجش و ارزیابی</button>
+      <button class="nav-link" data-page="companies"><span>▥</span> شرکت‌ها و واردکنندگان</button>
+      <button class="nav-link" data-page="violations"><span>⚑</span> تخلفات و موارد مشکوک</button>
+      <button class="nav-link" data-page="payments"><span>＄</span> پرداخت‌ها و عواید</button>
+      <button class="nav-link" data-page="employees"><span>♙</span> کارمندان</button>
+      <button class="nav-link" data-page="reports"><span>▨</span> گزارش‌ها</button>
+      <button class="nav-link" data-page="tasks"><span>☷</span> وظایف و پیگیری</button>
+      <button class="nav-link" data-page="audit"><span>◷</span> تاریخچه و نظارت</button>
+      <button class="nav-link" data-page="users"><span>♧</span> کاربران و صلاحیت‌ها</button>
+      <button class="nav-link" data-page="settings"><span>⚙</span> تنظیمات سیستم</button>
+    </nav>
+    <div class="sidebar-foot"><span class="status-dot"></span> نسخه آزمایشی · آماده توسعه</div>
+  </aside>
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-menu" id="menuToggle" aria-label="منو">☰</button>
+      <div><div class="eyebrow">سیستم مدیریت ارزیابی پس از ترخیص</div><h1 id="pageTitle">داشبورد مدیریتی</h1></div>
+      <div class="top-actions"><label class="date-filter">از تاریخ <input id="fromDate" type="text" placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="date-filter">تا تاریخ <input id="toDate" type="text" placeholder="۱۴۰۵/۱۲/۲۹"></label><button class="outline-btn" id="langToggle">English</button><div class="avatar">م</div></div>
+    </header>
+    <section id="dashboardPage" class="page active">
+      <div class="welcome-row"><div><h2>خوش آمدید</h2><p>نمای کلی فعالیت‌ها و وضعیت ارزیابی‌های پس از ترخیص</p></div><button class="primary-btn" data-go="assessment">＋ شروع سنجش جدید</button></div>
+      <div class="stats-grid">
+        <article class="stat-card"><div class="stat-head"><span>اسناد بررسی‌شده</span><b class="stat-icon blue">▤</b></div><strong>۱٬۲۸۴</strong><small class="positive">↑ ۱۲٪ <span>نسبت به دوره قبل</span></small></article>
+        <article class="stat-card"><div class="stat-head"><span>شرکت‌های ثبت‌شده</span><b class="stat-icon purple">▥</b></div><strong>۳۴۸</strong><small class="muted">مجموع شرکت‌ها</small></article>
+        <article class="stat-card"><div class="stat-head"><span>تخلفات تأییدشده</span><b class="stat-icon red">⚑</b></div><strong>۷۶</strong><small class="muted">جدا از موارد مشکوک</small></article>
+        <article class="stat-card"><div class="stat-head"><span>موارد تحت بررسی</span><b class="stat-icon amber">◷</b></div><strong>۲۳</strong><small class="muted">نیازمند تصمیم نهایی</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مبلغ تثبیت‌شده</span><b class="stat-icon green">＄</b></div><strong>۸٫۴ م</strong><small class="muted">واحد پولی قابل تنظیم</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مبلغ پرداخت‌شده</span><b class="stat-icon teal">✓</b></div><strong>۵٫۹ م</strong><small class="positive">۷۰٪ مبلغ تثبیت‌شده</small></article>
+        <article class="stat-card"><div class="stat-head"><span>مبلغ پرداخت‌نشده</span><b class="stat-icon orange">!</b></div><strong>۲٫۵ م</strong><small class="muted">باقی‌مانده قابل وصول</small></article>
+        <article class="stat-card"><div class="stat-head"><span>کارمندان فعال</span><b class="stat-icon slate">♙</b></div><strong>۴۲</strong><small class="muted">در واحدهای مربوط</small></article>
+      </div>
+      <div class="content-grid">
+        <article class="panel chart-panel"><div class="panel-title"><div><h3>روند ارزیابی‌ها</h3><p>تعداد اسناد بررسی‌شده در ماه‌های اخیر</p></div><select id="chartPeriod"><option>۶ ماه اخیر</option><option>۱۲ ماه اخیر</option></select></div><div class="chart-wrap"><canvas id="trendChart" height="220"></canvas></div></article>
+        <article class="panel"><div class="panel-title"><div><h3>وضعیت تخلفات</h3><p>تفکیک بر اساس مرحله رسیدگی</p></div></div><div class="donut-area"><div class="donut"><div><strong>۱۲۴</strong><small>مجموع موارد</small></div></div><div class="legend"><span><i class="dot red"></i> تأییدشده <b>۷۶</b></span><span><i class="dot amber"></i> مشکوک <b>۲۵</b></span><span><i class="dot blue"></i> تحت بررسی <b>۲۳</b></span></div></div></article>
+        <article class="panel"><div class="panel-title"><div><h3>وضعیت مبالغ</h3><p>مبالغ تثبیت‌شده، پرداختی و باقی‌مانده</p></div></div><div class="money-bars"><div><span>پرداخت‌شده</span><div class="bar"><i style="width:70%"></i></div><b>۷۰٪</b></div><div><span>پرداخت‌نشده</span><div class="bar amber-bar"><i style="width:30%"></i></div><b>۳۰٪</b></div></div><div class="money-total"><small>مجموع مبلغ تثبیت‌شده</small><strong>۸٬۴۰۰٬۰۰۰</strong></div></article>
+        <article class="panel"><div class="panel-title"><div><h3>فعالیت‌های اخیر</h3><p>آخرین رویدادهای ثبت‌شده در سیستم</p></div><button class="text-btn" data-go="audit">مشاهده همه</button></div><div class="activity-list"><div class="activity"><i class="activity-icon blue">▤</i><div><b>ثبت سند جدید</b><small>اظهارنامه شماره ۴۵۸۲۱ · ۱۰ دقیقه قبل</small></div><span class="tag info">ثبت</span></div><div class="activity"><i class="activity-icon green">✓</i><div><b>تأیید نتیجه ارزیابی</b><small>پرونده شماره ۲۸۱ · ۴۵ دقیقه قبل</small></div><span class="tag success">تأیید</span></div><div class="activity"><i class="activity-icon amber">◷</i><div><b>ارجاع مورد برای بررسی</b><small>پرونده شماره ۲۷۹ · ۲ ساعت قبل</small></div><span class="tag warning">ارجاع</span></div></div></article>
+      </div>
+      <article class="panel table-panel"><div class="panel-title"><div><h3>پرونده‌های اخیر</h3><p>نمونه داده‌های نمایشی؛ اطلاعات واقعی هنوز وارد نشده است</p></div><div class="table-actions"><input id="tableSearch" class="search-input" placeholder="جستجو در پرونده‌ها..."><button class="outline-btn" id="exportCsv">خروجی Excel / CSV</button></div></div><div class="table-scroll"><table><thead><tr><th>شماره پرونده</th><th>شماره اظهارنامه</th><th>شرکت / واردکننده</th><th>تاریخ</th><th>وضعیت</th><th>مبلغ تثبیت‌شده</th></tr></thead><tbody id="recordsBody"></tbody></table></div><div class="table-footer"><span id="recordCount">نمایش ۵ پرونده</span><div><button class="page-btn" disabled>قبلی</button><button class="page-btn current">۱</button><button class="page-btn" disabled>بعدی</button></div></div></article>
+    </section>
+    <section id="modulePage" class="page"><div class="panel module-placeholder"><div class="placeholder-icon">▧</div><h2 id="moduleTitle">ماژول</h2><p id="moduleDescription">این بخش در حال آماده‌سازی است.</p><div class="notice"><b>یادداشت توسعه:</b> داده‌های فعلی نمایشی‌اند. فرمول‌ها و ضرایب رسمی باید از اسناد مصوب شما وارد شوند؛ سیستم هیچ ضریب یا قاعده قانونی را حدس نمی‌زند.</div><button class="primary-btn" data-go="assessment">رفتن به سنجش چندقلمی</button></div></section>
+    <section id="assessmentPage" class="page">
+      <div class="welcome-row"><div><h2>سنجش و ارزیابی چندقلمی</h2><p>اقلام را جداگانه ثبت کنید؛ نتیجه هر قلم تا ختم سنجش به‌صورت موقت نگهداری می‌شود.</p></div><span class="tag warning">محیط آزمایشی</span></div>
+      <div class="panel assessment-panel">
+        <div class="step-head"><div><h3>۱. مشخصات سنجش</h3><p>ابتدا تعداد اقلام مورد ارزیابی را تعیین کنید.</p></div><div class="step-number">۰۱ / ۰۳</div></div>
+        <div class="form-grid"><label>شماره پرونده<input id="caseNo" placeholder="مثلاً PCA-1405-001"></label><label>شماره اظهارنامه<input id="declarationNo" placeholder="شماره اظهارنامه گمرکی"></label><label>نام شرکت / واردکننده<input id="companyName" placeholder="نام شرکت"></label><label>تعداد اقلام<input id="itemCount" type="number" min="1" max="100" value="1"></label></div>
+        <div class="item-entry"><div class="step-head"><div><h3>۲. ثبت قلم جاری</h3><p id="itemProgress">قلم شماره ۱</p></div><span class="tag info" id="temporaryCount">۰ قلم ذخیره موقت</span></div>
+          <div class="form-grid"><label>شرح قلم<input id="itemName" placeholder="نام / مشخصات قلم"></label><label>کود تعرفه<input id="tariffCode" placeholder="HS Code"></label><label>مقدار / تعداد<input id="quantity" type="number" min="0" step="any" placeholder="0"></label><label>ارزش اظهارشده<input id="declaredValue" type="number" min="0" step="any" placeholder="0"></label><label>ارزش بررسی‌شده<input id="assessedValue" type="number" min="0" step="any" placeholder="0"></label><label>ضریب مصوب (در صورت وجود)<input id="approvedCoefficient" type="number" min="0" step="any" placeholder="از سند رسمی وارد شود"></label></div>
+          <label class="wide-label">یادداشت ارزیاب<textarea id="itemNote" rows="2" placeholder="توضیحات و مستندات مربوط به این قلم"></textarea></label>
+          <div class="notice">محاسبه نهایی عوارض و جریمه تا زمان درج و تأیید فرمول رسمی فعال نیست. تفاوت ارزش صرفاً به‌عنوان اختلاف اطلاعاتی نمایش داده می‌شود و حکم بدهی یا تخلف ندارد.</div>
+          <div class="assessment-actions"><button class="outline-btn" id="resetItem">پاک‌کردن قلم</button><button class="primary-btn" id="saveItem">ذخیره موقت قلم و ادامه ←</button></div>
+        </div>
+        <div class="step-head"><div><h3>۳. اقلام ذخیره‌شده موقت</h3><p>پس از تکمیل همه اقلام، خلاصه سنجش را مرور کنید.</p></div></div>
+        <div class="table-scroll"><table><thead><tr><th>قلم</th><th>کود تعرفه</th><th>مقدار</th><th>ارزش اظهارشده</th><th>ارزش بررسی‌شده</th><th>اختلاف</th><th>عملیات</th></tr></thead><tbody id="itemsBody"><tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr></tbody></table></div>
+        <div class="assessment-actions"><button class="primary-btn" id="finishAssessment" disabled>تکمیل و مرور سنجش</button></div><div id="assessmentSummary" class="summary-box" hidden></div>
+      </div>
+    </section>
+    <footer> PAMS · PCA Assessment Management System <span>نسخه ابتدایی رابط کاربری · ۲۰۲۶</span></footer>
+  </main>
+</div>
+<script src="app.js"></script>
+</body></html>

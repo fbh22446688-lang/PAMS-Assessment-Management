@@ -1146,6 +1146,7 @@ async function initializeDesktopAuthentication(){
  }
  function enterApp(user){
   desktopUserRole=user.role;desktopCurrentUserId=user.id;desktopUserPermissions=new Set(user.permissions||[]);
+  if($("backupData"))$("backupData").hidden=user.role!=="admin";if($("restoreData"))$("restoreData").hidden=user.role!=="admin";
   gate.hidden=true;shell?.classList.remove("auth-locked");
   const identity=$("authIdentity");identity.hidden=false;
   identity.textContent=(user.displayName||user.username)+" · "+({admin:"مدیر سیستم",manager:"مدیر",user:"کاربر"}[user.role]||user.role);

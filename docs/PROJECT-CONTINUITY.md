@@ -111,3 +111,5 @@ Added persistent local user administration to the Electron desktop application:
 - The current messenger is local to a single PAMS installation and its Windows user profile. It does not yet send messages between separate computers, has no UDP discovery/TLS peer transport, no cross-device key exchange, and no automatic background refresh/push notifications. The UI clearly labels this limitation.
 - Group membership is fixed at creation in this first phase; member add/remove, announcements, message edit/delete, delivery receipts across peers, and real-time presence remain future work.
 - Do not use confidential cross-office messaging as if it were networked or end-to-end synchronized. Validate Windows safeStorage behavior and attachment round-trips on a real desktop before operational use.
+
+- Messaging validation: GitHub Actions run 48970882623 completed successfully with 99 tests passing and zero failures. This is an automated test baseline only; Electron safeStorage and file-picker round trips still require Windows desktop runtime testing.

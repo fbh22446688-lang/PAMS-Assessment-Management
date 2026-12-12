@@ -220,7 +220,7 @@ function registerDatabaseHandlers() {
     if(!Array.isArray(input.offenderEmployees) || input.offenderEmployees.length < 1 || input.offenderEmployees.length > 20)throw new Error("حداقل یک و حداکثر بیست کارمند متخلف باید ثبت شود.");
     for(const employee of input.offenderEmployees){if(!employee||typeof employee!=="object"||Array.isArray(employee))throw new Error("مشخصات کارمند متخلف نامعتبر است.");for(const field of ["name","fatherName","personnelNo","management","department"])if(typeof employee[field]!=="string"||!employee[field].trim()||employee[field].length>200)throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است.");}
     const registerHeader=input.registerData&&typeof input.registerData==="object"&&!Array.isArray(input.registerData)?input.registerData:{};
-    for(const [field,max] of [["tin",80],["ain",80],["declarationRegisteredAt",30],["t1RegisteredAt",30],["exitDate",30]])if(registerHeader[field]!==undefined&&(typeof registerHeader[field]!=="string"||registerHeader[field].length>max))throw new Error("INVALID_ASSESSMENT_REGISTER_HEADER_"+field.toUpperCase());
+    for(const [field,max] of [["tin",80],["declarationRegisteredAt",30],["t1RegisteredAt",30],["exitDate",30]])if(registerHeader[field]!==undefined&&(typeof registerHeader[field]!=="string"||registerHeader[field].length>max))throw new Error("INVALID_ASSESSMENT_REGISTER_HEADER_"+field.toUpperCase());
     const parentOffenderKeys=new Set(input.offenderEmployees.map(person=>[person.name,person.fatherName,person.personnelNo,person.management,person.department].join("\u001f")));
     const registerRows=input.itemRegisterRows;
     if(!Array.isArray(registerRows)||registerRows.length!==input.items.length)throw new Error("ASSESSMENT_REGISTER_ITEM_COUNT_MISMATCH");

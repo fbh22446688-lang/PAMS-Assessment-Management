@@ -879,3 +879,62 @@ if($("restoreData")&&$("restoreFile")){
 }
 
 initializeDutyComparisonUI();
+\n
+async function initializeDesktopAuthentication(){
+ const gate=$("authGate"),shell=document.querySelector(".app-shell");
+ if(!window.pamsDesktop?.getAuthStatus){if(gate)gate.hidden=true;shell?.classList.remove("auth-locked");return;}
+ const title=$("authTitle"),description=$("authDescription"),confirmWrap=$("authConfirmWrap"),hint=$("authPasswordHint"),submit=$("authSubmit"),errorBox=$("authError");
+ let setupRequired=false;
+ function showGate(setup){
+  setupRequired=!!setup;gate.hidden=false;shell?.classList.add("auth-locked");
+  title.textContent=setupRequired?"ساخت مدیر نخست PAMS":"ورود به سیستم";
+  description.textContent=setupRequired?"این پایگاه داده هنوز مدیر ندارد. حساب مدیر اصلی را ایجاد کنید.":"برای دسترسی به معلومات، نام کاربری و رمز عبور خود را وارد کنید.";
+  confirmWrap.hidden=!setupRequired;hint.hidden=!setupRequired;
+  $("authPassword").autocomplete=setupRequired?"new-password":"current-password";
+  $("authPasswordConfirm").required=setupRequired;
+  $("authPassword").value="";$("authPasswordConfirm").value="";
+  submit.textContent=setupRequired?"ایجاد حساب مدیر":"ورود";
+  errorBox.hidden=true;
+  setTimeout(()=>$("authUsername").focus(),50);
+ }
+ function enterApp(user){
+  gate.hidden=true;shell?.classList.remove("auth-locked");
+  const identity=$("authIdentity");identity.hidden=false;
+  identity.textContent=(user.displayName||user.username)+" · "+({admin:"مدیر سیستم",manager:"مدیر",user:"کاربر"}[user.role]||user.role);
+  $("authLogout").hidden=false;
+  const demo=$("demoOperatorControl");if(demo)demo.hidden=true;
+  refreshDutyAssessmentOptions().catch(()=>{});
+ }
+ try{
+  const state=await window.pamsDesktop.getAuthStatus();
+  if(state.session)enterApp(state.session);else showGate(state.needsSetup);
+ }catch(error){showGate(false);errorBox.hidden=false;errorBox.textContent="برقراری ارتباط با پایگاه داده ناموفق بود. برنامه را دوباره باز کنید.";}
+ $("authForm").addEventListener("submit",async event=>{
+  event.preventDefault();errorBox.hidden=true;
+  const username=$("authUsername").value.trim(),password=$("authPassword").value;
+  if(setupRequired&&password!==$("authPasswordConfirm").value){errorBox.textContent="رمز عبور و تکرار آن یکسان نیست.";errorBox.hidden=false;return;}
+  submit.disabled=true;submit.textContent="لطفاً صبر کنید...";
+  try{
+   const user=setupRequired?await window.pamsDesktop.setupAdmin({username,password}):await window.pamsDesktop.login({username,password});
+   enterApp(user);
+  }catch(err){
+   const messages={
+    INVALID_USERNAME:"نام کاربری باید ۳ تا ۴۰ نویسه و شامل حروف انگلیسی، عدد، نقطه، خط تیره یا زیرخط باشد.",
+    PASSWORD_MUST_BE_12_TO_128_CHARACTERS:"رمز عبور باید حداقل ۱۲ و حداکثر ۱۲۸ نویسه داشته باشد.",
+    INITIAL_ADMIN_ALREADY_EXISTS:"حساب مدیر قبلاً ایجاد شده است؛ اکنون وارد شوید.",
+    INVALID_CREDENTIALS:"نام کاربری یا رمز عبور نادرست است.",
+    ACCOUNT_TEMPORARILY_LOCKED:"به‌دلیل تلاش‌های ناموفق، حساب برای ۱۵ دقیقه قفل شده است.",
+    AUTHENTICATION_REQUIRED:"نشست ورود پایان یافته است؛ دوباره وارد شوید."
+   };
+   errorBox.textContent=messages[err.message]||"عملیات ورود انجام نشد. معلومات را بررسی و دوباره تلاش کنید.";
+   errorBox.hidden=false;
+   if(err.message==="INITIAL_ADMIN_ALREADY_EXISTS")showGate(false);
+  }finally{submit.disabled=false;submit.textContent=setupRequired?"ایجاد حساب مدیر":"ورود";}
+ });
+ $("authLogout").addEventListener("click",async()=>{
+  try{await window.pamsDesktop.logout();}catch{}
+  $("authIdentity").hidden=true;$("authLogout").hidden=true;
+  showGate(false);
+ });
+}
+\ninitializeDesktopAuthentication();\n

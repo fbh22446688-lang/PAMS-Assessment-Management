@@ -110,6 +110,19 @@ function renderMasterModule(key){
  draw();
 }
 
+
+function renderAuditModule(){
+ const root=$("modulePage").querySelector(".module-placeholder");
+ if(!root)return;
+ const events=readMaster("events").slice().reverse();
+ root.className="panel module-placeholder master-module";
+ root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>تاریخچه فعالیت‌ها</h3><p>رویدادهای ثبت و تغییر اطلاعات در همین مرورگر</p></div><span class="tag info">'+events.length+' رویداد</span></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>زمان</th><th>عملیات</th><th>جزئیات</th></tr></thead><tbody id="auditRows"></tbody></table></div>'+
+ '<div class="notice">این گزارش فعلاً رویدادهای ماژول شرکت‌ها و اظهارنامه‌ها را نشان می‌دهد. گزارش محلی است و جایگزین ثبت مرکزی و غیرقابل‌تغییر سازمانی نیست.</div>';
+ $("auditRows").innerHTML=events.map(e=>'<tr><td>'+escapeHTML(e.at)+'</td><td>'+escapeHTML(e.action)+'</td><td>'+escapeHTML(e.detail)+'</td></tr>').join("")||'<tr><td colspan="3" class="empty-cell">هنوز رویدادی ثبت نشده است.</td></tr>';
+}
+
 function renderRecords(query=""){
  const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
  body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
@@ -124,7 +137,7 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];renderMasterModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else renderMasterModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));

@@ -266,7 +266,7 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("pams:tariffs:list", (event) => { requireAdmin(event); return listTariffVersions(database,true); });
-  ipcMain.handle("pams:tariffs:effective", (event,asOfDate) => { requireSession(event); return listEffectiveTariffs(database,asOfDate); });
+  ipcMain.handle("pams:tariffs:effective", (event,asOfDate) => { requireAdmin(event); return listEffectiveTariffs(database,asOfDate); });
   ipcMain.handle("pams:tariffs:draft:save", (event,input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_TARIFF_DRAFT"); return saveTariffDraft(database,input,actor.id); });
   ipcMain.handle("pams:tariffs:approve", (event,versionId) => { const actor=requireAdmin(event); return approveTariffVersion(database,versionId,actor.id); });
   ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });

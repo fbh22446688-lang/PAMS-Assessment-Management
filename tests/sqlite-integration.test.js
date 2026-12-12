@@ -73,3 +73,26 @@ test("assessment records can link to existing declarations and companies without
  assert.match(app,/مرتبط به اظهارنامه و شرکت/);
  assert.match(app,/بدون پیوند/);
 });
+
+test("desktop declarations are managed in SQLite with protected references",()=>{
+ const database=read(path.join("desktop","database.js"));
+ const migration=read(path.join("database","migrations","004_declaration_office_label.sql"));
+ const preload=read(path.join("desktop","preload.js"));
+ const main=read(path.join("desktop","main.js"));
+ const app=read("app.js");
+ const html=read("index.html");
+ assert.match(database,/applyMigration\(db, 4, "004_declaration_office_label"/);
+ assert.match(database,/function listDeclarations/);
+ assert.match(database,/function saveDeclaration/);
+ assert.match(database,/function deleteDeclaration/);
+ assert.match(database,/DECLARATION_HAS_LINKED_RECORDS/);
+ assert.match(migration,/customs_office_name/);
+ assert.match(preload,/listDeclarations/);
+ assert.match(preload,/saveDeclaration/);
+ assert.match(main,/pams:declarations:save/);
+ assert.match(app,/async function renderSQLiteDeclarations/);
+ assert.match(app,/async function loadAssessmentDeclarationPicker/);
+ assert.match(app,/assessmentDeclarationPicker/);
+ assert.match(app,/ابتدا یک اظهارنامه ثبت‌شده را از فهرست انتخاب کنید/);
+ assert.match(html,/id="assessmentDeclarationPicker"/);
+});

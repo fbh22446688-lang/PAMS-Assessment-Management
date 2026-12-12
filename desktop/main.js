@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, ipcMain, safeStorage } = require("electron");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
-const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission } = require("./database");
+const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
 const { startLanDiscovery } = require("./lan-discovery");
@@ -265,6 +265,10 @@ function registerDatabaseHandlers() {
     return {fileName:file.fileName,mimeType:file.mimeType,dataBase64:data.toString("base64")};
   });
 
+  ipcMain.handle("pams:tariffs:list", (event) => { requireAdmin(event); return listTariffVersions(database,true); });
+  ipcMain.handle("pams:tariffs:effective", (event,asOfDate) => { requireSession(event); return listEffectiveTariffs(database,asOfDate); });
+  ipcMain.handle("pams:tariffs:draft:save", (event,input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_TARIFF_DRAFT"); return saveTariffDraft(database,input,actor.id); });
+  ipcMain.handle("pams:tariffs:approve", (event,versionId) => { const actor=requireAdmin(event); return approveTariffVersion(database,versionId,actor.id); });
   ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });
   ipcMain.handle("pams:password-recovery:list", (event) => { requireAdmin(event); return listPasswordRecoveryRequests(database); });
   ipcMain.handle("pams:password-recovery:update", (event,input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input)) throw new Error("INVALID_RECOVERY_STATUS"); return updatePasswordRecoveryRequest(database,input.requestId,input.status,input.note,actor.id); });

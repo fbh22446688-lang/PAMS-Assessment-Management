@@ -100,3 +100,14 @@ Added persistent local user administration to the Electron desktop application:
 - Company master records remain shared across offices; employee search uses each employee's customs_office_id. Admin retains all-office access.
 - Legacy admin declarations may remain unlinked if their old free-text office name does not match a registered office. They remain visible to admin, but are denied to non-admins until corrected/linked.
 - Office assignment UI and database enforcement have automated coverage. Manual Electron desktop UI testing, real data migration testing and end-to-end authorization testing across separate Windows accounts remain outstanding.
+
+
+## Local messaging implementation (2026-12-12)
+- Migration 012 extends the existing conversation/message tables with conversation membership, update timestamps, sender compatibility, message attachments, and encrypted app-secret storage.
+- Desktop UI now includes an internal messenger page, direct conversations, group creation, message history, unread counts, read timestamps, and manual refresh.
+- Main-process IPC validates signed-in session, messaging permissions, and conversation membership for every list/read/send/download action. Renderer cannot submit arbitrary SQL.
+- Message bodies use AES-256-GCM. The local 32-byte message key is stored only after encryption with Electron safeStorage (Windows OS-protected storage; other platforms require safeStorage availability). If OS encryption is unavailable, messaging fails closed.
+- Attachments (PDF, common images, text, DOC/DOCX, XLS/XLSX) are encrypted before SQLite persistence, limited to 5 MiB each and 5 files per message / 10 MiB total; SHA-256 is verified after download.
+- The current messenger is local to a single PAMS installation and its Windows user profile. It does not yet send messages between separate computers, has no UDP discovery/TLS peer transport, no cross-device key exchange, and no automatic background refresh/push notifications. The UI clearly labels this limitation.
+- Group membership is fixed at creation in this first phase; member add/remove, announcements, message edit/delete, delivery receipts across peers, and real-time presence remain future work.
+- Do not use confidential cross-office messaging as if it were networked or end-to-end synchronized. Validate Windows safeStorage behavior and attachment round-trips on a real desktop before operational use.

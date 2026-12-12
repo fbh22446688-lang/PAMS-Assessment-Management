@@ -253,3 +253,25 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 @media(max-width:700px){.hsc-tsc-grid{grid-template-columns:1fr}}
 
 .item-offender-selection{margin:14px 0;padding:14px;border:1px solid var(--border-color,#d9e0e8);border-radius:12px;background:var(--panel-bg,transparent)}.item-offender-selection h4{margin:0 0 6px}.item-offender-options{display:flex;flex-wrap:wrap;gap:10px}.item-offender-choice{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border-color,#d9e0e8);border-radius:9px;cursor:pointer}.item-offender-choice input{width:auto;min-width:16px}
+
+
+/* Colleague messenger header, presence, and tabs */
+.messenger-topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:8px 4px 16px;border-bottom:1px solid var(--line)}
+.messenger-brand,.messenger-top-actions{display:flex;align-items:center;gap:12px}
+.messenger-brand-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#e8f2fb;color:#174a78;font-size:21px}
+.messenger-brand h3{margin:0 0 3px;font-size:18px}.messenger-brand small{color:var(--muted);font-size:10px}
+.messenger-top-actions{gap:9px}.messenger-status-control{display:flex;align-items:center;gap:7px;padding:6px 9px;border:1px solid var(--line);border-radius:9px;font-size:10px;color:var(--muted)}
+.messenger-status-control select{border:0;background:transparent;color:var(--ink);font:inherit;outline:none;cursor:pointer}
+.presence-dot{width:10px;height:10px;border-radius:50%;display:inline-block}.presence-dot.green{background:#16a34a}.presence-dot.red{background:#dc2626}.presence-dot.yellow{background:#eab308}.presence-dot.steel{background:#8492a6}
+.messenger-icon-btn{width:38px;height:38px;border:1px solid var(--line);border-radius:9px;background:var(--white);color:var(--ink);font-size:19px;cursor:pointer}
+.messenger-icon-btn.is-muted{background:#fff7df;border-color:#f2d48a}.messenger-exit{color:#b42318}
+.messenger-tabs{display:flex;gap:8px;padding:13px 2px}.messenger-tab{padding:9px 18px;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--muted);font:inherit;cursor:pointer}.messenger-tab.active{background:#eaf2fa;border-color:#b8cce0;color:#174a78;font-weight:700}
+.messenger-tab-panel{display:none}.messenger-tab-panel.active{display:block}
+.messenger-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0 16px}.messenger-section-heading h4{margin:0;font-size:15px}
+.messenger-people-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.messenger-person{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--white)}
+.messenger-person-avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#e8f2fb;color:#174a78;font-weight:700}
+.messenger-person div{display:grid;gap:3px;min-width:0;flex:1}.messenger-person small{color:var(--muted);font-size:10px}.presence-unknown{font-size:9px;color:var(--muted);white-space:nowrap}
+.messenger-announcement-empty{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);text-align:center;color:var(--muted);padding:22px}
+.messenger-announcement-empty span{font-size:32px}.messenger-announcement-empty b{color:var(--ink)}.messenger-announcement-empty p{margin:0;font-size:11px}
+@media(max-width:600px){.messenger-top-actions{width:100%;justify-content:space-between}.messenger-status-control{flex:1;justify-content:space-between}.messenger-tab{flex:1;padding:9px 6px}}

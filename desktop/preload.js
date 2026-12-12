@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   updatePasswordRecoveryRequest: (input) => ipcRenderer.invoke("pams:password-recovery:update", input),
   listUsers: () => ipcRenderer.invoke("pams:users:list"),
   listMessagingUsers: () => ipcRenderer.invoke("pams:messaging:users"),
+  listDiscoveredPeers: () => ipcRenderer.invoke("pams:sync:discovered"),
+  listTrustedDevices: () => ipcRenderer.invoke("pams:sync:trusted:list"),
   listConversations: () => ipcRenderer.invoke("pams:messaging:conversations"),
   createDirectConversation: (userId) => ipcRenderer.invoke("pams:messaging:direct:create", userId),
   createGroupConversation: (input) => ipcRenderer.invoke("pams:messaging:group:create", input),

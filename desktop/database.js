@@ -3,7 +3,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 
-const MIGRATION_VERSION = 3;
+const MIGRATION_VERSION = 4;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -41,6 +41,7 @@ function initializeDatabase(userDataPath) {
     }
     applyMigration(db, 2, "002_assessment_evidence", "002_assessment_evidence.sql");
     applyMigration(db, 3, "003_assessment_declaration_links", "003_assessment_declaration_links.sql");
+    applyMigration(db, 4, "004_declaration_office_label", "004_declaration_office_label.sql");
   } catch (error) {
     db.close();
     throw error;
@@ -71,6 +72,50 @@ function deleteCompany(db, id) {
   const result=db.prepare("DELETE FROM companies WHERE id=?").run(id);
   if(Number(result.changes)>0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'company.delete','company',?,'success')").run(crypto.randomUUID(),id);
   return Number(result.changes)>0;
+}
+
+
+function listDeclarations(db, search = "") {
+  const term = String(search || "").trim();
+  return db.prepare(`
+    SELECT d.id, d.declaration_number AS number, d.company_id AS companyId,
+      c.name AS companyName, d.customs_office_name AS customs,
+      d.declaration_date AS date, d.status, d.notes AS note,
+      d.created_at AS createdAt, d.updated_at AS updatedAt
+    FROM declarations d JOIN companies c ON c.id = d.company_id
+    WHERE (? = '' OR d.declaration_number LIKE ? OR c.name LIKE ? OR d.customs_office_name LIKE ?)
+    ORDER BY d.created_at DESC
+  `).all(term, "%" + term + "%", "%" + term + "%", "%" + term + "%");
+}
+function saveDeclaration(db, input) {
+  const id = input.id || crypto.randomUUID();
+  const now = new Date().toISOString();
+  const existing = db.prepare("SELECT id FROM declarations WHERE id = ?").get(id);
+  const company = db.prepare("SELECT id,name FROM companies WHERE id = ?").get(input.companyId);
+  if (!company) throw new Error("DECLARATION_COMPANY_NOT_FOUND");
+  const duplicate = db.prepare("SELECT id FROM declarations WHERE declaration_number = ? COLLATE NOCASE AND id <> ?").get(input.number, id);
+  if (duplicate) throw new Error("DECLARATION_NUMBER_EXISTS");
+  if (existing) {
+    db.prepare("UPDATE declarations SET declaration_number=?, company_id=?, customs_office_name=?, declaration_date=?, status=?, notes=?, updated_at=? WHERE id=?")
+      .run(input.number, input.companyId, input.customs || null, input.date || null, input.status || "ثبت‌شده", input.note || null, now, id);
+  } else {
+    db.prepare("INSERT INTO declarations (id,declaration_number,company_id,customs_office_name,declaration_date,status,notes,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
+      .run(id,input.number,input.companyId,input.customs||null,input.date||null,input.status||"ثبت‌شده",input.note||null,now,now);
+  }
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?, 'declaration', ?, 'success', ?)")
+    .run(crypto.randomUUID(), existing ? "declaration.update" : "declaration.create", id, JSON.stringify({number:input.number,companyId:input.companyId}));
+  return listDeclarations(db, input.number).find(row => row.id === id) || null;
+}
+function deleteDeclaration(db, id) {
+  const linkedAssessment = db.prepare("SELECT 1 AS found FROM pams_assessment_records WHERE declaration_id=? LIMIT 1").get(id);
+  const linkedFormalAssessment = db.prepare("SELECT 1 AS found FROM assessments WHERE declaration_id=? LIMIT 1").get(id);
+  const linkedViolation = db.prepare("SELECT 1 AS found FROM violations WHERE declaration_id=? LIMIT 1").get(id);
+  if (linkedAssessment || linkedFormalAssessment || linkedViolation) {
+    const error = new Error("DECLARATION_HAS_LINKED_RECORDS"); error.code = "DECLARATION_HAS_LINKED_RECORDS"; throw error;
+  }
+  const result = db.prepare("DELETE FROM declarations WHERE id=?").run(id);
+  if (Number(result.changes) > 0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'declaration.delete','declaration',?,'success')").run(crypto.randomUUID(),id);
+  return Number(result.changes) > 0;
 }
 
 const ALLOWED_MIME = new Set(["image/jpeg","image/png","image/webp","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
@@ -149,4 +194,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord };

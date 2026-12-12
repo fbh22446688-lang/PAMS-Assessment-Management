@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord } = require("./database");
 
 let database;
 
@@ -23,6 +23,31 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:companies:delete", (_event,id) => {
     if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
     return deleteCompany(database,id);
+  });
+
+  ipcMain.handle("pams:declarations:list", (_event, search) => {
+    if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
+    return listDeclarations(database, search);
+  });
+  ipcMain.handle("pams:declarations:save", (_event, input) => {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid declaration");
+    for (const field of ["number","companyId","customs","date","status","note"]) {
+      if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 500)) throw new Error("Invalid declaration field");
+    }
+    if (input.id !== undefined && (typeof input.id !== "string" || input.id.length > 80)) throw new Error("Invalid declaration id");
+    const declaration = {
+      id: input.id, number: String(input.number || "").trim(),
+      companyId: String(input.companyId || "").trim(),
+      customs: String(input.customs || "").trim(), date: String(input.date || "").trim(),
+      status: String(input.status || "ثبت‌شده").trim(), note: String(input.note || "").trim()
+    };
+    if (!declaration.number) throw new Error("شماره اظهارنامه الزامی است.");
+    if (!declaration.companyId) throw new Error("انتخاب شرکت الزامی است.");
+    return saveDeclaration(database, declaration);
+  });
+  ipcMain.handle("pams:declarations:delete", (_event, id) => {
+    if (typeof id !== "string" || id.length > 80) throw new Error("Invalid declaration id");
+    return deleteDeclaration(database, id);
   });
   ipcMain.handle("pams:assessments:save", (_event, input) => {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid assessment");

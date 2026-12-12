@@ -189,7 +189,7 @@ function registerDatabaseHandlers() {
     const actor=requirePermission(event,"sync.pair_device");
     if(!input||typeof input!=="object"||Array.isArray(input)||typeof input.displayName!=="string"||typeof input.requestJson!=="string"||input.requestJson.length>12000)throw new Error("INVALID_PAIRING_IMPORT");
     let request;try{request=JSON.parse(input.requestJson);}catch{throw new Error("INVALID_PAIRING_JSON");}
-    const result=registerPendingDevice(database,request,input.displayName);
+    const result=registerPendingDevice(database,request,input.displayName,actor.id);
     database.prepare("UPDATE devices SET paired_by=NULL WHERE id=?").run(result.deviceId);
     return {...result,importedBy:actor.id,approvalState:"waiting_for_secure_handshake"};
   });

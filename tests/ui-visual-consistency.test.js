@@ -70,7 +70,7 @@ test("dashboard charts are theme-aware, responsive and use accurate grouped tota
   assert.match(app, /--chart-grid/);
   assert.match(app, /--chart-label/);
   assert.match(app, /--chart-primary/);
-  assert.match(app, /const otherCount=ranked\.slice\(4\)/);
+  assert.match(app, /otherCount=ranked\.slice\(4\)/);
   assert.match(app, /dashboardData\.assessments\.forEach\(a=>\{const name=String\(a\.customs/);
   assert.doesNotMatch(app.slice(app.indexOf("function dashboardRenderOfficeBreakdown"), app.indexOf("function dashboardRenderTrend")), /dashboardData\.declarations\.forEach/);
   assert.match(css, /\.dashboard-page \.donut-area\{min-height:235px/);

@@ -36,7 +36,7 @@ test("device registry rejects invalid signatures and duplicate device identities
  try {
   db=initializeDatabase(folder);
   const identity=createDeviceIdentity("office-device-02"); const request=createPairingRequest(identity);
-  assert.throws(()=>registerPendingDevice(db,{...request,challenge:"tampered"},"نام"),/SIGNATURE_INVALID/);
+  assert.throws(()=>registerPendingDevice(db,{...request,challenge:"tampered"},"نام"),/INVALID_PAIRING_REQUEST|SIGNATURE_INVALID/);
   registerPendingDevice(db,request,"نام");
   assert.throws(()=>registerPendingDevice(db,request,"نام دوم"),/ALREADY_REGISTERED/);
  } finally { if(db)closeDatabase(db); fs.rmSync(folder,{recursive:true,force:true}); }

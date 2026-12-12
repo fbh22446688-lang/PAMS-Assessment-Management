@@ -902,7 +902,9 @@ function importLegacyEmployeePaymentRecords(db,payload,actorId) {
   const employees=payload.employees===undefined?[]:payload.employees;
   const payments=payload.payments===undefined?[]:payload.payments;
   if(!Array.isArray(employees)||!Array.isArray(payments)||employees.length>5000||payments.length>20000)throw new Error("INVALID_LEGACY_IMPORT_SIZE");
-  const run=db.transaction(()=>{
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    const result=(()=>{
     let employeesImported=0,employeesSkipped=0,paymentsImported=0,paymentsSkipped=0;
     const employeeIds=new Set(db.prepare("SELECT id FROM pams_employees").all().map(x=>x.id));
     const employeeCodes=new Set(db.prepare("SELECT personnel_no AS code FROM pams_employees").all().map(x=>String(x.code).toLowerCase()));
@@ -929,8 +931,10 @@ function importLegacyEmployeePaymentRecords(db,payload,actorId) {
       paymentIds.add(id);paymentsImported++;
     }
     return {employeesImported,employeesSkipped,paymentsImported,paymentsSkipped};
-  });
-  return run();
+    })();
+    db.exec("COMMIT;");
+    return result;
+  }catch(error){db.exec("ROLLBACK;");throw error;}
 }
 
 module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

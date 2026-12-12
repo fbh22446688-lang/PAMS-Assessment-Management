@@ -670,7 +670,7 @@ const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;
 let assessmentAttachments=[];let assessmentAttachmentNote="";
-const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","assessmentWireSealFee","assessmentSoilType","assessmentSoilFee","assessmentElectronicFormFee","assessmentElectronicAttachmentFee","assessmentElectronicIncludeForm","assessmentElectronicIncludeAttachment","assessmentT1StartDate","assessmentT1EndDate","assessmentExemptDays","assessmentLandBaseAfn","assessmentLandDailyRate","assessmentT1Count","assessmentT1ServiceFee"];
+const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","assessmentWireSealFee","assessmentSoilType","assessmentSoilFee","assessmentElectronicFormFee","assessmentElectronicAttachmentFee","assessmentElectronicIncludeForm","assessmentElectronicIncludeAttachment","assessmentT1StartDate","assessmentT1EndDate","assessmentExemptDays","assessmentLandBaseAfn","assessmentLandDailyRate","assessmentT1Count","assessmentT1ServiceFee","assessmentEducationAidFee","assessmentTirePairCount","assessmentTirePairFee"];
 function normalizeAssessmentDigits(value){return String(value??"").replace(/[۰-۹]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(ch))).replace(/[٠-٩]/g,ch=>String("٠١٢٣٤٥٦٧٨٩".indexOf(ch))).replace(/٫/g,".");}
 function assessmentNumber(id){const raw=normalizeAssessmentDigits($(id)?.value??"").trim();if(raw==="")return 0;const value=Number(raw);if(!Number.isFinite(value)||value<0)throw new Error("مقدار عددی نامعتبر در "+id);return value;}
 function collectAssessmentFeeData(){
@@ -689,7 +689,10 @@ function collectAssessmentFeeData(){
   landBaseAfn:assessmentNumber("assessmentLandBaseAfn"),
   landDailyRatePercent:assessmentNumber("assessmentLandDailyRate"),
   t1Count:assessmentNumber("assessmentT1Count"),
-  t1ServiceFeeAfn:assessmentNumber("assessmentT1ServiceFee")
+  t1ServiceFeeAfn:assessmentNumber("assessmentT1ServiceFee"),
+  educationAidFeeAfn:assessmentNumber("assessmentEducationAidFee"),
+  tirePairCount:assessmentNumber("assessmentTirePairCount"),
+  tirePairFeeAfn:assessmentNumber("assessmentTirePairFee")
  };
  const rules=window.PAMSExcelAssessmentRules;
  if(!rules||typeof rules.calculateAssessmentFeeData!=="function")throw new Error("موتور محاسبات فیس بارگذاری نشده است.");
@@ -697,7 +700,7 @@ function collectAssessmentFeeData(){
 }
 function renderAssessmentFeePreview(){
  const root=$("assessmentFeePreview");if(!root)return;
- try{const data=collectAssessmentFeeData();const c=data.calculations;root.textContent="حق‌الوزن: "+(c.scale.totalAmountAfn).toLocaleString()+" | سیم سرغچ: "+c.wireSeal.totalAmountAfn.toLocaleString()+" | خاکپولی: "+c.soil.totalAmountAfn.toLocaleString()+" | فیس خدمات T1: "+c.t1Service.totalAmountAfn.toLocaleString()+" | فیس الکترونیک: "+(c.electronic.totalAmountPul/100).toLocaleString()+" | روزهای سپری‌شده: "+(data.t1CalendarDays??"—")+" | معاف: "+data.exemptDays+" | قابل محاسبه: "+(data.chargeableDays??"—")+" | رسم‌الارضیه: "+((c.land?.amountAfn)||0).toLocaleString()+" | مجموع: "+c.totalAmountAfn.toLocaleString()+" افغانی";root.dataset.valid="true";}
+ try{const data=collectAssessmentFeeData();const c=data.calculations;root.textContent="حق‌الوزن: "+(c.scale.totalAmountAfn).toLocaleString()+" | سیم سرغچ: "+c.wireSeal.totalAmountAfn.toLocaleString()+" | خاکپولی: "+c.soil.totalAmountAfn.toLocaleString()+" | فیس خدمات T1: "+c.t1Service.totalAmountAfn.toLocaleString()+" | کمک تعلیمی: "+c.educationAid.totalAmountAfn.toLocaleString()+" | تایر/اکسل: "+c.tirePairs.totalAmountAfn.toLocaleString()+" | فیس الکترونیک: "+(c.electronic.totalAmountPul/100).toLocaleString()+" | روزهای سپری‌شده: "+(data.t1CalendarDays??"—")+" | معاف: "+data.exemptDays+" | قابل محاسبه: "+(data.chargeableDays??"—")+" | رسم‌الارضیه: "+((c.land?.amountAfn)||0).toLocaleString()+" | مجموع: "+c.totalAmountAfn.toLocaleString()+" افغانی";root.dataset.valid="true";}
  catch(error){root.textContent="محاسبه تکمیل نشده: "+error.message;root.dataset.valid="false";}
 }
 function restoreAssessmentFeeData(saved){

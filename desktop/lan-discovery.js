@@ -7,7 +7,7 @@ const PORT=41234,INTERVAL_MS=5000,PEER_TTL_MS=30000;
 function getBroadcastAddresses(){
  const result=new Set(["255.255.255.255"]);
  for(const entries of Object.values(os.networkInterfaces()))for(const item of entries||[]){
-  if(item.internal||item.family!=="IPv4"||!item.address||!item.netmask)continue;
+  if(item.internal||(item.family!=="IPv4"&&item.family!==4)||!item.address||!item.netmask)continue;
   const ip=item.address.split(".").map(Number),mask=item.netmask.split(".").map(Number);
   if(ip.length!==4||mask.length!==4||ip.some(n=>!Number.isInteger(n)||n<0||n>255)||mask.some(n=>!Number.isInteger(n)||n<0||n>255))continue;
   const broadcast=ip.map((n,i)=>(n&mask[i])|(~mask[i]&255)).join(".");

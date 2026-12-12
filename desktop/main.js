@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, ipcMain, safeStorage, dialog } = require("ele
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -101,31 +101,18 @@ function registerDatabaseHandlers() {
     if(choice.canceled||!choice.filePaths?.[0])return {cancelled:true};
     const source=path.resolve(choice.filePaths[0]);
     const userDataPath=app.getPath("userData");
-    const databasePath=path.join(userDataPath,"pams.sqlite");
-    if(source===databasePath)throw new Error("CANNOT_RESTORE_ACTIVE_DATABASE");
-    const validation=validateDatabaseBackup(source);
-    const staged=path.join(userDataPath,"pams-restore-"+crypto.randomUUID()+".sqlite");
-    const previous=path.join(userDataPath,"pams-before-restore-"+new Date().toISOString().replace(/[:.]/g,"-")+".sqlite");
-    fs.copyFileSync(source,staged);
-    if(database){closeDatabase(database);database=null;}
-    fs.rmSync(databasePath+"-wal",{force:true});fs.rmSync(databasePath+"-shm",{force:true});
-    try{
-      if(fs.existsSync(databasePath))fs.renameSync(databasePath,previous);
-      fs.renameSync(staged,databasePath);
-      database=initializeDatabase(userDataPath);
-      for(const windowId of sessions.keys())destroySession(sessions,windowId);
-      sessions.clear();
-      const restoredActor=database.prepare("SELECT id FROM users WHERE id=? AND role='admin' AND is_active=1").get(actor.id);
-      if(restoredActor)database.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'backup.restored','database_backup',?,'success',?)")
-        .run(crypto.randomUUID(),actor.id,crypto.randomUUID(),JSON.stringify({schemaVersion:validation.schemaVersion,sourceFileName:path.basename(source)}));
-      return {cancelled:false,restored:true,schemaVersion:getDatabaseStatus(database).schemaVersion,previousBackupKept:true};
-    }catch(error){
-      if(database){closeDatabase(database);database=null;}
-      fs.rmSync(databasePath,{force:true});fs.rmSync(databasePath+"-wal",{force:true});fs.rmSync(databasePath+"-shm",{force:true});
-      if(fs.existsSync(previous))fs.renameSync(previous,databasePath);
-      database=initializeDatabase(userDataPath);
-      throw error;
-    }finally{fs.rmSync(staged,{force:true});}
+    const result=restoreDatabaseFromBackup(database,userDataPath,source);
+    database=result.database;
+    if(!result.restored){
+      if(!database)app.quit();
+      throw result.error||new Error("DATABASE_RESTORE_FAILED");
+    }
+    for(const windowId of sessions.keys())destroySession(sessions,windowId);
+    sessions.clear();
+    const restoredActor=database.prepare("SELECT id FROM users WHERE id=? AND role='admin' AND is_active=1").get(actor.id);
+    if(restoredActor)database.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'backup.restored','database_backup',?,'success',?)")
+      .run(crypto.randomUUID(),actor.id,crypto.randomUUID(),JSON.stringify({schemaVersion:result.schemaVersion,sourceFileName:path.basename(source)}));
+    return {cancelled:false,restored:true,schemaVersion:getDatabaseStatus(database).schemaVersion,previousBackupKept:Boolean(result.previousBackupPath)};
   });
   ipcMain.handle("pams:auth:status", (event) => {
     assertLocalMainFrame(event);

@@ -54,3 +54,21 @@ This file is the durable project handover record. Update it when requirements or
 - The trusted-device registry is not connected to Electron IPC/UI. Operational peer transport, OS-protected private-key persistence, and working messenger UI are still not implemented.
 - Desktop local authentication foundation added: migration 008 adds user roles and persistent lockout fields; first-run single-admin setup, salted scrypt password hashing, 15-minute lockout after five consecutive failures, append-only login audit events, in-memory window-bound sessions with eight-hour idle expiry, and top-level local-frame/session guards on all current database IPC handlers. Browser demo remains unauthenticated.
 - Authentication does not yet provide additional-user administration, password reset/change, or main-process role/per-module permission enforcement. All authenticated users currently share the same database IPC access. Legacy non-scrypt password hashes need a controlled reset path. Do not use confidential data yet.
+
+
+## 2026-12-12 — Administrator user management and IPC permissions
+
+Added persistent local user administration to the Electron desktop application:
+- Administrator can create named user accounts with unique usernames and initial passwords.
+- Roles are administrator, manager, and user. New accounts are manager or user; the initial administrator role is protected.
+- Administrator can grant/revoke granular module permissions from the shared permission catalog, change manager/user role, activate/deactivate accounts, and reset another user's password.
+- User changes are audited. Password reset and deactivation revoke active sessions for that account.
+- Authentication responses and session objects carry permission snapshots. Main-process IPC refreshes role and permissions from SQLite on each protected operation and denies unauthorized operations.
+- A user administration UI is available under the Users module in desktop mode; it supports permission groups, individual permission toggles, role/status controls, and password reset.
+- Migration 009 adds user display names. Permission catalog is seeded into SQLite.
+- Tests added: user management, UI permission catalog parity, JavaScript syntax and expanded IPC guard checks.
+- GitHub Actions run 48967157167 passed all 85 tests before the UI parity test was added. The latest parity test still requires a fresh workflow run.
+- Browser fallback remains a demo/non-secure account model; administrator account management is desktop-only.
+- Permission enforcement currently covers database IPC handlers implemented so far. Many planned modules (messaging, task management, live activity, sync, reports, employee records, etc.) do not yet have their full persistent IPC services, so their catalog permissions do not mean those modules are implemented.
+- UI permission snapshots can remain stale in an already-open renderer after an administrator changes another user's permissions; main-process checks remain authoritative. A session refresh/relogin UX should be added.
+- Security is not production-certified. Electron runtime/manual multi-account tests and full Windows installer testing remain outstanding.

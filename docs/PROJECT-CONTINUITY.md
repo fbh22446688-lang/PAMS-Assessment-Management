@@ -400,3 +400,10 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Clarified that LAN discovery and signed pairing requests are foundations only. Discovery is unverified; imported pairing requests remain pending; secure peer handshake and cross-device data transport are not active.
 - Retained the production-use warning: no MFA, no completed P2P transport, and no certified encrypted portable backup/key recovery. OS-protected secrets may not be portable to another Windows account or device.
 - No application behavior or permission logic was changed in this documentation correction.
+
+
+## خوانایی فونت و اندازه متن رابط — 2026-12-12
+- حذف بارگذاری اجباری فونت از Google Fonts تا رابط در حالت آفلاین به درخواست اینترنتی برای فونت وابسته نباشد.
+- تعریف زنجیره فونت محلی/سیستمی سازگار با ویندوز و متن فارسی/دری: Segoe UI، Tahoma و Arial.
+- افزایش اندازه متن پایه، سرعنوان‌ها، جدول‌ها، برچسب‌ها و تب‌های گفتگو همراه با line-height مناسب برای خوانایی بهتر.
+- این تغییر فقط تایپوگرافی و خوانایی را بهبود می‌دهد؛ انتخاب مجموعه رنگی چهارگانه هنوز منتظر تأیید کاربر است تا با درخواست قبلی شش رنگ اشتباه نشود.

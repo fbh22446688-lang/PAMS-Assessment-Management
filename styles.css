@@ -177,3 +177,12 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .auth-footnote{display:block;margin-top:20px;line-height:1.8}
 .auth-identity{font-size:12px;color:var(--text-muted);white-space:nowrap}
 @media(max-width:650px){.auth-card{padding:24px}.auth-gate{padding:14px}}
+
+/* User account administration */
+.user-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:230px}
+.user-actions select{max-width:90px;padding:5px;border:1px solid var(--border);border-radius:7px;background:var(--surface);color:var(--text)}
+.user-permission-modal{position:fixed;inset:0;z-index:9000;background:rgba(8,20,35,.72);display:flex;align-items:center;justify-content:center;padding:20px}
+.user-permission-modal[hidden]{display:none!important}
+.user-permission-card{width:min(100%,1000px);max-height:90vh;overflow:auto;padding:22px;border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 20px 70px rgba(0,0,0,.28)}
+.user-permission-card>.panel-title{position:sticky;top:-22px;background:var(--surface);padding:8px 0;z-index:1}
+.user-permission-card .permission-groups{max-height:65vh;overflow:auto}

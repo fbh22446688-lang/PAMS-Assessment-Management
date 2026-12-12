@@ -52,6 +52,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 9, "009_user_display_name", "009_user_display_name.sql");
     applyMigration(db, 10, "010_password_recovery_requests", "010_password_recovery_requests.sql");
     applyMigration(db, 11, "011_customs_office_scope", "011_customs_office_scope.sql");
+    applyMigration(db, 12, "012_local_messaging", "012_local_messaging.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();

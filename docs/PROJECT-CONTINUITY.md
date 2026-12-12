@@ -570,3 +570,6 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Replaced exact string comparisons with whitespace-tolerant regular-expression assertions and corrected regex escaping. The assertions now verify the actual media-query rules without depending on formatting.
 - Previous failure was isolated to the test assertion; 165 of 166 tests passed. The 900px and 420px responsive CSS rules remain in place.
 - Re-run CI on the latest main commit before treating this as resolved. Do not claim a successful installer until its workflow completes and the artifact is available.
+
+
+## LAN discovery memory hardening — 2026-12-12\n- Bounded the in-memory discovered-peer registry to 128 entries and the recent nonce replay cache to 2,048 entries. Oldest entries are evicted when limits are reached; normal TTL pruning remains in place.\n- Added regression coverage for burst input so unauthenticated LAN discovery cannot grow these maps without bound. Discovered peers remain explicitly unverified and this change does not enable messaging or authorize network connections.\n- This is a defensive resource-control improvement only; authenticated transport, strict replay guarantees across cache eviction, and multi-device runtime tests remain outstanding.\n

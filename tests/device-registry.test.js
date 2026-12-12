@@ -22,7 +22,7 @@ test("device registry persists pending peers, consumes challenges once, approves
   assert.equal(listTrustedDevices(db)[0].fingerprint,request.fingerprint);
   assert.equal(consumeDeviceChallenge(db,identity.deviceId,request.challenge).deviceId,identity.deviceId);
   assert.throws(()=>consumeDeviceChallenge(db,identity.deviceId,request.challenge),/REPLAYED/);
-  assert.throws(()=>approveTrustedDevice(db,identity.deviceId,"0000", "registry-admin"),/NOT_PENDING|FINGERPRINT/);
+  assert.throws(()=>approveTrustedDevice(db,identity.deviceId,Array(16).fill("0000").join("-"), "registry-admin"),/NOT_PENDING|FINGERPRINT/);
   assert.equal(approveTrustedDevice(db,identity.deviceId,request.fingerprint,"registry-admin").status,"paired");
   assert.equal(revokeTrustedDevice(db,identity.deviceId,"registry-admin","دستگاه از چرخه خارج شد").status,"revoked");
   assert.throws(()=>approveTrustedDevice(db,identity.deviceId,request.fingerprint,"registry-admin"),/NOT_PENDING/);

@@ -549,3 +549,8 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added dashboard visual regression assertions.
 - Changes are on branch `design/dashboard-polish`. No installer/build command has been run for this dashboard-design task. Do not start a Windows build until the user explicitly asks.
 - Validation: automated tests passed on the draft pull request (166/166, run 48999486261). No installer build step ran for this dashboard task. Visual inspection at desktop/tablet/mobile widths and both themes remains pending.
+
+## Dashboard theme-switch chart refresh — 2026-12-12
+- Follow-up inspection found that the canvas trend chart read light/dark CSS variables only when it was first drawn or resized; changing the theme did not redraw the canvas, so its grid/labels/line could retain the previous theme colors.
+- `applyThemeSettings` now redraws the dashboard trend chart after applying the selected theme/palette. Added a regression assertion for this behavior.
+- This is a small UI-only correction. No database, assessment calculation, or packaging behavior changed. No installer build was run.

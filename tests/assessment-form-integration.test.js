@@ -24,7 +24,9 @@ test("assessment form loads the shared rules and includes the fee/T1 input contr
     "assessmentElectronicAttachmentFee", "assessmentElectronicIncludeForm",
     "assessmentElectronicIncludeAttachment", "assessmentT1StartDate",
     "assessmentT1EndDate", "assessmentExemptDays", "assessmentLandBaseAfn", "assessmentLandDailyRate",
-    "assessmentFeePreview"
+    "assessmentFeePreview", "assessmentViolationType", "assessmentHscTscFields",
+    "assessmentProcessedTariffCode", "assessmentProcessedTc", "assessmentProcessedPercentage", "assessmentProcessedPrice",
+    "assessmentReviewedTariffCode", "assessmentReviewedTc", "assessmentReviewedPercentage", "assessmentReviewedPrice"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing control " + id);
 });
 
@@ -33,6 +35,10 @@ test("fee calculation snapshot is recalculated in main process and persisted in 
   const db = read("desktop/database.js");
   const migration = read("database/migrations/013_assessment_fee_data.sql");
   assert.match(main, /calculateAssessmentFeeData\(input\.assessmentFeeData\)/);
+  const rules = read("domain/excel-assessment-rules.js");
+  assert.match(rules, /calculateHscTscComparison/);
+  assert.match(rules, /reviewed\.percentage - processed\.percentage/);
+  assert.match(main, /input\.assessmentFeeData=calculateAssessmentFeeData/);
   assert.match(db, /assessment_fee_json/);
   assert.match(db, /assessmentFeeData=JSON\.parse/);
   assert.match(migration, /ADD COLUMN assessment_fee_json TEXT NOT NULL DEFAULT '\{\}'/);

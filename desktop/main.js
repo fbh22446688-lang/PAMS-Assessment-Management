@@ -26,6 +26,7 @@ function auditDenied(session,permission) {
   database.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'authorization.denied','permission',?,'denied',?)")
     .run(crypto.randomUUID(),session.id,permission,JSON.stringify({permission}));
 }
+function revokeSessionsForUser(userId) { for(const [windowId,session] of sessions) if(session.id===userId) destroySession(sessions,windowId); }
 function requirePermission(event,permission) {
   const session=requireSession(event);
   if(session.role==="admin" || userHasPermission(database,session.id,permission)) return session;
@@ -130,8 +131,8 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:users:create", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER"); return createUser(database,input,actor.id); });
   ipcMain.handle("pams:users:permissions", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PERMISSION_LIST"); return updateUserPermissions(database,input.userId,input.permissions,actor.id); });
   ipcMain.handle("pams:users:role", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_ROLE"); return setUserRole(database,input.userId,input.role,actor.id); });
-  ipcMain.handle("pams:users:active", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_STATUS"); return setUserActive(database,input.userId,input.isActive,actor.id); });
-  ipcMain.handle("pams:users:password-reset", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PASSWORD_RESET"); return resetUserPassword(database,input.userId,input.password,actor.id); });
+  ipcMain.handle("pams:users:active", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_STATUS"); const result=setUserActive(database,input.userId,input.isActive,actor.id); if(!result.isActive)revokeSessionsForUser(result.userId); return result; });
+  ipcMain.handle("pams:users:password-reset", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PASSWORD_RESET"); const result=resetUserPassword(database,input.userId,input.password,actor.id); revokeSessionsForUser(result.userId); return result; });
   ipcMain.handle("pams:assessments:get", (event, id) => {
     requirePermission(event,"assessment.view");
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");

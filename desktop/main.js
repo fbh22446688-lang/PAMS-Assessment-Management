@@ -1,6 +1,6 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord } = require("./database");
 
 let database;
 
@@ -23,6 +23,19 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:companies:delete", (_event,id) => {
     if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
     return deleteCompany(database,id);
+  });
+  ipcMain.handle("pams:assessments:save", (_event, input) => {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid assessment");
+    if (typeof input.id !== "string" || input.id.length > 80) throw new Error("Invalid assessment id");
+    if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("Invalid assessment items");
+    if (input.attachments !== undefined && (!Array.isArray(input.attachments) || input.attachments.length > 5)) throw new Error("Invalid assessment attachments");
+    if (input.attachmentNote !== undefined && (typeof input.attachmentNote !== "string" || input.attachmentNote.length > 5000)) throw new Error("Invalid assessment note");
+    return saveAssessmentRecord(database, input);
+  });
+  ipcMain.handle("pams:assessments:list", () => listAssessmentRecords(database));
+  ipcMain.handle("pams:assessments:get", (_event, id) => {
+    if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");
+    return getAssessmentRecord(database, id);
   });
 }
 

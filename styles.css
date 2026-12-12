@@ -682,3 +682,48 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .assessment-page .assessment-employee-section{padding:11px}
  .assessment-page .step-number{font-size:10px}
 }
+
+
+/* Company, declaration, violation and reporting workspaces */
+.master-module[data-module="companies"] .panel-title:first-child,
+.master-module[data-module="declarations"] .panel-title:first-child,
+.master-module[data-module="violations"] .panel-title:first-child,
+.master-module[data-module="reports"] .panel-title:first-child{padding:15px 16px;margin:-2px 0 18px;border:1px solid var(--line);border-right:4px solid #2871ad;border-radius:12px;background:linear-gradient(100deg,rgba(40,113,173,.07),transparent)}
+.master-module[data-module="companies"] form,
+.master-module[data-module="declarations"] form,
+.master-module[data-module="violations"] form{padding:18px;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft,#f8fafc);margin-bottom:22px}
+.master-module[data-module="companies"] .panel-title:not(:first-child),
+.master-module[data-module="declarations"] .panel-title:not(:first-child),
+.master-module[data-module="violations"] .panel-title:not(:first-child),
+.master-module[data-module="reports"] .panel-title:not(:first-child){margin-top:24px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.master-module[data-module="companies"] .search-input,
+.master-module[data-module="declarations"] .search-input,
+.master-module[data-module="violations"] .search-input,
+.master-module[data-module="reports"] input,
+.master-module[data-module="reports"] select{min-height:39px;border:1px solid var(--line);border-radius:9px;padding:8px 11px;background:var(--white);color:var(--ink);font:inherit;font-size:12px}
+.master-module[data-module="companies"] .table-scroll,
+.master-module[data-module="declarations"] .table-scroll,
+.master-module[data-module="violations"] .table-scroll,
+.master-module[data-module="reports"] .table-scroll{border-radius:12px;box-shadow:0 3px 12px rgba(20,45,75,.035)}
+.master-module[data-module="companies"] .table-scroll th,
+.master-module[data-module="declarations"] .table-scroll th,
+.master-module[data-module="violations"] .table-scroll th,
+.master-module[data-module="reports"] .table-scroll th{background:#edf3f9;color:#29435f;padding:12px 11px;font-size:11px;font-weight:850}
+.master-module[data-module="companies"] .table-scroll td,
+.master-module[data-module="declarations"] .table-scroll td,
+.master-module[data-module="violations"] .table-scroll td,
+.master-module[data-module="reports"] .table-scroll td{padding:11px;font-size:11px;line-height:1.9}
+.master-module[data-module="reports"] #r-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.master-module[data-module="reports"] #r-stats .stat-card{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--white);box-shadow:0 3px 12px rgba(20,45,75,.04)}
+.master-module[data-module="reports"] #r-stats .stat-card span{display:block;color:var(--muted);font-size:11px;line-height:1.9}
+.master-module[data-module="reports"] #r-stats .stat-card b{display:block;color:var(--ink);font-size:21px;font-weight:850;margin-top:5px}
+.master-module[data-module="violations"] .tag,.master-module[data-module="reports"] .tag{white-space:nowrap}
+:root[data-theme="dark"] .master-module[data-module] form{background:#182d44;border-color:#30465e}
+:root[data-theme="dark"] .master-module[data-module] .panel-title:first-child{background:linear-gradient(100deg,rgba(77,143,201,.12),transparent);border-color:#30465e}
+:root[data-theme="dark"] .master-module[data-module] .table-scroll th{background:#20364f;color:#e2edf8}
+:root[data-theme="dark"] .master-module[data-module] input,:root[data-theme="dark"] .master-module[data-module] select{background:#102136;color:#e5edf5;border-color:#38516b}
+@media(max-width:760px){
+ .master-module[data-module="reports"] #r-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .master-module[data-module] form{padding:13px}
+ .master-module[data-module] .panel-title:first-child{padding:12px}
+}

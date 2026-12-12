@@ -14,7 +14,7 @@ test("SQLite backup is a consistent, integrity-checked copy of the complete PAMS
   try{
     db=initializeDatabase(dataFolder);
     const result=createDatabaseBackup(db,backupPath);
-    assert.equal(result.schemaVersion,15);
+    assert.equal(result.schemaVersion,16);
     assert.ok(result.sizeBytes>4096);
     assert.deepEqual(validateDatabaseBackup(backupPath),{valid:true,schemaVersion:16});
     assert.throws(()=>createDatabaseBackup(db,backupPath),/BACKUP_TARGET_ALREADY_EXISTS/);

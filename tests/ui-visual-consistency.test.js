@@ -67,6 +67,7 @@ test("dashboard KPI cards use a balanced multi-accent executive layout in light 
 });
 
 test("dashboard charts are theme-aware, responsive and use accurate grouped totals", () => {
+  assert.match(app, /if\(typeof dashboardRenderTrend==="function"\)dashboardRenderTrend\(\)/);
   assert.match(app, /--chart-grid/);
   assert.match(app, /--chart-label/);
   assert.match(app, /--chart-primary/);

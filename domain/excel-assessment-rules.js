@@ -13,9 +13,10 @@ function safeNonNegativeInteger(value, field) {
  */
 function roundPulToNearestAfn(amountPul) {
   const pul = safeNonNegativeInteger(amountPul, "amountPul");
-  const afn = Math.floor((pul + 50) / 100);
-  if (!Number.isSafeInteger(afn)) throw new RangeError("Rounded AFN amount is too large.");
-  return { amountAfn: afn, amountPul: afn * 100, roundingMode: "nearest_half_up" };
+  const afnBig = (BigInt(pul) + 50n) / 100n;
+  const roundedPulBig = afnBig * 100n;
+  if (roundedPulBig > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError("Rounded AFN amount exceeds the safe integer range.");
+  return { amountAfn: Number(afnBig), amountPul: Number(roundedPulBig), roundingMode: "nearest_half_up" };
 }
 
 /** Fixed fee charged for each vehicle. The caller supplies the approved fee. */
@@ -136,11 +137,37 @@ function calculateCalendarDayDifference({ startDate, endDate, calendar = "jalali
   return days;
 }
 
+/**
+ * Daily land fee: approved item-product base × approved daily percentage ×
+ * elapsed calendar days. Rate and base are supplied by an approved rule set;
+ * no workbook sample rate is hardcoded. Result is rounded to nearest AFN.
+ */
+function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, calendar = "jalali" }) {
+  const base = BigInt(safeNonNegativeInteger(basePul, "basePul"));
+  const rate = BigInt(safeNonNegativeInteger(dailyRateBasisPoints, "dailyRateBasisPoints"));
+  if (rate > 1000000n) throw new RangeError("dailyRateBasisPoints is outside the supported safety limit.");
+  const days = calculateCalendarDayDifference({ startDate, endDate, calendar });
+  const numerator = base * rate * BigInt(days);
+  const denominator = 10000n;
+  const roundedAfn = (numerator + denominator * 50n) / (denominator * 100n);
+  const amountPul = roundedAfn * 100n;
+  if (amountPul > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError("Land fee exceeds the safe integer range.");
+  return {
+    basePul: Number(base),
+    dailyRateBasisPoints: Number(rate),
+    calendarDays: days,
+    amountPul: Number(amountPul),
+    amountAfn: Number(roundedAfn),
+    roundingMode: "nearest_half_up"
+  };
+}
+
 const excelAssessmentRules = {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
   calculateSelectableElectronicFee,
-  calculateCalendarDayDifference
+  calculateCalendarDayDifference,
+  calculateLandFee
 };
 if (typeof module !== "undefined" && module.exports) module.exports = excelAssessmentRules;
 if (typeof window !== "undefined") window.PAMSExcelAssessmentRules = excelAssessmentRules;

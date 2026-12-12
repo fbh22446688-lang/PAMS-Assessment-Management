@@ -1,0 +1,63 @@
+"use strict";
+const crypto = require("node:crypto");
+const DEVICE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
+function canonical(value) {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
+  if (!value || typeof value !== "object") throw new Error("INVALID_PAIRING_VALUE");
+  return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";
+}
+function fingerprint(deviceId, signingPublicKey, exchangePublicKey) {
+  const input = canonical({ deviceId, signingPublicKey, exchangePublicKey });
+  return crypto.createHash("sha256").update(input).digest("hex").toUpperCase().match(/.{1,4}/g).join("-");
+}
+function createDeviceIdentity(deviceId) {
+  if (typeof deviceId !== "string" || !DEVICE_ID.test(deviceId)) throw new Error("INVALID_DEVICE_ID");
+  const signing = crypto.generateKeyPairSync("ed25519");
+  const exchange = crypto.generateKeyPairSync("x25519");
+  const signingPublicKey = signing.publicKey.export({type:"spki",format:"der"}).toString("base64");
+  const exchangePublicKey = exchange.publicKey.export({type:"spki",format:"der"}).toString("base64");
+  return Object.freeze({
+    deviceId, signingPrivateKey: signing.privateKey, exchangePrivateKey: exchange.privateKey,
+    signingPublicKey, exchangePublicKey,
+    fingerprint: fingerprint(deviceId, signingPublicKey, exchangePublicKey)
+  });
+}
+function createPairingRequest(identity) {
+  if (!identity || !identity.signingPrivateKey || !identity.deviceId) throw new Error("DEVICE_IDENTITY_REQUIRED");
+  const body = { version:1, deviceId:identity.deviceId, signingPublicKey:identity.signingPublicKey,
+    exchangePublicKey:identity.exchangePublicKey, fingerprint:identity.fingerprint, challenge:crypto.randomBytes(32).toString("base64") };
+  const signature = crypto.sign(null, Buffer.from(canonical(body)), identity.signingPrivateKey).toString("base64");
+  return Object.freeze({...body, signature});
+}
+function verifyPairingRequest(request) {
+  if (!request || typeof request !== "object" || request.version !== 1 ||
+      typeof request.deviceId !== "string" || !DEVICE_ID.test(request.deviceId) ||
+      typeof request.signingPublicKey !== "string" || typeof request.exchangePublicKey !== "string" ||
+      typeof request.challenge !== "string" || typeof request.signature !== "string") throw new Error("INVALID_PAIRING_REQUEST");
+  const expected = fingerprint(request.deviceId, request.signingPublicKey, request.exchangePublicKey);
+  if (request.fingerprint !== expected) throw new Error("PAIRING_FINGERPRINT_MISMATCH");
+  const body = {version:request.version,deviceId:request.deviceId,signingPublicKey:request.signingPublicKey,
+    exchangePublicKey:request.exchangePublicKey,fingerprint:request.fingerprint,challenge:request.challenge};
+  let publicKey;
+  try { publicKey = crypto.createPublicKey({key:Buffer.from(request.signingPublicKey,"base64"),type:"spki",format:"der"}); }
+  catch { throw new Error("INVALID_SIGNING_PUBLIC_KEY"); }
+  if (!crypto.verify(null,Buffer.from(canonical(body)),publicKey,Buffer.from(request.signature,"base64"))) throw new Error("PAIRING_SIGNATURE_INVALID");
+  try { crypto.createPublicKey({key:Buffer.from(request.exchangePublicKey,"base64"),type:"spki",format:"der"}); }
+  catch { throw new Error("INVALID_EXCHANGE_PUBLIC_KEY"); }
+  return Object.freeze({...body});
+}
+function deriveConversationKey(identity, trustedPeer, conversationId) {
+  if (!identity || !identity.exchangePrivateKey || !trustedPeer) throw new Error("PAIRING_IDENTITY_REQUIRED");
+  if (typeof conversationId !== "string" || !conversationId.trim() || conversationId.length > 128) throw new Error("INVALID_CONVERSATION_ID");
+  const peer = verifyPairingRequest(trustedPeer);
+  if (peer.deviceId === identity.deviceId) throw new Error("CANNOT_PAIR_DEVICE_WITH_ITSELF");
+  const remotePublic = crypto.createPublicKey({key:Buffer.from(peer.exchangePublicKey,"base64"),type:"spki",format:"der"});
+  const shared = crypto.diffieHellman({privateKey:identity.exchangePrivateKey,publicKey:remotePublic});
+  const ids = [identity.deviceId,peer.deviceId].sort();
+  const salt = crypto.createHash("sha256").update("PAMS-PAIR-v1:"+conversationId).digest();
+  const info = Buffer.from("PAMS-CONVERSATION-KEY-v1:"+ids.join("|"),"utf8");
+  try { return Buffer.from(crypto.hkdfSync("sha256",shared,salt,info,32)); }
+  finally { shared.fill(0); }
+}
+module.exports = { createDeviceIdentity, createPairingRequest, verifyPairingRequest, deriveConversationKey };

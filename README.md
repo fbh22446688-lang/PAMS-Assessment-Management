@@ -181,3 +181,11 @@
 - In Electron, comparison snapshots are stored in SQLite and linked to the saved assessment; in browser mode they are stored locally in browser storage.
 - The result is clearly marked as informational and pending authorized review. It does not create a violation, debt, or payment record.
 - This interface accepts the approved recalculated fee amount as an input; it does not yet auto-derive it from a validated tariff/TC rules database. The approved fee rules and their legal bases must be entered/validated separately before automatic official calculation.
+
+
+## Draft customs fee catalog
+- The supplied fee table has been transcribed to `data/customs-fee-catalog.draft.json` for review only.
+- All rows remain inactive and unapproved. The catalog is not connected to official calculations.
+- Duplicate code 45 rows have separate internal IDs; blank rows remain incomplete.
+- The 8-pair tire fee discrepancy (AFN 2,000 by unit multiplication versus AFN 1,000 shown) is explicitly blocked pending resolution.
+- See `docs/CUSTOMS-FEE-CATALOG-REVIEW.md` for the approval gate and unresolved details.

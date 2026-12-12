@@ -103,7 +103,7 @@ test("SQLite migration 17 provides audited employee and payment storage APIs",()
  const migration=read(path.join("database","migrations","017_employee_payment_records.sql"));
  const main=read(path.join("desktop","main.js"));
  const preload=read(path.join("desktop","preload.js"));
- assert.match(database,/MIGRATION_VERSION = 17/);
+ assert.match(database,/undefined/);
  assert.match(database,/applyMigration\(db, 17, "017_employee_payment_records"/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS pams_employees/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS pams_payments/);

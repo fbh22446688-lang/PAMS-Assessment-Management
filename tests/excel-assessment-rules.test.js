@@ -56,6 +56,12 @@ test("Solar Hijri calendar difference matches the workbook date format", () => {
     startDate: "1404/1/1", endDate: "1404/2/30"
   }), 60);
   assert.equal(calculateCalendarDayDifference({
+    startDate: "۱۴۰۴/۰۱/۰۱", endDate: "۱۴۰۴/۰۲/۳۰"
+  }), 60);
+  assert.equal(calculateCalendarDayDifference({
+    startDate: "١٤٠٤/١/١", endDate: "١٤٠٤/٢/٣٠"
+  }), 60);
+  assert.equal(calculateCalendarDayDifference({
     startDate: "1403/12/29", endDate: "1404/1/1"
   }), 2);
   assert.throws(() => calculateCalendarDayDifference({

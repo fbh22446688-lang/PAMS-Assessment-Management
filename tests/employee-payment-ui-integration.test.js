@@ -22,3 +22,12 @@ test("legacy import is admin-only and exposed through a narrow preload method",(
  assert.match(main,/session\.role!==["']admin["']/);
  assert.match(preload,/importLegacyEmployeePaymentRecords: \(payload\)/);
 });
+
+test("employee editor exposes account linking and main process limits it to administrators",()=>{
+ assert.match(app,/e-linked-user/);
+ assert.match(app,/linkedAccounts\.map/);
+ assert.match(app,/linkedUserId:/);
+ assert.match(main,/needsLinkedAccountAdmin/);
+ assert.match(main,/needsLinkedAccountAdmin\?requireAdmin\(event\)/);
+ assert.match(main,/saveEmployeeAndSyncUserPermissions\(database,input,actor\.id\)/);
+});

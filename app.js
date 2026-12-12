@@ -685,15 +685,15 @@ async function renderCompanyOffenderReport(){
  const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
  section.innerHTML='<div class="panel-title"><div><h3>شرکت‌های متخلف — گزارش مستقیم از دیتابیس سنجش‌ها</h3><p>هر ردیف یک مورد تخلف ثبت‌شده برای شرکت را نشان می‌دهد.</p></div><span class="tag success">SQLite</span></div>'+
  '<div class="stats-grid"><div class="stat-card"><span>مجموع تعداد تخلفات</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
- '<div class="form-grid"><label>جستجوی شرکت یا اظهارنامه<input id="offender-company-search" placeholder="نام شرکت، TIN، AIN یا شماره اظهارنامه"></label></div>'+
- '<div class="table-scroll"><table><thead><tr><th>شماره</th><th>اسم شرکت</th><th>شماره تشخیصیه (TIN)</th><th>شماره AIN</th><th>شماره اظهارنامه</th><th>تاریخ ثبت اظهارنامه</th><th>مبلغ تخلف (AFN)</th></tr></thead><tbody id="offender-company-details"></tbody></table></div>'+
+ '<div class="form-grid"><label>جستجوی شرکت یا اظهارنامه<input id="offender-company-search" placeholder="نام شرکت، TIN یا نمبر ثبت اظهارنامه"></label></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>شماره</th><th>اسم شرکت</th><th>شماره تشخیصیه (TIN)</th><th>نمبر ثبت اظهارنامه</th><th>تاریخ ثبت اظهارنامه</th><th>مبلغ تخلف (AFN)</th></tr></thead><tbody id="offender-company-details"></tbody></table></div>'+
  '<div class="notice">اطلاعات از سنجش‌های ذخیره‌شده در SQLite گرفته می‌شود. تاریخ فقط از تاریخ ثبت اظهارنامه خوانده می‌شود؛ اگر در سنجش ثبت نشده باشد، خالی نمایش داده می‌شود. مبلغ از مبلغ تخلف افغانی هر قلم گرفته می‌شود.</div>';
  root.appendChild(section);
  const details=section.querySelector("#offender-company-details"),search=section.querySelector("#offender-company-search");
  function draw(q=""){
   const term=normalizeSearchText(q);
   const visible=entries.filter(r=>normalizeSearchText([r.companyName,r.tin,r.ain,r.declarationNo].join(" ")).includes(term));
-  details.innerHTML=visible.map((r,index)=>'<tr><td>'+ (index+1).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(r.tin||"—")+'</td><td>'+escapeHTML(r.ain||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.declarationRegistrationDate||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">هیچ شرکت متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
+  details.innerHTML=visible.map((r,index)=>'<tr><td>'+ (index+1).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(r.tin||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.declarationRegistrationDate||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">هیچ شرکت متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
  }
  search.addEventListener("input",e=>draw(e.target.value));draw();
 }

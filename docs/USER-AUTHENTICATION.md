@@ -1,22 +1,34 @@
-# PAMS local user authentication foundation
+# PAMS local authentication and authorization status
 
 ## Implemented in the Windows/Electron desktop application
 
-- On a new local database, the first-run screen allows creation of one initial administrator account.
+- First-run setup creates the initial administrator account. Additional accounts can be created by an administrator.
 - Usernames are normalized to lowercase and limited to 3–40 ASCII letters, digits, dots, underscores and hyphens.
-- Passwords must be 12–128 characters. Passwords are stored as salted scrypt hashes (random 16-byte salt, 64-byte derived key); plaintext passwords are never stored.
-- Five consecutive failed attempts lock that account for 15 minutes. A successful login resets the failure counter. Login successes and failures are written to the append-only audit log.
-- The renderer receives a session identity, not a password hash or database handle. Sessions are held in main-process memory, bound to the originating Electron window, expire after eight hours of inactivity, and are cleared on main-frame navigation or window destruction.
-- Every current database IPC handler checks that the caller is the trusted top-level local app frame and has an active session. The login/setup/status/logout IPC methods are the only unauthenticated entry points.
-- The active demo-operator selector is hidden in the desktop app after login. The browser-only demo remains a non-secure prototype.
+- Passwords are 12–128 characters and stored as salted scrypt hashes (random 16-byte salt and 64-byte derived key); plaintext passwords are not stored.
+- Five consecutive failed attempts lock an account for 15 minutes. Successful login resets the failure counter. Login successes and failures are audited.
+- Sessions are held in Electron main-process memory, bound to the originating window, and expire after **15 minutes of inactivity**. Only one active desktop session per user account is allowed by this local installation.
+- The renderer receives a session identity, not password hashes or a database handle. Main-process IPC handlers validate the trusted top-level local renderer and require an active session.
+- Main-process authorization enforces the permission catalog for individual operations. Administrators bypass individual permission checks under the current administrator policy. User roles, active status and per-user permissions are managed through administrator-only IPC actions.
+- Disabling a user or resetting their password revokes that user's active session.
+- Customs-office scope is enforced for scoped declaration and assessment queries and changes.
+- Password recovery requests can be submitted and reviewed locally by an administrator. The workflow does not send requests to another computer; cross-device notification is not available until peer networking is completed.
+- Messaging and device-identity secrets are wrapped with Electron `safeStorage`; the application fails closed if OS-backed encryption is unavailable.
 
-## Not yet implemented
+## Device and network trust status
 
-- Creating, editing, disabling and resetting additional user accounts.
-- Enforcing role-based and per-module permissions in the main process. The role column is present, but the current IPC layer only requires a valid session; all signed-in accounts currently have the same database IPC access.
-- Password change and administrator-assisted password reset.
-- OS-protected key storage, device-bound credentials, multi-factor authentication, and full threat-model/runtime security testing.
+- The application creates a per-installation Ed25519 signing identity and X25519 key-exchange identity, protected through Electron `safeStorage`.
+- LAN discovery broadcasts only a device identifier/name and short-lived discovery metadata. A discovered peer is explicitly marked unverified.
+- Pairing requests are signed and carry a fingerprint for out-of-band comparison. A request imported into the local database remains pending.
+- The secure peer handshake, challenge consumption over a live authenticated connection, cross-device session authentication, and message/data transport are not yet complete. A pending or discovered device must not be treated as connected or trusted for data exchange.
 
-## Important deployment boundary
+## Not yet implemented / not yet certified
 
-This is an authentication foundation, not a production security certification. Do not enter confidential customs information until account administration, main-process role/permission enforcement, secure backup handling, key protection and runtime security tests are complete. The browser version still uses demo/local browser storage and has no real login. Existing legacy user rows whose password hashes are not in the new scrypt format cannot log in until a controlled password reset/migration path is implemented. Keep the first administrator password in a safe password manager; PAMS cannot recover a forgotten password yet.
+- Multi-factor authentication.
+- A reviewed end-to-end peer transport and cross-device authorization protocol.
+- Cross-device password recovery, session revocation propagation, and permission-state synchronization.
+- A complete threat-model review, independent security assessment, penetration testing, and full Windows runtime acceptance testing.
+- Encrypted portable backup/recovery with a tested key-recovery process. The current SQLite backup contains sensitive application data; OS-protected secrets may not be portable to another Windows account/device.
+
+## Deployment boundary
+
+This is a locally authenticated desktop application, not a production security certification. Do not enter confidential customs information until peer networking (if used), backup encryption/recovery, Windows account/device controls, and end-to-end operational security tests have been reviewed and accepted by the responsible authority. The browser-only prototype remains non-secure and must not be used for confidential records. Keep administrator credentials in a secure password manager. If an account password is forgotten, an administrator can perform a local password reset; PAMS cannot recover the original password.

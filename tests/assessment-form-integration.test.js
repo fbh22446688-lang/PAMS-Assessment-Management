@@ -159,6 +159,7 @@ test("assessment save, history list and detail preserve 200 per-item register ro
     assert.equal(reopened.registerItems[199].remarks,"یادداشت 200");
     assert.equal(reopened.tin,"TIN-1");
     assert.equal(reopened.exitDate,"");
+    assert.equal(reopened.registerItems[199].unpaidAmounts,"");
     assert.equal(Object.hasOwn(reopened,"itemsJson"),false);
   } finally {
     if(db)db.close();
@@ -185,6 +186,9 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(main,/DUPLICATE_ASSESSMENT_REGISTER_OFFENDER/);
   assert.match(html,/id="itemOffenderSelection"/);
   assert.match(html,/id="itemGoodsDescription"/);
+  assert.match(html,/id="itemUnpaidAmounts"/);
+  assert.match(app,/unpaidAmounts:\$\("itemUnpaidAmounts"\)\.value\.trim\(\)/);
+  assert.match(db,/unpaid_amounts AS unpaidAmounts/);
   assert.match(app,/goodsDescription:\$\("itemGoodsDescription"\)\.value\.trim\(\)/);
   assert.match(app,/itemName:item\.name,goodsDescription:item\.goodsDescription\|\|item\.name/);
   assert.equal(html.includes("</select>   </select>"),false);

@@ -43,9 +43,8 @@ function compareFeeLines(collectedLines, approvedLines) {
     const newLine = approved.get(feeId);
     const template = newLine || oldLine;
     const missing = !oldLine || !newLine ||
-      !Number.isSafeInteger(oldLine.amountPul) ||
-      !Number.isSafeInteger(newLine.amountPul) ||
-      oldLine.amountPul < 0 || newLine.amountPul < 0;
+      oldLine.amountPul === undefined || oldLine.amountPul === null ||
+      newLine.amountPul === undefined || newLine.amountPul === null;
 
     if (missing) {
       complete = false;

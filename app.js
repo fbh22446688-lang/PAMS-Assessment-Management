@@ -670,6 +670,61 @@ const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;
 let assessmentAttachments=[];let assessmentAttachmentNote="";
+const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","assessmentWireSealFee","assessmentSoilType","assessmentSoilFee","assessmentElectronicFormFee","assessmentElectronicAttachmentFee","assessmentElectronicIncludeForm","assessmentElectronicIncludeAttachment","assessmentT1StartDate","assessmentT1EndDate","assessmentLandBaseAfn","assessmentLandDailyRate"];
+function normalizeAssessmentDigits(value){return String(value??"").replace(/[۰-۹]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(ch))).replace(/[٠-٩]/g,ch=>String("٠١٢٣٤٥٦٧٨٩".indexOf(ch))).replace(/٫/g,".");}
+function assessmentNumber(id){const raw=normalizeAssessmentDigits($(id)?.value??"").trim();if(raw==="")return 0;const value=Number(raw);if(!Number.isFinite(value)||value<0)throw new Error("مقدار عددی نامعتبر در "+id);return value;}
+function collectAssessmentFeeData(){
+ const vehicleCount=assessmentNumber("assessmentVehicleCount");
+ const scaleFeeAfn=assessmentNumber("assessmentScaleFee");
+ const wireSealFeeAfn=assessmentNumber("assessmentWireSealFee");
+ const soilFeeAfn=assessmentNumber("assessmentSoilFee");
+ const formFeeAfn=assessmentNumber("assessmentElectronicFormFee");
+ const attachmentFeeAfn=assessmentNumber("assessmentElectronicAttachmentFee");
+ const landBaseAfn=assessmentNumber("assessmentLandBaseAfn");
+ const landDailyRatePercent=assessmentNumber("assessmentLandDailyRate");
+ if(!Number.isInteger(vehicleCount)||vehicleCount<1||vehicleCount>1000)throw new Error("تعداد وسایط باید عدد صحیح از ۱ تا ۱۰۰۰ باشد.");
+ for(const [name,value] of Object.entries({scaleFeeAfn,wireSealFeeAfn,soilFeeAfn,formFeeAfn,attachmentFeeAfn,landBaseAfn}))if(!Number.isSafeInteger(value))throw new Error(name+" باید عدد صحیح افغانی باشد.");
+ if(!Number.isSafeInteger(landBaseAfn*100))throw new Error("مبلغ مبنای رسم‌الارضیه بیش از حد مجاز است.");
+ if(landDailyRatePercent>100)throw new Error("نرخ روزانه نمی‌تواند بیشتر از ۱۰۰ فیصد باشد.");
+ const soilType=$("assessmentSoilType").value;
+ const includeForm=$("assessmentElectronicIncludeForm").checked;
+ const includeAttachment=$("assessmentElectronicIncludeAttachment").checked;
+ const selection=includeForm?(includeAttachment?"both":"form"):(includeAttachment?"attachment":"none");
+ const rules=window.PAMSExcelAssessmentRules;
+ if(!rules)throw new Error("موتور محاسبات فیس بارگذاری نشده است.");
+ const scale=rules.calculatePerVehicleFee({amountPerVehiclePul:scaleFeeAfn*100,vehicleCount});
+ const wire=rules.calculatePerVehicleFee({amountPerVehiclePul:wireSealFeeAfn*100,vehicleCount});
+ const soil=rules.calculatePerVehicleFee({amountPerVehiclePul:soilType==="none"?0:soilFeeAfn*100,vehicleCount});
+ const electronic=rules.calculateSelectableElectronicFee({selection,formAmountPul:formFeeAfn*100,attachmentAmountPul:attachmentFeeAfn*100});
+ let land=null;
+ const startDate=normalizeAssessmentDigits($("assessmentT1StartDate").value).replace(/-/g,"/");
+ const endDate=normalizeAssessmentDigits($("assessmentT1EndDate").value).replace(/-/g,"/");
+ if(startDate||endDate||landBaseAfn||landDailyRatePercent){
+  if(!startDate||!endDate||!landBaseAfn||!landDailyRatePercent)throw new Error("برای محاسبه رسم‌الارضیه، هر دو تاریخ T1، مبلغ مبنا و نرخ روزانه را تکمیل کنید.");
+  land=rules.calculateLandFee({basePul:landBaseAfn*100,dailyRateBasisPoints:Math.round(landDailyRatePercent*100),startDate,endDate,calendar:"jalali"});
+ }
+ const totalPul=scale.totalAmountPul+wire.totalAmountPul+soil.totalAmountPul+electronic.totalAmountPul+(land?.amountPul||0);
+ if(!Number.isSafeInteger(totalPul))throw new Error("مجموع فیس‌ها از محدوده مجاز بیشتر است.");
+ return {vehicleCount,scaleFeeAfn,wireSealFeeAfn,soilType,soilFeeAfn,formFeeAfn,attachmentFeeAfn,electronicSelection:selection,t1StartDate:startDate,t1EndDate:endDate,landBaseAfn,landDailyRatePercent,calculations:{scale,wireSeal:wire,soil,electronic,land,totalAmountPul:totalPul,totalAmountAfn:totalPul/100}};
+}
+function renderAssessmentFeePreview(){
+ const root=$("assessmentFeePreview");if(!root)return;
+ try{const data=collectAssessmentFeeData();const c=data.calculations;root.textContent="حق‌الوزن: "+(c.scale.totalAmountAfn).toLocaleString()+" | سیم سرغچ: "+c.wireSeal.totalAmountAfn.toLocaleString()+" | خاکپولی: "+c.soil.totalAmountAfn.toLocaleString()+" | فیس الکترونیک: "+(c.electronic.totalAmountPul/100).toLocaleString()+" | رسم‌الارضیه: "+((c.land?.amountAfn)||0).toLocaleString()+" | مجموع: "+c.totalAmountAfn.toLocaleString()+" افغانی";root.dataset.valid="true";}
+ catch(error){root.textContent="محاسبه تکمیل نشده: "+error.message;root.dataset.valid="false";}
+}
+function restoreAssessmentFeeData(saved){
+ if(!saved)return;
+ for(const id of assessmentFeeFieldIds){const el=$(id);if(!el||saved[id]===undefined)continue;if(el.type==="checkbox")el.checked=Boolean(saved[id]);else el.value=saved[id];}
+ renderAssessmentFeePreview();
+}
+function readAssessmentFeeFields(){
+ const out={};for(const id of assessmentFeeFieldIds){const el=$(id);if(el)out[id]=el.type==="checkbox"?el.checked:el.value;}return out;
+}
+function resetAssessmentFeeFields(){
+ for(const id of assessmentFeeFieldIds){const el=$(id);if(!el)continue;if(el.type==="checkbox")el.checked=false;else if(id==="assessmentVehicleCount")el.value="1";else if(id==="assessmentSoilType")el.value="none";else if(id==="assessmentT1StartDate"||id==="assessmentT1EndDate")el.value="";else el.value="0";}
+ renderAssessmentFeePreview();
+}
+
 const offenderEmployeeFields=[["name","اسم و تخلص","نام و تخلص کارمند"],["fatherName","ولد","نام پدر"],["personnelNo","نمبر سوانح","شماره سوانح / پرسونل"],["management","مدیریت مربوطه","نام مدیریت"],["department","بخش در مدیریت مربوطه","نام آمریت / بخش"]];
 function renderOffenderEmployeeFields(saved=[]){const count=Math.max(1,Math.min(20,Number($("offenderEmployeeCount")?.value)||1));const list=Array.isArray(saved)?saved:(saved&&typeof saved==="object"?[saved]:[]);$("offenderEmployeeCount").value=String(count);$("offenderEmployeesContainer").innerHTML=Array.from({length:count},(_,i)=>{const person=list[i]||{};return '<section class="offender-employee-card"><h4>کارمند متخلف شماره '+(i+1)+'</h4><div class="form-grid">'+offenderEmployeeFields.map(([key,label,placeholder])=>'<label>'+label+'<input data-offender-field="'+key+'" maxlength="200" required placeholder="'+placeholder+'" value="'+escapeHTML(person[key]||"")+'"></label>').join("")+'</div></section>';}).join("");$("offenderEmployeesContainer").querySelectorAll("input").forEach(input=>input.addEventListener("input",persistDraft));}
 function collectOffenderEmployees(){return Array.from($("offenderEmployeesContainer").querySelectorAll(".offender-employee-card")).map(card=>{const person={};card.querySelectorAll("input[data-offender-field]").forEach(input=>person[input.dataset.offenderField]=input.value.trim());return person;});}
@@ -677,7 +732,7 @@ function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
 }
 function persistDraft(){
- try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployees:collectOffenderEmployees(),offenderEmployeeCount:$("offenderEmployeeCount").value,itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote}));}
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployees:collectOffenderEmployees(),offenderEmployeeCount:$("offenderEmployeeCount").value,itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote,assessmentFeeFields:readAssessmentFeeFields()}));}
  catch(err){console.warn("PAMS local draft save failed",err);}
 }
 function restoreDraft(){
@@ -686,7 +741,7 @@ function restoreDraft(){
   if(!saved||!Array.isArray(saved.items))return;
   $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
   $("companyName").value=saved.companyName||"";const savedOffenders=saved.offenderEmployees||(saved.offenderEmployee?[saved.offenderEmployee]:[]);$("offenderEmployeeCount").value=String(Math.max(1,Math.min(20,Number(saved.offenderEmployeeCount)||savedOffenders.length||1)));renderOffenderEmployeeFields(savedOffenders);$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=String(Math.max(1,Math.min(200,Number(saved.itemCount)||1)));
-  draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;currentItem=draftItems.length+1;
+  draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;restoreAssessmentFeeData(saved.assessmentFeeFields);currentItem=draftItems.length+1;
   $("itemProgress").textContent="قلم شماره "+currentItem+" از "+($("assessmentMode").value==="single"?1:Math.max(1,Number($("itemCount").value)||1));
  }catch(err){console.warn("PAMS local draft restore failed",err);}
 }
@@ -752,6 +807,7 @@ async function addAssessmentFiles(fileList,input){
 $("assessmentAttachments").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentCamera").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentAttachmentNote").addEventListener("input",()=>{assessmentAttachmentNote=$("assessmentAttachmentNote").value;persistDraft();});
+assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("input",()=>{renderAssessmentFeePreview();persistDraft();}));assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("change",()=>{renderAssessmentFeePreview();persistDraft();}));renderAssessmentFeePreview();
 
 async function loadAssessmentDeclarationPicker(){
  const label=$("assessmentDeclarationPickerLabel"),select=$("assessmentDeclarationPicker");
@@ -821,7 +877,7 @@ $("finishAssessment").addEventListener("click",async()=>{
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
  const now=new Date();
- const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployees:offenderEmployees.map(person=>({...person})),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
+ const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployees:offenderEmployees.map(person=>({...person})),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),assessmentFeeData:collectAssessmentFeeData(),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
  try{
   if(window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"){
    await window.pamsDesktop.saveAssessment(record);
@@ -833,7 +889,7 @@ $("finishAssessment").addEventListener("click",async()=>{
  $("assessmentSummary").innerHTML=`<b>${window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"?"سنجش در پایگاه داده محلی SQLite این دستگاه ثبت شد.":"سنجش در حافظه محلی مرورگر ثبت شد."}</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد کارمندان متخلف: ${offenderEmployees.length}<br>${offenderEmployees.map((person,index)=>"کارمند "+(index+1)+": "+escapeHTML(person.name)+" ولد "+escapeHTML(person.fatherName)+" · نمبر سوانح: "+escapeHTML(person.personnelNo)+" · مدیریت: "+escapeHTML(person.management)+" · بخش: "+escapeHTML(person.department)).join("<br>")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
  draftItems=[];assessmentAttachments=[];assessmentAttachmentNote="";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value="";if($("assessmentAttachments"))$("assessmentAttachments").value="";renderAssessmentAttachments();currentItem=1;clearItem();
  ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");$("offenderEmployeeCount").value="1";renderOffenderEmployeeFields();
- $("assessmentMode").value="single";$("itemCount").value="1";updateAssessmentMode();localStorage.removeItem(DRAFT_KEY);
+ $("assessmentMode").value="single";$("itemCount").value="1";resetAssessmentFeeFields();updateAssessmentMode();localStorage.removeItem(DRAFT_KEY);
  $("itemProgress").textContent="قلم شماره ۱ از ۱";
  renderItems();renderArchive();
  $("newAssessment").addEventListener("click",()=>{$("assessmentSummary").hidden=true;window.scrollTo({top:0,behavior:"smooth"});});

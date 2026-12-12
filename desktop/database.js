@@ -188,7 +188,7 @@ function listAssessmentRecords(db) {
 function getAssessmentRecord(db,id) {
   const row=db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus FROM pams_assessment_records r WHERE r.id=?").get(id);
   if(!row)return null;
-  try{row.offenderEmployee=JSON.parse(row.offenderEmployeeJson||"{}");}catch(e){row.offenderEmployee={};}delete row.offenderEmployeeJson;
+  try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;
   const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
   return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }

@@ -266,3 +266,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Electron interactive runtime and Windows installer testing remain outstanding.
 
 - CI verification: GitHub Actions run 48980033448 completed successfully with 128 tests passed and zero failures. It includes a live SQLite initialization/save/list/detail test for one assessment containing 200 register items, plus item-specific offender association validation. A later browser-archive rendering adjustment is covered by a follow-up test run still pending.
+
+## Offline database backup milestone — 2026-12-12
+- Desktop backup button now creates a consistent SQLite snapshot using `VACUUM INTO`, verifies the snapshot with `PRAGMA integrity_check`, checks required PAMS tables and schema version, and saves it through the native Windows file dialog.
+- Desktop restore is administrator-only. It validates the selected backup before changing the active database, stages a copy, preserves the current database as a pre-restore rollback file, reopens/migrates the restored database, invalidates existing sessions, and requires users to sign in again.
+- If restore initialization fails, the handler attempts to restore the pre-restore database and reopen it. The previous database file is retained after successful restore as an additional recovery copy.
+- Browser preview keeps its separate JSON/localStorage backup behavior; desktop backup operates on the SQLite database.
+- Backup files contain sensitive business data and are not encrypted in this version. The UI warns users to store them securely. OS-protected device/messaging keys may not be portable to a different Windows account or computer.
+- Automated backup tests verify SQLite snapshot creation, integrity/schema validation, rejection of invalid files, and administrator-only IPC exposure. GitHub Actions run 48980425678 passed 131 tests with zero failures.
+- Important remaining verification: native Windows file dialogs, actual restore/rollback behavior, and end-to-end backup/restore against a real Electron profile still require a Windows runtime test. Do not treat backup/restore as production-certified yet.

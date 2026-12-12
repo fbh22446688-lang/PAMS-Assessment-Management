@@ -193,3 +193,10 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The workbook sample lists 1,000 AFN per T1. The UI does not prefill this value; operator enters the rate and count. It remains a draft input pending official tariff confirmation.
 - T1 service fee is distinct from land/warehouse fee and contributes separately to the assessment fee total. Main-process recalculation and SQLite snapshot persistence use the shared fee calculation result.
 - Automated unit coverage verifies multiplication, inclusion in total, and invalid count/amount rejection. Electron UI runtime verification remains outstanding.
+
+
+## Education-aid and tire/axle fee calculations (2026-12-12)
+- Added education-aid fee as a single per-declaration amount and tire/axle fee as an operator-entered per-pair amount multiplied by the entered tire-pair quantity.
+- The workbook sample shows 200 AFN per declaration for education aid and 250 AFN per tire pair. The UI defaults all amounts and quantities to zero; sample rates are explanatory only and are not automatically charged pending official confirmation.
+- Both fees are included in the shared calculation bundle, independently recalculated in Electron main process, and persisted with the assessment fee snapshot.
+- Automated tests cover quantity multiplication, bounds, and inclusion in the assessment total. Electron runtime verification remains outstanding.

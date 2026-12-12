@@ -3,7 +3,12 @@ const dgram=require("node:dgram");
 const os=require("node:os");
 const crypto=require("node:crypto");
 const {createDiscoveryPacket,parseDiscoveryPacket}=require("../domain/lan-discovery");
-const PORT=41234,INTERVAL_MS=5000,PEER_TTL_MS=30000;
+const PORT=41234,INTERVAL_MS=5000,PEER_TTL_MS=30000,MAX_PEERS=128,MAX_SEEN_NONCES=2048;
+function rememberBounded(map,key,value,limit){
+ if(map.has(key))map.delete(key);
+ while(map.size>=limit){const oldest=map.keys().next().value;if(oldest===undefined)break;map.delete(oldest);}
+ map.set(key,value);
+}
 function getBroadcastAddresses(){
  const result=new Set(["255.255.255.255"]);
  for(const entries of Object.values(os.networkInterfaces()))for(const item of entries||[]){
@@ -33,12 +38,12 @@ function startLanDiscovery(options={}){
    const peer=parseDiscoveryPacket(message,rinfo.address,instanceId);
    const nonce=JSON.parse(message.toString("utf8")).nonce;
    const replayKey=peer.instanceId+":"+nonce;if(seenNonces.has(replayKey))return;
-   seenNonces.set(replayKey,Date.now());
-   peers.set(peer.instanceId,peer);
+   rememberBounded(seenNonces,replayKey,Date.now(),MAX_SEEN_NONCES);
+   rememberBounded(peers,peer.instanceId,peer,MAX_PEERS);
   }catch{}
  });
  socket.on("error",()=>{});
  socket.bind(PORT,"0.0.0.0",()=>{if(closed)return;try{socket.setBroadcast(true);}catch{}publish();timer=setInterval(publish,INTERVAL_MS);});
  return Object.freeze({instanceId,list:()=>[...peers.values()].sort((a,b)=>b.lastSeenAt.localeCompare(a.lastSeenAt)),close:()=>{if(closed)return;closed=true;if(timer)clearInterval(timer);try{socket.close();}catch{}}});
 }
-module.exports={PORT,INTERVAL_MS,PEER_TTL_MS,getBroadcastAddresses,startLanDiscovery};
+module.exports={PORT,INTERVAL_MS,PEER_TTL_MS,MAX_PEERS,MAX_SEEN_NONCES,rememberBounded,getBroadcastAddresses,startLanDiscovery};

@@ -25,6 +25,8 @@ test("global search reaches SQLite through a narrow preload IPC method", () => {
   assert.match(main, /ipcMain\.handle\("pams:search:all"/);
   assert.match(main, /searchAllRecords \} = require\("\.\/database"\)/);
   assert.match(database, /function searchAllRecords\(db, filters = \{\}\)/);
+  assert.match(database, /کارمندان متخلف:/);
+  assert.match(database, /record\.offenderEmployees/);
   for (const table of ["companies", "declarations", "pams_assessment_records", "pams_duty_comparison_snapshots", "audit_events", "employees", "violations", "payments"]) {
     assert.ok(database.includes('FROM ' + table) || database.includes('FROM ' + table + ' '), "missing search source " + table);
   }

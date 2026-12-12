@@ -19,6 +19,73 @@ const modules = {
  settings:["تنظیمات سیستم","تنظیم زبان، تاریخ، واحد پول، ساختار اداری و پارامترهای مصوب."],
  dashboard:["داشبورد مدیریتی","نمای کلی فعالیت‌ها."]
 };
+
+const MASTER_KEYS={companies:"pams_companies_v1",declarations:"pams_declarations_v1",events:"pams_activity_log_v1"};
+function readMaster(key){try{const v=JSON.parse(localStorage.getItem(MASTER_KEYS[key])||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function writeMaster(key,rows){localStorage.setItem(MASTER_KEYS[key],JSON.stringify(rows));}
+function logMaster(action,detail){try{const a=JSON.parse(localStorage.getItem(MASTER_KEYS.events)||"[]");a.push({at:new Date().toLocaleString("fa-AF"),action,detail});localStorage.setItem(MASTER_KEYS.events,JSON.stringify(a.slice(-300)));}catch(e){console.warn("PAMS log write failed",e);}}
+function renderMasterModule(key){
+ const root=$("modulePage").querySelector(".module-placeholder");
+ if(!root)return;
+ if(key!=="companies"&&key!=="declarations")return;
+ const isCo=key==="companies";
+ const title=isCo?"ثبت شرکت / واردکننده":"ثبت اظهارنامه گمرکی";
+ const fields=isCo?[
+  ["name","نام شرکت / واردکننده","text","نام کامل شرکت را وارد کنید"],
+  ["license","شماره جواز فعالیت","text","شماره جواز"],
+  ["tin","شماره تشخیصیه مالیاتی","text","TIN"],
+  ["phone","شماره تماس","tel","شماره تماس"],
+  ["address","آدرس / ولایت","text","آدرس شرکت"]
+ ]:[
+  ["number","شماره اظهارنامه","text","شماره اظهارنامه گمرکی"],
+  ["company","شرکت / واردکننده","select",""],
+  ["customs","گمرک مربوط","text","نام گمرک"],
+  ["date","تاریخ اظهارنامه","text","مثلاً ۱۴۰۵/۰۹/۲۵"],
+  ["status","وضعیت سند","selectStatus",""]
+ ];
+ const rows=readMaster(key);
+ const fieldHTML=fields.map(([id,label,type,ph])=>{
+  if(type==="select")return '<label>'+label+'<select id="master-'+id+'"><option value="">انتخاب شرکت</option>'+readMaster("companies").map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("")+'</select></label>';
+  if(type==="selectStatus")return '<label>'+label+'<select id="master-'+id+'"><option>ثبت‌شده</option><option>در حال بررسی</option><option>بیرون‌نویس‌شده</option><option>تکمیل‌شده</option></select></label>';
+  return '<label>'+label+'<input id="master-'+id+'" type="'+type+'" placeholder="'+ph+'"></label>';
+ }).join("");
+ root.className="panel module-placeholder master-module";
+ root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>'+title+'</h3><p>اطلاعات در همین مرورگر ذخیره می‌شود؛ هنوز پایگاه داده مرکزی فعال نیست.</p></div><span class="tag warning">ذخیره محلی</span></div>'+
+ '<form id="masterForm"><div class="form-grid">'+fieldHTML+'</div><label class="wide-label">یادداشت<textarea id="master-note" rows="2" placeholder="یادداشت اختیاری"></textarea></label><div class="assessment-actions"><button type="button" class="outline-btn" id="masterCancel" hidden>لغو ویرایش</button><button class="primary-btn" id="masterSave" type="submit">ثبت اطلاعات</button></div></form>'+
+ '<div class="panel-title"><div><h3>فهرست ثبت‌شده</h3><p>تعداد رکوردها: '+rows.length+'</p></div><input class="search-input" id="masterSearch" placeholder="جستجو..."></div>'+
+ '<div class="table-scroll"><table><thead><tr>'+(isCo?'<th>نام شرکت</th><th>جواز</th><th>TIN</th><th>تماس</th><th>آدرس</th>':'<th>اظهارنامه</th><th>شرکت</th><th>گمرک</th><th>تاریخ</th><th>وضعیت</th>')+'<th>عملیات</th></tr></thead><tbody id="masterRows"></tbody></table></div>'+
+ '<div class="notice">توجه: این اطلاعات تنها در حافظه مرورگر و دستگاه فعلی ذخیره می‌شود. برای استفاده رسمی و مشترک میان کارمندان، بعداً باید پایگاه داده و ورود امن کاربران وصل شود.</div>';
+ let editId=null;
+ const form=$("masterForm");
+ function draw(filter=""){
+  const list=readMaster(key).filter(r=>JSON.stringify(r).toLowerCase().includes(filter.toLowerCase()));
+  $("masterRows").innerHTML=list.map(r=>'<tr>'+(isCo?'<td>'+escapeHTML(r.name)+'</td><td>'+escapeHTML(r.license||"—")+'</td><td>'+escapeHTML(r.tin||"—")+'</td><td>'+escapeHTML(r.phone||"—")+'</td><td>'+escapeHTML(r.address||"—")+'</td>':'<td>'+escapeHTML(r.number)+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(r.customs||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.status||"—")+'</td>')+'<td><button type="button" class="text-btn" data-master-edit="'+escapeHTML(r.id)+'">ویرایش</button><button type="button" class="text-btn" data-master-delete="'+escapeHTML(r.id)+'">حذف</button></td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">هنوز رکوردی ثبت نشده است.</td></tr>';
+ }
+ function reset(){editId=null;form.reset();$("masterSave").textContent="ثبت اطلاعات";$("masterCancel").hidden=true;}
+ form.addEventListener("submit",e=>{
+  e.preventDefault();
+  const obj={id:editId||("PAMS-"+Date.now()),note:$("master-note").value.trim(),updatedAt:new Date().toISOString()};
+  if(isCo){obj.name=$("master-name").value.trim();obj.license=$("master-license").value.trim();obj.tin=$("master-tin").value.trim();obj.phone=$("master-phone").value.trim();obj.address=$("master-address").value.trim();if(!obj.name){alert("نام شرکت الزامی است.");return;}}
+  else{obj.number=$("master-number").value.trim();obj.companyId=$("master-company").value;obj.companyName=readMaster("companies").find(c=>c.id===obj.companyId)?.name||"";obj.customs=$("master-customs").value.trim();obj.date=$("master-date").value.trim();obj.status=$("master-status").value;if(!obj.number){alert("شماره اظهارنامه الزامی است.");return;}if(!obj.companyId){alert("ابتدا شرکت را انتخاب کنید. اگر فهرست خالی است، نخست شرکت را ثبت کنید.");return;}}
+  const all=readMaster(key);if(editId){const i=all.findIndex(x=>x.id===editId);if(i>=0)all[i]=obj;}else all.push(obj);
+  try{writeMaster(key,all);logMaster(isCo?"ثبت/ویرایش شرکت":"ثبت/ویرایش اظهارنامه",isCo?obj.name:obj.number);reset();draw($("masterSearch").value);$("modulePage").querySelector(".panel-title p").textContent="اطلاعات ذخیره شد · تعداد رکوردها: "+all.length;}
+  catch(err){alert("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+ });
+ $("masterCancel").addEventListener("click",reset);
+ $("masterSearch").addEventListener("input",e=>draw(e.target.value));
+ $("masterRows").addEventListener("click",e=>{
+  const edit=e.target.closest("[data-master-edit]"),del=e.target.closest("[data-master-delete]");
+  if(edit){const r=readMaster(key).find(x=>x.id===edit.dataset.masterEdit);if(!r)return;editId=r.id;
+   if(isCo){["name","license","tin","phone","address"].forEach(k=>$("master-"+k).value=r[k]||"");}
+   else{$("master-number").value=r.number;$("master-company").value=r.companyId;$("master-customs").value=r.customs||"";$("master-date").value=r.date||"";$("master-status").value=r.status||"ثبت‌شده";}
+   $("master-note").value=r.note||"";$("masterSave").textContent="ذخیره تغییرات";$("masterCancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  if(del){if(!confirm("آیا از حذف این رکورد مطمئن هستید؟"))return;const all=readMaster(key).filter(x=>x.id!==del.dataset.masterDelete);writeMaster(key,all);logMaster(isCo?"حذف شرکت":"حذف اظهارنامه",del.dataset.masterDelete);draw($("masterSearch").value);}
+ });
+ draw();
+}
+
 function renderRecords(query=""){
  const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
  body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
@@ -33,7 +100,7 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];renderMasterModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));

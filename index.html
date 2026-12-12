@@ -326,7 +326,7 @@
         <div class="step-head"><div><h3>۳. اقلام ذخیره‌شده موقت</h3><p>پس از تکمیل همه اقلام، خلاصه سنجش را مرور کنید.</p></div></div>
         <div class="table-scroll"><table><thead><tr><th>قلم</th><th>کود تعرفه</th><th>مقدار</th><th>ارزش اظهارشده</th><th>ارزش بررسی‌شده</th><th>اختلاف</th><th>عملیات</th></tr></thead><tbody id="itemsBody"><tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr></tbody></table></div>
         <section class="assessment-fee-section">
-          <div class="step-head"><div><h3>۴. فیس‌ها و معلومات T1</h3><p>تعداد وسایط، گزینه‌های فیس الکترونیک و معلومات رسم‌الارضیه را وارد کنید.</p></div><span class="tag warning">مبالغ نیازمند تأیید</span></div>
+          <div class="step-head"><div><h3>۴. فیس‌ها و معلومات T1</h3><p>تعداد وسایط، فیس خدمات T1، گزینه‌های فیس الکترونیک و معلومات رسم‌الارضیه را وارد کنید.</p></div><span class="tag warning">مبالغ نیازمند تأیید</span></div>
           <div class="form-grid">
             <label>تعداد وسایط<input id="assessmentVehicleCount" type="number" min="1" max="1000" step="1" value="1"></label>
             <label>حق‌الوزن فی واسطه (افغانی)<input id="assessmentScaleFee" type="number" min="0" step="1" value="0"></label>
@@ -339,13 +339,15 @@
               <label><input type="checkbox" id="assessmentElectronicIncludeForm"> فیس فورم</label>
               <label><input type="checkbox" id="assessmentElectronicIncludeAttachment"> فیس ضمیمه</label>
             </fieldset>
+            <label>تعداد T1<input id="assessmentT1Count" type="number" min="0" max="1000" step="1" value="0"></label>
+            <label>فیس خدمات فی T1 (افغانی)<input id="assessmentT1ServiceFee" type="number" min="0" step="1" value="0"></label>
             <label>تاریخ ثبت T1 (هجری شمسی)<input id="assessmentT1StartDate" placeholder="مثلاً ۱۴۰۴/۱/۱"></label>
             <label>تاریخ خروج T1 (هجری شمسی)<input id="assessmentT1EndDate" placeholder="مثلاً ۱۴۰۴/۲/۳۰"></label>
             <label>روزهای معاف از رسم‌الارضیه<input id="assessmentExemptDays" type="number" min="0" step="1" value="0"></label>
             <label>مبلغ مبنای رسم‌الارضیه (افغانی)<input id="assessmentLandBaseAfn" type="number" min="0" step="1" value="0"></label>
             <label>نرخ روزانه رسم‌الارضیه (فیصدی)<input id="assessmentLandDailyRate" type="number" min="0" max="100" step="0.01" value="0"></label>
           </div>
-          <div class="notice">این مبالغ در این مرحله ورودی محاسباتی و قابل بررسی‌اند؛ نرخ رسمی یا جدول مصوب محسوب نمی‌شوند. برای محاسبه رسم‌الارضیه، مبلغ مبنا و نرخ تأییدشده را وارد کنید. روزهای معاف از مجموع روزهای سپری‌شده کم می‌شود؛ روز خروج به‌صورت شامل محاسبه نمی‌شود.</div>
+          <div class="notice">فیس خدمات T1 در نمونه فورم ۱٬۰۰۰ افغانی فی T1 درج شده است؛ مبلغ و تعداد را دستی وارد کنید. این مقدار تا تأیید سند رسمی صرفاً پیش‌نویس است. سایر مبالغ نیز در این مرحله ورودی محاسباتی و قابل بررسی‌اند و نرخ رسمی یا جدول مصوب محسوب نمی‌شوند. برای محاسبه رسم‌الارضیه، مبلغ مبنا و نرخ تأییدشده را وارد کنید. روزهای معاف از مجموع روزهای سپری‌شده کم می‌شود؛ روز خروج به‌صورت شامل محاسبه نمی‌شود.</div>
           <div id="assessmentFeePreview" class="summary-box" aria-live="polite">مجموع فیس‌های واردشده: ۰ افغانی</div>
         </section>
         <div class="step-head"><div><h3>۵. ضمایم و توضیحات مستند سنجش</h3><p>برای اثبات و بررسی صحت سنجش، اسناد مربوط مانند تشریح T1 را ضمیمه کنید.</p></div></div>

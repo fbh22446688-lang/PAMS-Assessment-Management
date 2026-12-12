@@ -39,7 +39,7 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   listCompanies: (search) => ipcRenderer.invoke("pams:companies:list", search),
   importLegacyEmployeePaymentRecords: (payload) => ipcRenderer.invoke("pams:legacy:import-employee-payments", payload),
   importLegacyViolationRecords: (records) => ipcRenderer.invoke("pams:legacy:import-violations", records),
-  listViolations: () => ipcRenderer.invoke("pams:violations:list"),
+  listViolations: (purpose) => ipcRenderer.invoke("pams:violations:list", purpose),
   saveViolation: (record) => ipcRenderer.invoke("pams:violations:save", record),
   listEmployees: (search) => ipcRenderer.invoke("pams:employees:list", search),
   saveEmployee: (employee) => ipcRenderer.invoke("pams:employees:save", employee),

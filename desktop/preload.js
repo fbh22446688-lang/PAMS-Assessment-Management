@@ -4,6 +4,9 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   listCompanies: (search) => ipcRenderer.invoke("pams:companies:list", search),
   saveCompany: (company) => ipcRenderer.invoke("pams:companies:save", company),
   deleteCompany: (id) => ipcRenderer.invoke("pams:companies:delete", id),
+  listDeclarations: (search) => ipcRenderer.invoke("pams:declarations:list", search),
+  saveDeclaration: (declaration) => ipcRenderer.invoke("pams:declarations:save", declaration),
+  deleteDeclaration: (id) => ipcRenderer.invoke("pams:declarations:delete", id),
   saveAssessment: (record) => ipcRenderer.invoke("pams:assessments:save", record),
   listAssessments: () => ipcRenderer.invoke("pams:assessments:list"),
   getAssessment: (id) => ipcRenderer.invoke("pams:assessments:get", id)

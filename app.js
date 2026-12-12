@@ -475,8 +475,10 @@ function renderAssessmentAttachments(){
 $("assessmentAttachments").addEventListener("change",async e=>{
  const selected=Array.from(e.target.files||[]);
  for(const file of selected){
-  if(file.size>5*1024*1024){alert("هر ضمیمه باید حداکثر ۵ مگابایت باشد: "+file.name);continue;}
-  if(assessmentAttachments.length>=10){alert("حداکثر ۱۰ ضمیمه برای هر سنجش مجاز است.");break;}
+  if(file.size>2*1024*1024){alert("هر ضمیمه باید حداکثر ۲ مگابایت باشد: "+file.name);continue;}
+  const usedBytes=assessmentAttachments.reduce((sum,x)=>sum+Number(x.size||0),0);
+  if(usedBytes+file.size>3*1024*1024){alert("مجموع حجم ضمایم هر سنجش نباید از ۳ مگابایت بیشتر شود.");break;}
+  if(assessmentAttachments.length>=5){alert("حداکثر ۵ ضمیمه برای هر سنجش مجاز است.");break;}
   if(assessmentAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue;}
   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=>null);
   if(dataUrl)assessmentAttachments.push({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl});

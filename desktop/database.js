@@ -1,33 +1,49 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 
-const MIGRATION_VERSION = 1;
-const MIGRATION_FILE = path.join(__dirname, "..", "database", "migrations", "001_initial.sql");
+const MIGRATION_VERSION = 2;
+const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
+
+function applyMigration(db, version, name, filename) {
+  const applied = db.prepare("SELECT 1 AS found FROM schema_migrations WHERE version = ?").get(version);
+  if (applied) return;
+  const sql = fs.readFileSync(path.join(MIGRATION_DIR, filename), "utf8");
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.exec(sql);
+    db.prepare("INSERT INTO schema_migrations (version, name) VALUES (?, ?)").run(version, name);
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
+}
 
 function initializeDatabase(userDataPath) {
   fs.mkdirSync(userDataPath, { recursive: true });
   const databasePath = path.join(userDataPath, "pams.sqlite");
   const db = new DatabaseSync(databasePath);
-
   db.exec("PRAGMA foreign_keys = ON;");
   db.exec("PRAGMA journal_mode = WAL;");
   db.exec("PRAGMA busy_timeout = 5000;");
-
-  const migrationSql = fs.readFileSync(MIGRATION_FILE, "utf8");
-  db.exec("BEGIN IMMEDIATE;");
   try {
-    db.exec(migrationSql);
-    db.prepare(
-      "INSERT OR IGNORE INTO schema_migrations (version, name) VALUES (?, ?)"
-    ).run(MIGRATION_VERSION, "001_initial");
-    db.exec("COMMIT;");
+    const initialSql = fs.readFileSync(path.join(MIGRATION_DIR, "001_initial.sql"), "utf8");
+    db.exec("BEGIN IMMEDIATE;");
+    try {
+      db.exec(initialSql);
+      db.prepare("INSERT OR IGNORE INTO schema_migrations (version, name) VALUES (?, ?)").run(1, "001_initial");
+      db.exec("COMMIT;");
+    } catch (error) {
+      db.exec("ROLLBACK;");
+      throw error;
+    }
+    applyMigration(db, 2, "002_assessment_evidence", "002_assessment_evidence.sql");
   } catch (error) {
-    db.exec("ROLLBACK;");
     db.close();
     throw error;
   }
-
   return db;
 }
 
@@ -36,7 +52,7 @@ function listCompanies(db, search = "") {
   return db.prepare("SELECT id, name, license_number AS license, tin, phone, address, created_at AS createdAt, updated_at AS updatedAt FROM companies WHERE (? = '' OR name LIKE ? OR license_number LIKE ? OR tin LIKE ?) ORDER BY name COLLATE NOCASE").all(term, "%" + term + "%", "%" + term + "%", "%" + term + "%");
 }
 function saveCompany(db, input) {
-  const id = input.id || require("node:crypto").randomUUID();
+  const id = input.id || crypto.randomUUID();
   const now = new Date().toISOString();
   const existing = db.prepare("SELECT id FROM companies WHERE id = ?").get(id);
   if (existing) {
@@ -44,7 +60,7 @@ function saveCompany(db, input) {
   } else {
     db.prepare("INSERT INTO companies (id,name,license_number,tin,phone,address,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(id,input.name,input.license||null,input.tin||null,input.phone||null,input.address||null,now,now);
   }
-  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'company',?,'success',?)").run(require("node:crypto").randomUUID(),existing?"company.update":"company.create",id,JSON.stringify({name:input.name}));
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'company',?,'success',?)").run(crypto.randomUUID(),existing?"company.update":"company.create",id,JSON.stringify({name:input.name}));
   return db.prepare("SELECT id,name,license_number AS license,tin,phone,address,created_at AS createdAt,updated_at AS updatedAt FROM companies WHERE id=?").get(id);
 }
 function deleteCompany(db, id) {
@@ -52,27 +68,64 @@ function deleteCompany(db, id) {
     const error = new Error("COMPANY_HAS_DECLARATIONS"); error.code = "COMPANY_HAS_DECLARATIONS"; throw error;
   }
   const result=db.prepare("DELETE FROM companies WHERE id=?").run(id);
-  if(Number(result.changes)>0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'company.delete','company',?,'success')").run(require("node:crypto").randomUUID(),id);
+  if(Number(result.changes)>0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'company.delete','company',?,'success')").run(crypto.randomUUID(),id);
   return Number(result.changes)>0;
+}
+
+const ALLOWED_MIME = new Set(["image/jpeg","image/png","image/webp","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+function parseEvidenceFile(file) {
+  if (!file || typeof file !== "object" || typeof file.dataUrl !== "string") throw new Error("INVALID_EVIDENCE_FILE");
+  const match = /^data:([a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(file.dataUrl);
+  if (!match || !ALLOWED_MIME.has(match[1])) throw new Error("UNSUPPORTED_EVIDENCE_TYPE");
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 2 * 1024 * 1024) throw new Error("EVIDENCE_FILE_SIZE_LIMIT");
+  const filename = path.basename(String(file.name || "evidence")).replace(/[\r\n\0]/g, "_").slice(0, 180);
+  if (!filename) throw new Error("INVALID_EVIDENCE_FILENAME");
+  return { id: crypto.randomUUID(), filename, mimeType: match[1], buffer, sha256: crypto.createHash("sha256").update(buffer).digest("hex") };
+}
+function saveAssessmentRecord(db, input) {
+  if (!input || typeof input !== "object" || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("INVALID_ASSESSMENT");
+  const note = String(input.attachmentNote || "").trim();
+  const rawFiles = Array.isArray(input.attachments) ? input.attachments : [];
+  if (rawFiles.length > 5) throw new Error("TOO_MANY_EVIDENCE_FILES");
+  const files = rawFiles.map(parseEvidenceFile);
+  const totalBytes = files.reduce((sum, file) => sum + file.buffer.length, 0);
+  if (totalBytes > 3 * 1024 * 1024) throw new Error("TOTAL_EVIDENCE_SIZE_LIMIT");
+  if (!files.length && !note) throw new Error("ASSESSMENT_EVIDENCE_REQUIRED");
+  const id = String(input.id || crypto.randomUUID()).slice(0, 80);
+  const savedAt = String(input.savedAt || new Date().toISOString()).slice(0, 40);
+  const savedAtText = String(input.savedAtText || savedAt).slice(0, 100);
+  const itemsJson = JSON.stringify(input.items);
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note) VALUES (?,?,?,?,?,?,?,?,?,?)")
+      .run(id,String(input.caseNo||"").slice(0,120),String(input.declarationNo||"").slice(0,120),String(input.companyName||"").slice(0,200),savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note);
+    const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
+    for (const file of files) insertFile.run(file.id,id,file.filename,file.mimeType,file.buffer.length,file.sha256,file.buffer);
+    db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.finalize', 'assessment', ?, 'success', ?)")
+      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note)}));
+    db.exec("COMMIT;");
+  } catch (error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
+  return getAssessmentRecord(db,id);
+}
+function listAssessmentRecords(db) {
+  return db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,attachment_note AS attachmentNote,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r ORDER BY saved_at DESC").all();
+}
+function getAssessmentRecord(db,id) {
+  const row=db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,items_json AS itemsJson,attachment_note AS attachmentNote FROM pams_assessment_records WHERE id=?").get(id);
+  if(!row)return null;
+  const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
+  return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+file.file_data.toString("base64")}))};
 }
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
-  const row = db.prepare(
-    "SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations"
-  ).get();
-  const tableCount = db.prepare(
-    "SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'"
-  ).get();
-  return {
-    ready: true,
-    schemaVersion: Number(row.version),
-    tableCount: Number(tableCount.count),
-    database: "SQLite"
-  };
+  const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();
+  const tableCount = db.prepare("SELECT COUNT(*) AS count FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").get();
+  return { ready: true, schemaVersion: Number(row.version), tableCount: Number(tableCount.count), database: "SQLite" };
 }
+function closeDatabase(db) { db.close(); }
 
-function closeDatabase(db) {
-  db.close();
-}
-
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord };

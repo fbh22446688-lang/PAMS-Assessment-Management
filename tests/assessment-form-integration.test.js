@@ -23,7 +23,7 @@ test("assessment form loads the shared rules and includes the fee/T1 input contr
     "assessmentSoilType", "assessmentSoilFee", "assessmentElectronicFormFee",
     "assessmentElectronicAttachmentFee", "assessmentElectronicIncludeForm",
     "assessmentElectronicIncludeAttachment", "assessmentT1StartDate",
-    "assessmentT1EndDate", "assessmentLandBaseAfn", "assessmentLandDailyRate",
+    "assessmentT1EndDate", "assessmentExemptDays", "assessmentLandBaseAfn", "assessmentLandDailyRate",
     "assessmentFeePreview"
   ]) assert.ok(html.includes('id="' + id + '"'), "missing control " + id);
 });

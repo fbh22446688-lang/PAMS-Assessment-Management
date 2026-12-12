@@ -149,3 +149,7 @@
 .assessment-employee-section{margin:0 0 20px;padding:18px;border:1px solid #e8c77f;border-right:4px solid var(--amber);border-radius:10px;background:linear-gradient(135deg,#fffaf0,#fff)}
 .assessment-employee-section .step-head{margin-bottom:14px}.assessment-employee-section input{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:10px;font:inherit;background:var(--white);color:var(--ink)}.assessment-employee-section label{display:grid;gap:6px;color:var(--muted);font-size:11px}
 body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
+
+.assessment-employee-section{margin:0 0 20px;padding:18px;border:1px solid #e8c77f;border-right:4px solid var(--amber);border-radius:10px;background:linear-gradient(135deg,#fffaf0,#fff)}
+.assessment-employee-section .step-head{margin-bottom:14px}.assessment-employee-section input{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:10px;font:inherit;background:var(--white);color:var(--ink)}.assessment-employee-section label{display:grid;gap:6px;color:var(--muted);font-size:11px}
+body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}

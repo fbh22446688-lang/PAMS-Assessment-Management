@@ -223,3 +223,14 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added an automated lifecycle test covering admin-only creation, draft invisibility to effective tariff lookup, approval, effective dates, invalid values and repeat-approval rejection.
 - Important limitation: this is a backend foundation only. There is not yet an administrator tariff screen, and approved tariff values are not yet wired into the assessment form's amount inputs. No workbook sample rates were seeded or assumed to be official.
 - CI and Electron runtime verification for migration 014 and the tariff lifecycle test remain pending.
+
+
+## 2026-12-12 — Tariff administration interface
+- Added a desktop-only administrator tariff management screen under System Settings.
+- The screen creates tariff drafts with fee code, label, unit, AFN amount, effective date and source/decision notes.
+- Amounts are converted to integer pul units before calling the existing main-process API.
+- Drafts and approved versions are displayed with version/status; approval requires explicit confirmation.
+- Main-process IPC and database continue to enforce administrator-only creation/approval; the UI is not treated as a security boundary.
+- The screen warns that a draft is not an official tariff and unverified workbook sample values must not be approved.
+- The tariff catalogue is not yet wired into assessment calculations. No sample workbook amounts have been seeded as official.
+- Electron runtime verification and CI for this UI change remain outstanding.

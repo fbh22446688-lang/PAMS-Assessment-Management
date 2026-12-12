@@ -88,13 +88,13 @@ $("resetItem").addEventListener("click",clearItem);
 $("saveItem").addEventListener("click",()=>{
  const total=Math.max(1,Math.min(100,Number($("itemCount").value)||1));
  if(!requiredItemValues()){alert("لطفاً شرح قلم، کود تعرفه، مقدار و ارزش‌های اظهارشده و بررسی‌شده را تکمیل کنید.");return;}
- if(draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
+ if(editingIndex<0&&draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
  const item={name:$("itemName").value.trim(),tariff:$("tariffCode").value.trim(),quantity:$("quantity").value,declared:$("declaredValue").value,assessed:$("assessedValue").value,coefficient:$("approvedCoefficient").value,note:$("itemNote").value};
  if(editingIndex>=0){draftItems[editingIndex]=item;}else{draftItems.push(item);}
  renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
  if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
 });
-$("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);persistDraft();});
+$("itemCount").addEventListener("change",()=>{let total=Math.max(1,Math.min(100,Number($("itemCount").value)||1));if(total<draftItems.length){total=draftItems.length;alert("تعداد اقلام نمی‌تواند از اقلام ثبت‌شده کمتر باشد. ابتدا اقلام اضافی را حذف کنید.");}$("itemCount").value=total;$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+total;persistDraft();});
 ["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));
 function readArchive(){
  try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}

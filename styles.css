@@ -230,3 +230,12 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .network-device small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
 .network-divider{height:1px;background:var(--line);margin:22px 0}
 @media(max-width:650px){.network-toolbar{align-items:stretch;flex-direction:column}.network-device{align-items:flex-start;flex-direction:column}}
+
+.network-pairing{display:grid;gap:10px;padding:14px;margin:16px 0;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.network-pairing h4{margin:0}
+.network-pairing p{margin:0;color:var(--muted);font-size:11px;line-height:1.8}
+.network-pairing textarea,.network-pairing input{width:100%;padding:10px;border:1px solid var(--line);border-radius:7px;background:var(--white);color:var(--ink);font:12px/1.5 monospace;resize:vertical}
+.network-pairing form{display:grid;gap:9px;padding-top:12px;border-top:1px solid var(--line)}
+.network-pairing label{display:grid;gap:6px;font-size:11px;color:var(--muted)}
+.network-pairing form input{font:inherit}
+.network-pairing small{line-height:1.8}

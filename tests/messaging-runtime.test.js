@@ -50,7 +50,7 @@ test("group messages and encrypted attachments are available only to conversatio
   assert.equal(rows.length,1);
   assert.equal(rows[0].attachments[0].fileName,"test.pdf");
   const file=getMessageAttachment(x.db,"file-1",x.bob.id);
-  assert.deepEqual(file.encryptedData,encryptedData);
+  assert.deepEqual(Buffer.from(file.encryptedData),encryptedData);
   assert.throws(()=>getMessageAttachment(x.db,"file-1",x.outsider.id),/ATTACHMENT_ACCESS_DENIED/);
   assert.throws(()=>createGroupConversation(x.db,"گروه نامعتبر",[x.alice.id,x.alice.id],x.bob.id,"group"),/INVALID_GROUP_MEMBERS/);
   assert.ok(sent.id);

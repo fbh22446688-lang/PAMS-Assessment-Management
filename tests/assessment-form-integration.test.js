@@ -5,6 +5,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { DatabaseSync } = require("node:sqlite");
+const os = require("node:os");
+const databaseApi = require("../desktop/database");
 
 const root = path.join(__dirname, "..");
 const read = file => fs.readFileSync(path.join(root, file), "utf8");
@@ -86,6 +88,33 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
   }
 });
 
+test("assessment save, history list and detail preserve 200 per-item register rows", () => {
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-assessment-register-"));
+  let db;
+  try{
+    db=databaseApi.initializeDatabase(folder);
+    const offenders=[{name:"کارمند اول",fatherName:"ولد",personnelNo:"1001",management:"مدیریت بررسی",department:"بخش اول"}];
+    const items=Array.from({length:200},(_,index)=>({name:"قلم "+(index+1),goodsDescription:"شرح کامل جنس "+(index+1),tariff:"12345678",quantity:"1",declared:"100",assessed:"120"}));
+    const itemRegisterRows=items.map((item,index)=>({itemNumber:index+1,itemName:item.name,goodsDescription:item.goodsDescription,violationType:"HSC",offenderEmployees:offenders,writeOffUsd:"10.50",writeOffAfn:"700",paymentConfirmation:"تأیید شد",remarks:"یادداشت "+(index+1)}));
+    const saved=databaseApi.saveAssessmentRecord(db,{id:"PAMS-REGISTER-200",caseNo:"PCA-200",declarationNo:"",companyName:"شرکت آزمایشی",offenderEmployees:offenders,registerData:{tin:"TIN-1",ain:"AIN-1",declarationRegisteredAt:"1405/09/20",t1RegisteredAt:"1405/09/21",exitDate:""},items,itemRegisterRows,assessmentFeeData:{calculations:{totalAmountAfn:0}},attachmentNote:"آزمایش ثبت بدون ضمیمه با یادداشت توضیحی",attachments:[],difference:20});
+    assert.equal(saved.registerItems.length,200);
+    assert.equal(saved.registerItems[199].goodsDescription,"شرح کامل جنس 200");
+    assert.equal(saved.registerItems[199].offenderEmployees[0].personnelNo,"1001");
+    const listed=databaseApi.listAssessmentRecords(db);
+    assert.equal(listed.length,1);
+    assert.equal(listed[0].registerItems.length,200);
+    assert.equal(listed[0].registerItems[0].writeOffUsd,"10.50");
+    const reopened=databaseApi.getAssessmentRecord(db,"PAMS-REGISTER-200");
+    assert.equal(reopened.registerItems.length,200);
+    assert.equal(reopened.registerItems[199].remarks,"یادداشت 200");
+    assert.equal(reopened.tin,"TIN-1");
+    assert.equal(reopened.exitDate,"");
+  } finally {
+    if(db)db.close();
+    fs.rmSync(folder,{recursive:true,force:true});
+  }
+});
+
 test("assessment register history renders header fields once and each item as a child row", () => {
   const html=read("index.html");
   const app=read("app.js");
@@ -100,6 +129,10 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(main,/ASSESSMENT_REGISTER_ITEM_COUNT_MISMATCH/);
   assert.match(main,/INVALID_ASSESSMENT_REGISTER_AMOUNT_/);
   assert.match(html,/id="itemOffenderSelection"/);
+  assert.match(html,/id="itemGoodsDescription"/);
+  assert.match(app,/goodsDescription:\$\("itemGoodsDescription"\)\.value\.trim\(\)/);
+  assert.match(app,/itemName:item\.name,goodsDescription:item\.goodsDescription\|\|item\.name/);
+  assert.doesNotMatch(html,/<\\/select>\\s*<\\/select>/);
   assert.match(app,/offenderIndexes/);
   assert.match(app,/حداقل یک کارمند متخلف را برای این قلم انتخاب کنید/);
   assert.match(app,/currentItemOffenderIndexes/);

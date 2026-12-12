@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
+  calculatePerUnitFee,
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
   calculateLandFee,
@@ -22,6 +23,13 @@ test("vehicle fees multiply the approved per-vehicle amount by vehicle count", (
   assert.equal(result.totalAmountPul, 120000);
   assert.equal(result.totalAmountAfn, 1200);
   assert.throws(() => calculatePerVehicleFee({ amountPerVehiclePul: 400, vehicleCount: 0 }), /between 1 and 1000/);
+});
+
+test("per-unit fees multiply the operator-entered quantity", () => {
+  const result = calculatePerUnitFee({ amountPerUnitPul: 25000, quantity: 8, field: "tirePairCount" });
+  assert.equal(result.totalAmountAfn, 2000);
+  assert.equal(result.quantity, 8);
+  assert.throws(() => calculatePerUnitFee({ amountPerUnitPul: 25000, quantity: 10001 }), /10000/);
 });
 
 test("electronic fee 49 includes only the operator-selected components", () => {
@@ -107,6 +115,9 @@ test("assessment fee bundle calculates vehicle, selectable electronic and land f
     landDailyRatePercent: 0.5,
     t1Count: 2,
     t1ServiceFeeAfn: 1000,
+    educationAidFeeAfn: 200,
+    tirePairCount: 8,
+    tirePairFeeAfn: 250,
     exemptDays: 10
   });
   assert.equal(result.calculations.scale.totalAmountAfn, 800);
@@ -114,11 +125,13 @@ test("assessment fee bundle calculates vehicle, selectable electronic and land f
   assert.equal(result.calculations.soil.totalAmountAfn, 5000);
   assert.equal(result.calculations.electronic.totalAmountPul, 15000);
   assert.equal(result.calculations.t1Service.totalAmountAfn, 2000);
+  assert.equal(result.calculations.educationAid.totalAmountAfn, 200);
+  assert.equal(result.calculations.tirePairs.totalAmountAfn, 2000);
   assert.equal(result.calculations.land.calendarDays, 60);
   assert.equal(result.calculations.land.exemptDays, 10);
   assert.equal(result.calculations.land.chargeableDays, 50);
   assert.equal(result.calculations.land.amountAfn, 250);
-  assert.equal(result.calculations.totalAmountAfn, 8500);
+  assert.equal(result.calculations.totalAmountAfn, 10700);
 });
 
 test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete T1 data", () => {

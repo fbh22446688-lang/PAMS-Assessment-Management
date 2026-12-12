@@ -172,7 +172,7 @@ test("assessment register history renders header fields once and each item as a 
   const db=read("desktop/database.js");
   const main=read("desktop/main.js");
   for(const label of ["شماره سنجش","نام شرکت","TIN","نمبر ثبت اظهارنامه","تاریخ ثبت اظهارنامه","تاریخ ثبت T1","تاریخ خروج","شماره قلم","شرح اجناس","نوع تخلف","مشخصات کارمند متخلف","مبلغ کسرشده USD","مبلغ کسرشده AFN","تأییدیه پرداخت","ملاحظات"]) assert.ok(html.includes(label),"missing register column "+label);
-  assert.doesNotMatch(html,/\bAIN\b|AIN نمبر/);
+  assert.doesNotMatch(html,/\bAIN\b|AIN نمبر/); assert.doesNotMatch(app,/assessmentAin|\.ain\b/);
   assert.match(app,/escapeHTML\(r\.declarationNo\|\|"—"\)/);
   assert.match(app,/rowspan=/);
   assert.match(app,/registerItems/);

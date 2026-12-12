@@ -33,7 +33,8 @@ test("device identity survives encrypted-at-rest serialization and preserves its
  assert.equal(restored.fingerprint,original.fingerprint);
  const request=createPairingRequest(restored);
  assert.equal(verifyPairingRequest(request).fingerprint,original.fingerprint);
- assert.deepEqual(deriveConversationKey(original,createPairingRequest(createDeviceIdentity("peer-device")),"c1"),deriveConversationKey(restored,createPairingRequest(createDeviceIdentity("peer-device")),"c1"));
+ const peerRequest=createPairingRequest(createDeviceIdentity("peer-device"));
+ assert.deepEqual(deriveConversationKey(original,peerRequest,"c1"),deriveConversationKey(restored,peerRequest,"c1"));
 });
 test("stored device identity rejects malformed keys and wrong key types",()=>{
  assert.throws(()=>restoreDeviceIdentity("{"),/INVALID_STORED_DEVICE_IDENTITY/);

@@ -377,7 +377,7 @@ function listTariffVersions(db, includeDrafts = true) {
 }
 function listEffectiveTariffs(db, asOfDate) {
   const date=String(asOfDate||new Date().toISOString().slice(0,10));
-  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))throw new Error("INVALID_TARIFF_DATE");
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))throw new Error("INVALID_TARIFF_DATE");
   return db.prepare(`SELECT id,fee_code AS feeCode,label,unit,amount_pul AS amountPul,
     effective_from AS effectiveFrom,version_no AS versionNo
     FROM tariff_versions t WHERE status='approved' AND effective_from<=?
@@ -392,7 +392,7 @@ function saveTariffDraft(db,input,actorId) {
   const amountPul=input?.amountPul,effectiveFrom=String(input?.effectiveFrom||"");
   const notes=String(input?.notes||"").trim();
   if(!/^[A-Z0-9._-]{1,40}$/.test(feeCode)||label.length<2||label.length>160||unit.length<2||unit.length>60||
-    !Number.isSafeInteger(amountPul)||amountPul<0||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(effectiveFrom)||
+    !Number.isSafeInteger(amountPul)||amountPul<0||!/^(\d{4})-(\d{2})-(\d{2})$/.test(effectiveFrom)||
     Number.isNaN(Date.parse(effectiveFrom))||notes.length>1000)throw new Error("INVALID_TARIFF_DRAFT");
   const id=crypto.randomUUID(),now=new Date().toISOString();
   const versionNo=Number(db.prepare("SELECT COALESCE(MAX(version_no),0)+1 AS next FROM tariff_versions WHERE fee_code=?").get(feeCode).next);

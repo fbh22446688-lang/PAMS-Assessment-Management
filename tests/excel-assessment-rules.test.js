@@ -5,7 +5,8 @@ const {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
   calculateSelectableElectronicFee,
-  calculateCalendarDayDifference
+  calculateCalendarDayDifference,
+  calculateLandFee
 } = require("../domain/excel-assessment-rules");
 
 test("nearest whole AFN rounding uses half-up ties", () => {
@@ -68,4 +69,23 @@ test("Gregorian calendar mode remains explicit and validated", () => {
   assert.throws(() => calculateCalendarDayDifference({
     startDate: "1404/1/1", endDate: "1404/2/30", calendar: "unknown"
   }), /calendar must be/);
+});
+
+test("land fee uses elapsed Solar Hijri days and caller-supplied approved rate", () => {
+  const result = calculateLandFee({
+    basePul: 100000,
+    dailyRateBasisPoints: 50,
+    startDate: "1404/1/1",
+    endDate: "1404/2/30"
+  });
+  assert.equal(result.calendarDays, 60);
+  assert.equal(result.amountAfn, 300);
+  assert.equal(result.amountPul, 30000);
+  assert.equal(result.dailyRateBasisPoints, 50);
+  assert.throws(() => calculateLandFee({
+    basePul: 100000,
+    dailyRateBasisPoints: 50,
+    startDate: "1404/2/30",
+    endDate: "1404/1/1"
+  }), /on or after/);
 });

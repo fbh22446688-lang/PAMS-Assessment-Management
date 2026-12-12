@@ -54,6 +54,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 11, "011_customs_office_scope", "011_customs_office_scope.sql");
     applyMigration(db, 12, "012_local_messaging", "012_local_messaging.sql");
     applyMigration(db, 13, "013_assessment_fee_data", "013_assessment_fee_data.sql");
+    applyMigration(db, 14, "014_tariff_versions", "014_tariff_versions.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -367,6 +368,56 @@ function requireAdminActor(db,actorId) {
   if(!actor) throw new Error("ACTIVE_ADMIN_REQUIRED");
   return actor;
 }
+function listTariffVersions(db, includeDrafts = true) {
+  return db.prepare(`SELECT id,fee_code AS feeCode,label,unit,amount_pul AS amountPul,
+    effective_from AS effectiveFrom,status,version_no AS versionNo,notes,
+    created_by AS createdBy,approved_by AS approvedBy,created_at AS createdAt,approved_at AS approvedAt
+    FROM tariff_versions WHERE (?=1 OR status='approved')
+    ORDER BY fee_code,version_no DESC`).all(includeDrafts ? 1 : 0);
+}
+function listEffectiveTariffs(db, asOfDate) {
+  const date=String(asOfDate||new Date().toISOString().slice(0,10));
+  if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||Number.isNaN(Date.parse(date)))throw new Error("INVALID_TARIFF_DATE");
+  return db.prepare(`SELECT id,fee_code AS feeCode,label,unit,amount_pul AS amountPul,
+    effective_from AS effectiveFrom,version_no AS versionNo
+    FROM tariff_versions t WHERE status='approved' AND effective_from<=?
+    AND version_no=(SELECT MAX(t2.version_no) FROM tariff_versions t2
+      WHERE t2.fee_code=t.fee_code AND t2.status='approved' AND t2.effective_from<=?)
+    ORDER BY fee_code`).all(date,date);
+}
+function saveTariffDraft(db,input,actorId) {
+  requireAdminActor(db,actorId);
+  const feeCode=String(input?.feeCode||"").trim().toUpperCase();
+  const label=String(input?.label||"").trim(),unit=String(input?.unit||"").trim();
+  const amountPul=input?.amountPul,effectiveFrom=String(input?.effectiveFrom||"");
+  const notes=String(input?.notes||"").trim();
+  if(!/^[A-Z0-9._-]{1,40}$/.test(feeCode)||label.length<2||label.length>160||unit.length<2||unit.length>60||
+    !Number.isSafeInteger(amountPul)||amountPul<0||!/^(\\d{4})-(\\d{2})-(\\d{2})$/.test(effectiveFrom)||
+    Number.isNaN(Date.parse(effectiveFrom))||notes.length>1000)throw new Error("INVALID_TARIFF_DRAFT");
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  const versionNo=Number(db.prepare("SELECT COALESCE(MAX(version_no),0)+1 AS next FROM tariff_versions WHERE fee_code=?").get(feeCode).next);
+  db.prepare("INSERT INTO tariff_versions (id,fee_code,label,unit,amount_pul,effective_from,status,version_no,notes,created_by,created_at) VALUES (?,?,?,?,?,?,'draft',?,?,?,?)")
+    .run(id,feeCode,label,unit,amountPul,effectiveFrom,versionNo,notes||null,actorId,now);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'tariff.draft.created','tariff_version',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,id,JSON.stringify({feeCode,versionNo,effectiveFrom}));
+  return listTariffVersions(db,true).find(item=>item.id===id);
+}
+function approveTariffVersion(db,versionId,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof versionId!=="string"||!versionId||versionId.length>80)throw new Error("INVALID_TARIFF_VERSION_ID");
+  const now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const row=db.prepare("SELECT id,fee_code,version_no,status,effective_from FROM tariff_versions WHERE id=?").get(versionId);
+    if(!row)throw new Error("TARIFF_VERSION_NOT_FOUND");
+    if(row.status!=="draft")throw new Error("ONLY_DRAFT_TARIFF_CAN_BE_APPROVED");
+    db.prepare("UPDATE tariff_versions SET status='approved',approved_by=?,approved_at=? WHERE id=? AND status='draft'").run(actorId,now,versionId);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'tariff.version.approved','tariff_version',?,'success',?)")
+      .run(crypto.randomUUID(),actorId,versionId,JSON.stringify({feeCode:row.fee_code,versionNo:row.version_no,effectiveFrom:row.effective_from}));
+    db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; }
+  return listTariffVersions(db,true).find(item=>item.id===versionId);
+}
 function listUsers(db) {
   const rows=db.prepare("SELECT id,username,COALESCE(display_name,username) AS displayName,role,is_active AS isActive,last_login_at AS lastLoginAt,created_at AS createdAt FROM users ORDER BY created_at").all();
   const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key");
@@ -644,4 +695,4 @@ function getMessageAttachment(db,attachmentId,userId) {
 }
 function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

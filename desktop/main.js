@@ -77,8 +77,11 @@ function registerDatabaseHandlers() {
       showOverwriteConfirmation:true
     });
     if(choice.canceled||!choice.filePath)return {cancelled:true};
-    let destination=path.resolve(choice.filePath);
-    if(path.extname(destination).toLowerCase()!==".sqlite")destination+=".sqlite";
+    const selectedPath=path.resolve(choice.filePath);
+    let destination=selectedPath;
+    const extensionAdded=path.extname(destination).toLowerCase()!==".sqlite";
+    if(extensionAdded)destination+=".sqlite";
+    if(extensionAdded&&fs.existsSync(destination))throw new Error("BACKUP_DESTINATION_ALREADY_EXISTS");
     const activeDatabasePath=path.join(app.getPath("userData"),"pams.sqlite");
     const canonicalDestination=fs.existsSync(destination)?fs.realpathSync(destination):path.join(fs.realpathSync(path.dirname(destination)),path.basename(destination));
     const canonicalActive=fs.realpathSync(activeDatabasePath);

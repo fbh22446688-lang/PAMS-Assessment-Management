@@ -216,8 +216,9 @@ function registerDatabaseHandlers() {
     const actor=requireAdmin(event);
     return importLegacyViolationRecords(database,records,actor.id);
   });
-  ipcMain.handle("pams:violations:list", (event) => {
-    const session=requirePermission(event,"violations.view");
+  ipcMain.handle("pams:violations:list", (event,purpose="module") => {
+    if(!["module","reports"].includes(purpose))throw new Error("INVALID_VIOLATION_LIST_PURPOSE");
+    const session=requirePermission(event,purpose==="reports"?"reports.view":"violations.view");
     return listViolationRecords(database,officeScope(session));
   });
   ipcMain.handle("pams:violations:save", (event,input) => {
@@ -227,7 +228,7 @@ function registerDatabaseHandlers() {
     if(input.id&&scope!==null&&!existing)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
     if(existing){
       if(existing.status!==input.status)requirePermission(event,input.status==="تأییدشده"?"violations.confirm":"violations.review");
-      if(String(existing.amount??"")!==String(input.amount??""))requirePermission(event,"violations.amount");
+      if(input.status==="تأییدشده"&&String(existing.amount??"")!==String(input.amount??""))requirePermission(event,"violations.amount");
     }else{
       requirePermission(event,"violations.create");
       if(input.status==="تأییدشده")requirePermission(event,"violations.confirm");

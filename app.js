@@ -2,14 +2,14 @@ const $ = (id) => document.getElementById(id);
 const demoRecords = [
  {case:"PCA-1405-0281",decl:"45821",company:"شرکت بازرگانی آریانا",date:"۱۴۰۵/۰۹/۱۸",status:"تأییدشده",amount:"۲۴۵٬۰۰۰"},
  {case:"PCA-1405-0279",decl:"45796",company:"تجارت بین‌المللی پامیر",date:"۱۴۰۵/۰۹/۱۷",status:"تحت بررسی",amount:"۱۸۰٬۰۰۰"},
- {case:"PCA-1405-0276",decl:"45742",company:"شرکت وارداتی سپهر",date:"۱۴۰۵/۰۹/۱۵",status:"مشکوک",amount:"—"},
+ {case:"PCA-1405-0276",decl:"45742",company:"شرکت وارداتی سپهر",date:"۱۴۰۵/۰۹/۱۵",status:"تحت بررسی",amount:"—"},
  {case:"PCA-1405-0271",decl:"45688",company:"افغان ترانسپورت",date:"۱۴۰۵/۰۹/۱۳",status:"تأییدشده",amount:"۹۸٬۵۰۰"},
  {case:"PCA-1405-0268",decl:"45631",company:"شرکت تجارتی خراسان",date:"۱۴۰۵/۰۹/۱۱",status:"پرداخت‌شده",amount:"۷۵٬۰۰۰"}
 ];
 const modules = {
  declarations:["مدیریت اسناد گمرکی","ثبت و پیگیری اظهارنامه‌ها، ضمایم، تاریخچه تغییرات و ارتباط هر سند با پرونده ارزیابی."],
  companies:["شرکت‌ها و واردکنندگان","مدیریت مشخصات شرکت، شماره جواز، سوابق اسناد و ارزیابی‌های مرتبط."],
- violations:["تخلفات و موارد مشکوک","ثبت جداگانه موارد تأییدشده، مشکوک و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
+ violations:["تخلفات و موارد تحت بررسی","ثبت جداگانه موارد تأییدشده، تحت بررسی و تحت بررسی؛ تغییر وضعیت تنها با ثبت دلیل و کاربر مسئول."],
  payments:["پرداخت‌ها و عواید","ثبت مبالغ تثبیت‌شده، پرداخت‌شده و پرداخت‌نشده با حفظ کامل سوابق پرداخت."],
  employees:["مدیریت کارمندان","تعریف کارمندان، واحدها، مسئولیت‌ها و تخصیص پرونده‌ها."],
  reports:["گزارش‌ها و آمار","گزارش‌گیری بر اساس تاریخ، گمرک، شرکت، کارمند، وضعیت پرونده و مبالغ."],
@@ -135,18 +135,18 @@ function renderViolations(){
  '<label>شرکت / واردکننده<select id="v-company"><option value="">انتخاب شرکت</option>'+companies.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("")+'</select></label>'+
  '<label>اظهارنامه مرتبط<select id="v-declaration"><option value="">بدون انتخاب</option>'+declarations.map(d=>'<option value="'+escapeHTML(d.id)+'">'+escapeHTML(d.number)+' — '+escapeHTML(d.companyName||"")+'</option>').join("")+'</select></label>'+
  '<label>نوع / عنوان مورد<input id="v-type" required placeholder="عنوان مورد یا تخلف"></label>'+
- '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>مشکوک</option><option>تأییدشده</option></select></label>'+
+ '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>تحت بررسی</option><option>تأییدشده</option></select></label>'+
  '<label>مبلغ مرتبط (در صورت تثبیت)<input id="v-amount" type="number" min="0" step="any" placeholder="فقط مبلغ تأییدشده"></label>'+
  '<label>تاریخ ثبت<input id="v-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label></div>'+
  '<label class="wide-label">شرح و مستندات<textarea id="v-note" rows="2" placeholder="شرح واقعه، اسناد و دلیل وضعیت"></textarea></label>'+
  '<div class="assessment-actions"><button class="primary-btn" type="submit">ثبت مورد</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست موارد ثبت‌شده</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="v-search" placeholder="جستجو..."></div>'+
  '<div class="table-scroll"><table><thead><tr><th>شرکت</th><th>اظهارنامه</th><th>عنوان</th><th>وضعیت</th><th>مبلغ</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="v-rows"></tbody></table></div>'+
- '<div class="notice">مورد مشکوک یا تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
+ '<div class="notice">مورد تحت بررسی یا تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
  const form=$("violationForm");
  function draw(q=""){
   const data=readViolations().filter(v=>JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
-  $("v-rows").innerHTML=data.map(v=>'<tr><td>'+escapeHTML(v.companyName||"—")+'</td><td>'+escapeHTML(v.declarationNo||"—")+'</td><td>'+escapeHTML(v.type)+'</td><td><span class="tag '+(v.status==="تأییدشده"?"success":v.status==="مشکوک"?"warning":"info")+'">'+escapeHTML(v.status)+'</span></td><td>'+escapeHTML(v.status==="تأییدشده"?(v.amount||"—"):"—")+'</td><td>'+escapeHTML(v.date||"—")+'</td><td><button class="text-btn" data-v-status="'+escapeHTML(v.id)+'">تغییر وضعیت</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">موردی ثبت نشده است.</td></tr>';
+  $("v-rows").innerHTML=data.map(v=>'<tr><td>'+escapeHTML(v.companyName||"—")+'</td><td>'+escapeHTML(v.declarationNo||"—")+'</td><td>'+escapeHTML(v.type)+'</td><td><span class="tag '+(v.status==="تأییدشده"?"success":v.status==="تحت بررسی"?"warning":"info")+'">'+escapeHTML(v.status)+'</span></td><td>'+escapeHTML(v.status==="تأییدشده"?(v.amount||"—"):"—")+'</td><td>'+escapeHTML(v.date||"—")+'</td><td><button class="text-btn" data-v-status="'+escapeHTML(v.id)+'">تغییر وضعیت</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">موردی ثبت نشده است.</td></tr>';
  }
  form.addEventListener("submit",e=>{
   e.preventDefault();
@@ -165,9 +165,9 @@ function renderViolations(){
  $("v-rows").addEventListener("click",e=>{
   const b=e.target.closest("[data-v-status]");if(!b)return;
   const all=readViolations(),v=all.find(x=>x.id===b.dataset.vStatus);if(!v)return;
-  const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / مشکوک / تأییدشده",v.status);
+  const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / تحت بررسی / تأییدشده",v.status);
   if(!next)return;
-  if(!["تحت بررسی","مشکوک","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
+  if(!["تحت بررسی","تحت بررسی","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
   if(next!=="تأییدشده")v.amount="";
   v.status=next;v.updatedAt=new Date().toISOString();
   localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("تغییر وضعیت مورد",v.id+" → "+next);draw($("v-search").value);
@@ -225,7 +225,7 @@ function renderAuditModule(){
 
 function renderRecords(query=""){
  const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
- body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
+ body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="تحت بررسی"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
  $("recordCount").textContent=`نمایش ${rows.length} پرونده از داده‌های نمایشی`;
 }
 renderRecords();

@@ -520,3 +520,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Reports now load violation and payment data from the desktop database before calculating totals. Browser preview continues to use localStorage.
 - Automated coverage added for migration 019, save/update, office scoping, idempotent import, rollback and IPC/UI wiring. Schema version is now 19.
 - Important: manual testing with a real existing Windows profile/database, separate office-scoped user accounts, and actual legacy localStorage records remains required. The browser preview is not a secure production environment. Cross-computer synchronization remains unimplemented.
+
+
+## Bilingual PAMS brand, logo and typography refresh (2026-12-12)
+- Added a custom scalable SVG emblem at `assets/pams-logo.svg`, using a shield, inspection eye and restrained navy/teal/gold palette. The same emblem is used on the login screen and main sidebar; SVG is also the app favicon.
+- Standardized the English product name as **PAMS — Post-Clearance Audit Management System** and the Dari product name as **سیستم مدیریت نظارت پس از ترخیص اموال گمرک**. The acronym PCA is retained in the top-bar descriptor.
+- Refined brand hierarchy, bilingual text sizing/direction, navigation icon geometry, mobile menu icon, line height, font weights, keyboard focus rings and responsive brand sizing.
+- Kept the interface offline-first: no remote font or icon CDN was introduced. Font stack now prioritizes Vazirmatn / IRANSans when installed, then Segoe UI, Tahoma and Arial. Font files are not yet bundled, so exact typography may vary by Windows installation.
+- Added `assets/**/*` to the Windows packaging allowlist so the emblem is included in the installed application.
+- The Windows executable/shortcut icon (.ico) is not yet supplied; the SVG is currently used inside the application and as favicon. A dedicated Windows icon asset and a bundled licensed Persian font remain future packaging refinements.

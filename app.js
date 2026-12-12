@@ -65,7 +65,7 @@ function renderMasterModule(key){
  function reset(){editId=null;form.reset();$("masterSave").textContent="ثبت اطلاعات";$("masterCancel").hidden=true;}
  form.addEventListener("submit",e=>{
   e.preventDefault();
-  if(!requirePermission((editId?"edit":"create" )+"."+key,(editId?"ویرایش":"ثبت")+" اطلاعات"))return;
+  if(!requirePermission(key+"."+(editId?"edit":"create"),(editId?"ویرایش":"ثبت")+" اطلاعات"))return;
   const obj={id:editId||("PAMS-"+Date.now()),note:$("master-note").value.trim(),updatedAt:new Date().toISOString()};
   if(isCo){obj.name=$("master-name").value.trim();obj.license=$("master-license").value.trim();obj.tin=$("master-tin").value.trim();obj.phone=$("master-phone").value.trim();obj.address=$("master-address").value.trim();if(!obj.name){alert("نام شرکت الزامی است.");return;}}
   else{obj.number=$("master-number").value.trim();obj.companyId=$("master-company").value;obj.companyName=readMaster("companies").find(c=>c.id===obj.companyId)?.name||"";obj.customs=$("master-customs").value.trim();obj.date=$("master-date").value.trim();obj.status=$("master-status").value;if(!obj.number){alert("شماره اظهارنامه الزامی است.");return;}if(!obj.companyId){alert("ابتدا شرکت را انتخاب کنید. اگر فهرست خالی است، نخست شرکت را ثبت کنید.");return;}}
@@ -98,6 +98,7 @@ function renderMasterModule(key){
    $("master-note").value=r.note||"";$("masterSave").textContent="ذخیره تغییرات";$("masterCancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});
   }
   if(del){
+   if(!requirePermission(key+".delete","حذف رکورد"))return;
    const id=del.dataset.masterDelete;
    if(isCo&&readMaster("declarations").some(d=>d.companyId===id)){
     alert("این شرکت به یک یا چند اظهارنامه وصل است. برای حفظ سوابق، ابتدا اظهارنامه‌های مرتبط را بررسی کنید؛ حذف شرکت مجاز نیست.");
@@ -167,9 +168,10 @@ function renderViolations(){
  $("v-rows").addEventListener("click",e=>{
   const b=e.target.closest("[data-v-status]");if(!b)return;
   const all=readViolations(),v=all.find(x=>x.id===b.dataset.vStatus);if(!v)return;
-  const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / تحت بررسی / تأییدشده",v.status);
+  const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / تأییدشده",v.status);
   if(!next)return;
-  if(!["تحت بررسی","تحت بررسی","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
+  if(!requirePermission(next==="تأییدشده"?"violations.confirm":"violations.review","تغییر وضعیت مورد"))return;
+  if(!["تحت بررسی","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
   if(next!=="تأییدشده")v.amount="";
   v.status=next;v.updatedAt=new Date().toISOString();
   localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("تغییر وضعیت مورد",v.id+" → "+next);draw($("v-search").value);
@@ -195,7 +197,7 @@ function renderPayments(){
  '<div class="panel-title"><div><h3>دفتر ثبت پرداخت‌ها</h3><p>تعداد پرداخت‌ها: '+payments.length+'</p></div></div><div class="table-scroll"><table><thead><tr><th>شناسه پرداخت</th><th>مورد</th><th>مبلغ</th><th>تاریخ</th><th>مرجع رسید</th></tr></thead><tbody id="p-history"></tbody></table></div>'+
  '<div class="notice">این دفتر محلی و آزمایشی است. برای ثبت رسمی، تأیید دو مرحله‌ای، شماره رسید معتبر، حسابداری مرکزی و سطح دسترسی لازم است. پرداخت ثبت‌شده در این نسخه حذف یا ویرایش نمی‌شود.</div>';
  $("paymentForm").addEventListener("submit",e=>{
-  e.preventDefault();const id=$("p-violation").value,v=violations.find(x=>x.id===id),amount=Number($("p-amount").value);
+  e.preventDefault();if(!requirePermission("payments.create","ثبت پرداخت"))return;const id=$("p-violation").value,v=violations.find(x=>x.id===id),amount=Number($("p-amount").value);
   if(!v){alert("یک مورد تأییدشده را انتخاب کنید.");return;}
   if(!Number.isFinite(amount)||amount<=0){alert("مبلغ پرداخت باید بیشتر از صفر باشد.");return;}
   const remaining=Number(v.amount)-paidFor(id);
@@ -286,17 +288,21 @@ function renderEmployees(){
   const list=readEmployees().filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
   $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+((x.permissions||[]).length)+' مورد</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش / صلاحیت‌ها</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
   root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-scope").value=x.scope||"assigned";$("e-customs").value=x.customs||"";setPermissions(x.permissions||[]);$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
-  root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",()=>{const all=readEmployees(),x=all.find(v=>v.id===b.dataset.eToggle);if(!x)return;x.status=x.status==="فعال"?"غیرفعال":"فعال";localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster("تغییر وضعیت کارمند",x.code+" / "+x.status);draw($("e-search").value);}));
+  root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",()=>{if(!requirePermission("employees.deactivate","تغییر وضعیت کارمند"))return;const all=readEmployees(),x=all.find(v=>v.id===b.dataset.eToggle);if(!x)return;x.status=x.status==="فعال"?"غیرفعال":"فعال";localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster("تغییر وضعیت کارمند",x.code+" / "+x.status);draw($("e-search").value);}));
  }
  function reset(){form.reset();editing=null;setPermissions([]);$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
  $("e-cancel").addEventListener("click",reset);
  form.addEventListener("submit",e=>{
-  e.preventDefault();const all=readEmployees(),code=$("e-code").value.trim();
+  e.preventDefault();
+  if(!requirePermission(editing?"employees.edit":"employees.create",editing?"ویرایش کارمند":"ثبت کارمند"))return;
+  const all=readEmployees(),code=$("e-code").value.trim();
   if(all.some(x=>x.code.toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}
   const previous=editing?all.find(x=>x.id===editing):null;
+  const nextPermissions=selectedPermissions();
+  if(JSON.stringify(nextPermissions.slice().sort())!==JSON.stringify((previous?.permissions||[]).slice().sort())&&!requirePermission("employees.permissions","تغییر صلاحیت‌های کارمند"))return;
   const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:selectedPermissions(),scope:$("e-scope").value,customs:$("e-customs").value.trim(),updatedAt:new Date().toISOString()};
   if(editing){const i=all.findIndex(x=>x.id===editing);if(i>=0)all[i]=item;}else{item.createdAt=item.updatedAt;all.push(item);}
-  try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);}
+  try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);refreshOperatorControl();}
   catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}
  });
  $("e-search").addEventListener("input",e=>draw(e.target.value));draw();syncGroupChecks();
@@ -386,8 +392,8 @@ function renderItems(){
  $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${escapeHTML(it.name)}</td><td>${escapeHTML(it.tariff)}</td><td>${escapeHTML(it.quantity)}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-edit="${i}">ویرایش</button><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
  $("temporaryCount").textContent=draftItems.length+" قلم ذخیره موقت";
  $("finishAssessment").disabled=draftItems.length===0;
- document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.edit),it=draftItems[i];if(!it)return;editingIndex=i;$("itemName").value=it.name;$("tariffCode").value=it.tariff;$("quantity").value=it.quantity;$("declaredValue").value=it.declared;$("assessedValue").value=it.assessed;$("approvedCoefficient").value=it.coefficient||"";$("itemNote").value=it.note||"";$("saveItem").textContent="ثبت تغییرات قلم";$("itemProgress").textContent="ویرایش قلم شماره "+(i+1);document.querySelector(".item-entry").scrollIntoView({behavior:"smooth",block:"start"});}));
- document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{const i=Number(b.dataset.remove);if(editingIndex===i)clearItem();draftItems.splice(i,1);if(editingIndex>i)editingIndex--;renderItems();persistDraft();}));
+ document.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>{if(!requirePermission("assessment.edit","ویرایش قلم سنجش"))return;const i=Number(b.dataset.edit),it=draftItems[i];if(!it)return;editingIndex=i;$("itemName").value=it.name;$("tariffCode").value=it.tariff;$("quantity").value=it.quantity;$("declaredValue").value=it.declared;$("assessedValue").value=it.assessed;$("approvedCoefficient").value=it.coefficient||"";$("itemNote").value=it.note||"";$("saveItem").textContent="ثبت تغییرات قلم";$("itemProgress").textContent="ویرایش قلم شماره "+(i+1);document.querySelector(".item-entry").scrollIntoView({behavior:"smooth",block:"start"});}));
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{if(!requirePermission("assessment.edit","حذف قلم از پیش‌نویس"))return;const i=Number(b.dataset.remove);if(editingIndex===i)clearItem();draftItems.splice(i,1);if(editingIndex>i)editingIndex--;renderItems();persistDraft();}));
 }
 function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");editingIndex=-1;$("saveItem").textContent="ذخیره موقت قلم و ادامه ←";}
 $("resetItem").addEventListener("click",clearItem);

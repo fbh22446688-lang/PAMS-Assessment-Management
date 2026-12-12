@@ -7,8 +7,24 @@
   <title>PAMS | سیستم مدیریت ارزیابی پس از ترخیص</title>
   <link rel="stylesheet" href="styles.css">
 </head>
-<body>
-<div class="app-shell">
+<body>\n<section id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-card">
+    <div class="auth-brand"><span class="brand-mark">P</span><span><strong>PAMS</strong><small>سیستم مدیریت ارزیابی پس از ترخیص</small></span></div>
+    <h1 id="authTitle">ورود به سیستم</h1>
+    <p id="authDescription">برای دسترسی به معلومات، با حساب کاربری خود وارد شوید.</p>
+    <form id="authForm" autocomplete="on">
+      <label>نام کاربری<input id="authUsername" name="username" type="text" minlength="3" maxlength="40" autocomplete="username" required placeholder="نام کاربری"></label>
+      <label>رمز عبور<input id="authPassword" name="password" type="password" minlength="12" maxlength="128" autocomplete="current-password" required placeholder="رمز عبور"></label>
+      <label id="authConfirmWrap" hidden>تکرار رمز عبور<input id="authPasswordConfirm" name="passwordConfirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" placeholder="رمز عبور را دوباره وارد کنید"></label>
+      <p id="authPasswordHint" class="auth-hint" hidden>برای مدیر نخست، رمز عبور باید حداقل ۱۲ نویسه داشته باشد. این رمز را در جای امن نگهداری کنید.</p>
+      <p id="authError" class="auth-error" role="alert" hidden></p>
+      <button id="authSubmit" class="primary-btn auth-submit" type="submit">ورود</button>
+    </form>
+    <small class="auth-footnote">ورود به این کمپیوتر جداگانه انجام می‌شود. پس از ۸ ساعت عدم فعالیت، نشست بسته خواهد شد.</small>
+  </div>
+</section>
+
+<div class="app-shell auth-locked">
   <aside class="sidebar" id="sidebar">
     <div class="brand"><div class="brand-mark">P</div><div><strong>PAMS</strong><small>مدیریت ارزیابی پس از ترخیص</small></div></div>
     <div class="side-caption">منوی اصلی</div>
@@ -32,7 +48,7 @@
     <header class="topbar">
       <button class="icon-btn mobile-menu" id="menuToggle" aria-label="منو">☰</button>
       <div class="top-brand"><div class="top-brand-title">سیستم جامع مدیریت نظارت پس از ترخیص اموال گمرک</div><div class="eyebrow">PCA – Post Clearance Audit Management System</div><h1 id="pageTitle">داشبورد مرکزی</h1></div>
-      <div class="top-actions"><button class="outline-btn" id="backupData" type="button">پشتیبان‌گیری</button><button class="outline-btn" id="restoreData" type="button">بازیابی</button><input id="restoreFile" type="file" accept="application/json,.json" hidden><label class="date-filter">کاربر فعال <select id="activeOperator" aria-label="انتخاب کاربر فعال"><option value="">مدیر سیستم (حالت آزمایشی)</option></select></label><label class="date-filter">از تاریخ <input id="fromDate" type="text" placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="date-filter">تا تاریخ <input id="toDate" type="text" placeholder="۱۴۰۵/۱۲/۲۹"></label><button class="outline-btn" id="themeQuickToggle" type="button" aria-label="تغییر حالت روشن و تاریک" title="حالت روشن / تاریک">☾</button><button class="outline-btn" id="langToggle">English</button><div class="avatar">م</div></div>
+      <div class="top-actions"><button class="outline-btn" id="backupData" type="button">پشتیبان‌گیری</button><button class="outline-btn" id="restoreData" type="button">بازیابی</button><input id="restoreFile" type="file" accept="application/json,.json" hidden><label class="date-filter" id="demoOperatorControl">کاربر فعال <select id="activeOperator" aria-label="انتخاب کاربر فعال"><option value="">مدیر سیستم (حالت آزمایشی)</option></select></label><span id="authIdentity" class="auth-identity" hidden></span><button class="outline-btn" id="authLogout" type="button" hidden>خروج</button><label class="date-filter">از تاریخ <input id="fromDate" type="text" placeholder="۱۴۰۵/۰۱/۰۱"></label><label class="date-filter">تا تاریخ <input id="toDate" type="text" placeholder="۱۴۰۵/۱۲/۲۹"></label><button class="outline-btn" id="themeQuickToggle" type="button" aria-label="تغییر حالت روشن و تاریک" title="حالت روشن / تاریک">☾</button><button class="outline-btn" id="langToggle">English</button><div class="avatar">م</div></div>
     </header>
     <section id="dashboardPage" class="page active">
       <div class="welcome-row"><div><h2>خوش آمدید</h2><p>نمای کلی فعالیت‌ها و وضعیت ارزیابی‌های پس از ترخیص</p></div><button class="primary-btn" data-go="assessment">＋ شروع سنجش جدید</button></div>

@@ -22,7 +22,7 @@ function writeMaster(key,rows){localStorage.setItem(MASTER_KEYS[key],JSON.string
 function logMaster(action,detail){try{const a=JSON.parse(localStorage.getItem(MASTER_KEYS.events)||"[]");a.push({at:new Date().toLocaleString("fa-AF"),action,detail});localStorage.setItem(MASTER_KEYS.events,JSON.stringify(a.slice(-300)));}catch(e){console.warn("PAMS log write failed",e);}}
 async function renderSQLiteCompanies(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root||!window.pamsDesktop?.listCompanies)return;
- root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.dataset.module="companies";root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>ثبت شرکت / واردکننده</h3><p>اطلاعات شرکت‌ها در پایگاه داده SQLite همین کمپیوتر ذخیره می‌شود.</p></div><span class="tag success">پایگاه داده محلی</span></div>'+
  '<form id="sqliteCompanyForm"><div class="form-grid"><label>نام شرکت / واردکننده<input id="sqlite-company-name" maxlength="250" required></label><label>شماره جواز فعالیت<input id="sqlite-company-license" maxlength="250"></label><label>شماره تشخیصیه مالیاتی (TIN)<input id="sqlite-company-tin" maxlength="250"></label><label>شماره تماس<input id="sqlite-company-phone" maxlength="250"></label><label>آدرس / ولایت<input id="sqlite-company-address" maxlength="250"></label></div><div class="assessment-actions"><button type="button" class="outline-btn" id="sqlite-company-cancel" hidden>لغو ویرایش</button><button class="primary-btn" type="submit" id="sqlite-company-save">ثبت شرکت</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست شرکت‌ها</h3><p id="sqlite-company-count">در حال بارگذاری...</p></div><input class="search-input" id="sqlite-company-search" placeholder="جستجوی نام، جواز یا TIN"></div><div class="table-scroll"><table><thead><tr><th>نام شرکت</th><th>جواز</th><th>TIN</th><th>تماس</th><th>آدرس</th><th>عملیات</th></tr></thead><tbody id="sqlite-company-rows"></tbody></table></div><div class="notice">این بخش در نسخه دسکتاپ از SQLite استفاده می‌کند. نسخه مرورگر مستقل همچنان از ذخیره‌سازی محلی مرورگر استفاده خواهد کرد.</div>';
@@ -39,7 +39,7 @@ async function renderSQLiteCompanies(){
 async function renderSQLiteDeclarations(){
  const root=$("modulePage").querySelector(".module-placeholder");
  if(!root||!window.pamsDesktop?.listDeclarations||!window.pamsDesktop?.listCompanies)return;
- root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.dataset.module="declarations";root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>ثبت اظهارنامه گمرکی</h3><p>اظهارنامه‌ها و ارتباط آن‌ها با شرکت‌ها در SQLite همین کمپیوتر نگهداری می‌شود.</p></div><span class="tag success">پایگاه داده محلی</span></div>'+
  '<form id="sqliteDeclarationForm"><div class="form-grid"><label>نمبر ثبت اظهارنامه<input id="sqlite-decl-number" maxlength="120" required></label><label>شرکت / واردکننده<select id="sqlite-decl-company" required><option value="">در حال بارگذاری شرکت‌ها...</option></select></label><label>گمرک مربوط<select id="sqlite-decl-customs" required><option value="">در حال بارگذاری گمرک‌ها...</option></select></label><label>تاریخ اظهارنامه<input id="sqlite-decl-date" maxlength="100" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label><label>وضعیت سند<select id="sqlite-decl-status"><option>ثبت‌شده</option><option>در حال بررسی</option><option>بیرون‌نویس‌شده</option><option>تکمیل‌شده</option></select></label></div><label class="wide-label">یادداشت<textarea id="sqlite-decl-note" rows="2" maxlength="2000"></textarea></label><div class="assessment-actions"><button type="button" class="outline-btn" id="sqlite-decl-cancel" hidden>لغو ویرایش</button><button class="primary-btn" type="submit" id="sqlite-decl-save">ثبت اظهارنامه</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست اظهارنامه‌ها</h3><p id="sqlite-decl-count">در حال بارگذاری...</p></div><input class="search-input" id="sqlite-decl-search" placeholder="جستجوی شماره، شرکت یا گمرک"></div><div class="table-scroll"><table><thead><tr><th>نمبر ثبت اظهارنامه</th><th>شرکت</th><th>گمرک</th><th>تاریخ</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="sqlite-decl-rows"></tbody></table></div><div class="notice">حذف اظهارنامه‌ای که به سنجش، ارزیابی رسمی یا تخلف مرتبط باشد، برای حفظ سوابق ممنوع است. داده‌های قدیمی نسخه مرورگر به‌صورت خودکار انتقال داده نمی‌شوند.</div>';
@@ -355,7 +355,7 @@ function renderGenericModule(key){
 const VIOLATION_KEY="pams_violations_v1";
 function readViolations(){try{const raw=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");if(!Array.isArray(raw))return [];const clean=raw.map(v=>({...v,status:v.status==="تأییدشده"?"تأییدشده":"تحت بررسی"}));if(JSON.stringify(clean)!==JSON.stringify(raw))localStorage.setItem(VIOLATION_KEY,JSON.stringify(clean));return clean;}catch(e){return [];}}
 function renderViolations(){
- const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="violations";
  const companies=readMaster("companies"),declarations=readMaster("declarations");
  const rows=readViolations();
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
@@ -744,7 +744,7 @@ function renderEmployees(){
  renderEmployeeOffenderReport();
 }
 function renderReports(){
- const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="reports";
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>گزارش‌ها و آمار</h3><p>گزارش بر اساس داده‌های ثبت‌شده در همین مرورگر</p></div><span class="tag warning">گزارش محلی</span></div>'+
  '<div class="form-grid"><label>جستجو در شرکت / عنوان<input id="r-search" placeholder="نام شرکت یا عنوان مورد"></label><label>وضعیت<select id="r-status"><option value="">همه وضعیت‌ها</option><option>تأییدشده</option><option>تحت بررسی</option></select></label></div>'+

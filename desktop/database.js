@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 17;
+const MIGRATION_VERSION = 18;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -58,6 +58,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 15, "015_assessment_register_rows", "015_assessment_register_rows.sql");
     applyMigration(db, 16, "016_assessment_unpaid_amounts", "016_assessment_unpaid_amounts.sql");
     applyMigration(db, 17, "017_employee_payment_records", "017_employee_payment_records.sql");
+    applyMigration(db, 18, "018_employee_user_link", "018_employee_user_link.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -823,7 +824,7 @@ function employeeRow(row) {
   return {...row,permissions:Array.isArray(permissions)?permissions:[]};
 }
 function getEmployee(db,id) {
-  return employeeRow(db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE id=?").get(id));
+  return employeeRow(db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,linked_user_id AS linkedUserId,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE id=?").get(id));
 }
 function listEmployees(db,search="") {
   const term=String(search||"").trim();
@@ -834,23 +835,49 @@ function saveEmployee(db,input,actorId) {
   const id=input.id||crypto.randomUUID(),now=new Date().toISOString();
   const name=String(input.name||"").trim(),code=String(input.code||"").trim(),unit=String(input.unit||"").trim();
   const role=String(input.role||"").trim(),phone=String(input.phone||"").trim(),status=input.status||"فعال";
-  const scope=input.scope||"assigned",customs=String(input.customs||"").trim();
+  const scope=input.scope||"assigned",customs=String(input.customs||"").trim(),linkedUserId=input.linkedUserId?String(input.linkedUserId):null;
   const permissions=input.permissions===undefined?[]:input.permissions;
   if(name.length<2||name.length>180||!code||code.length>80||!unit||unit.length>180||role.length>180||phone.length>60||!["فعال","غیرفعال"].includes(status)||!["assigned","one","selected","all"].includes(scope))throw new Error("INVALID_EMPLOYEE");
   if(!Array.isArray(permissions)||permissions.length>300||permissions.some(x=>typeof x!=="string"||!x.trim()||x.length>120)||new Set(permissions).size!==permissions.length)throw new Error("INVALID_EMPLOYEE_PERMISSIONS");
+  if(linkedUserId){const linked=db.prepare("SELECT id,role,is_active FROM users WHERE id=?").get(linkedUserId);if(!linked||Number(linked.is_active)!==1||linked.role==="admin")throw new Error("INVALID_LINKED_USER");}
   const existing=db.prepare("SELECT id FROM pams_employees WHERE id=?").get(id);
   const serialized=JSON.stringify(permissions);
   if(existing){
-    db.prepare("UPDATE pams_employees SET full_name=?,personnel_no=?,unit_name=?,job_title=?,phone=?,status=?,permissions_json=?,scope_mode=?,customs_scope_text=?,updated_at=?,updated_by=? WHERE id=?")
-      .run(name,code,unit,role||null,phone||null,status,serialized,scope,customs,now,actorId,id);
+    db.prepare("UPDATE pams_employees SET full_name=?,personnel_no=?,unit_name=?,job_title=?,phone=?,status=?,permissions_json=?,scope_mode=?,customs_scope_text=?,linked_user_id=?,updated_at=?,updated_by=? WHERE id=?")
+      .run(name,code,unit,role||null,phone||null,status,serialized,scope,customs,linkedUserId,now,actorId,id);
   }else{
-    db.prepare("INSERT INTO pams_employees (id,full_name,personnel_no,unit_name,job_title,phone,status,permissions_json,scope_mode,customs_scope_text,created_at,updated_at,created_by,updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(id,name,code,unit,role||null,phone||null,status,serialized,scope,customs,now,now,actorId,actorId);
+    db.prepare("INSERT INTO pams_employees (id,full_name,personnel_no,unit_name,job_title,phone,status,permissions_json,scope_mode,customs_scope_text,linked_user_id,created_at,updated_at,created_by,updated_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id,name,code,unit,role||null,phone||null,status,serialized,scope,customs,linkedUserId,now,now,actorId,actorId);
   }
   db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,?,?,?,'success',?)")
     .run(crypto.randomUUID(),actorId,existing?"employee.updated":"employee.created","employee",id,JSON.stringify({personnelNo:code,status,permissionCount:permissions.length}));
   return getEmployee(db,id);
 }
+
+function saveEmployeeAndSyncUserPermissions(db,input,actorId) {
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const employee=saveEmployee(db,input,actorId);
+    if(employee.linkedUserId){
+      const keys=employee.permissions||[];
+      if(keys.some(key=>!PERMISSION_KEYS.has(key)))throw new Error("INVALID_EMPLOYEE_PERMISSION_KEY");
+      const target=db.prepare("SELECT id,role FROM users WHERE id=?").get(employee.linkedUserId);
+      if(!target||target.role==="admin")throw new Error("INVALID_LINKED_USER");
+      const old=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(target.id).map(row=>row.permission_key);
+      db.prepare("DELETE FROM user_permissions WHERE user_id=?").run(target.id);
+      const grant=db.prepare("INSERT INTO user_permissions (user_id,permission_key,granted_by) VALUES (?,?,?)");
+      for(const key of keys)grant.run(target.id,key,actorId);
+      db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.permissions.updated','user',?,'success',?)")
+        .run(crypto.randomUUID(),actorId,target.id,JSON.stringify({source:"employee_directory",employeeId:employee.id,oldPermissions:old,newPermissions:keys}));
+    }
+    db.exec("COMMIT;");
+    return employee;
+  } catch(error) {
+    db.exec("ROLLBACK;");
+    throw error;
+  }
+}
+
 function setEmployeeActive(db,id,isActive,actorId) {
   if(typeof id!=="string"||!id||typeof isActive!=="boolean")throw new Error("INVALID_EMPLOYEE_STATUS");
   const result=db.prepare("UPDATE pams_employees SET status=?,updated_at=?,updated_by=? WHERE id=?")
@@ -937,4 +964,4 @@ function importLegacyEmployeePaymentRecords(db,payload,actorId) {
   }catch(error){db.exec("ROLLBACK;");throw error;}
 }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

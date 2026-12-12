@@ -564,3 +564,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The post-merge Windows workflow exposed a regression-test failure: the stylesheet did not contain the intended 900px tablet stacking and 420px narrow-phone donut/legend rules, although the test expected them.
 - Added the missing breakpoints to `styles.css`: analytics panels stack below 900px; below 420px the donut and legend stack vertically and the legend is capped at 280px.
 - This is a CSS-only correction; no application build or installer was run manually. The automated push workflow will re-run validation and may proceed to the Windows installer only after tests pass.
+
+## Dashboard breakpoint regression-test hardening — 2026-12-12
+- The Windows build workflow failed again at the dashboard responsive test even though the intended 900px and 420px CSS rules were present. The test compared raw CSS with brittle exact whitespace strings.
+- Replaced exact string comparisons with whitespace-tolerant regular-expression assertions and corrected regex escaping. The assertions now verify the actual media-query rules without depending on formatting.
+- Previous failure was isolated to the test assertion; 165 of 166 tests passed. The 900px and 420px responsive CSS rules remain in place.
+- Re-run CI on the latest main commit before treating this as resolved. Do not claim a successful installer until its workflow completes and the artifact is available.

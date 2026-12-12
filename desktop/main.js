@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { isTrustedAppUrl } = require("./trusted-renderer");
-const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -207,6 +207,11 @@ function registerDatabaseHandlers() {
     return deleteDeclaration(database,id,officeScope(session));
   });
 
+  ipcMain.handle("pams:legacy:import-employee-payments", (event,payload) => {
+    const session=requireSession(event);
+    if(session.role!=="admin")throw new Error("ADMIN_ONLY_LEGACY_IMPORT");
+    return importLegacyEmployeePaymentRecords(database,payload,session.id);
+  });
   ipcMain.handle("pams:employees:list", (event,search="") => {
     requirePermission(event,"employees.view");
     if(typeof search!=="string"||search.length>120)throw new Error("INVALID_EMPLOYEE_SEARCH");

@@ -7,6 +7,7 @@ const { createSession, getSession, destroySession } = require("../domain/auth-se
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
 const { startLanDiscovery } = require("./lan-discovery");
 const { createDeviceIdentity, createPairingRequest, serializeDeviceIdentity, restoreDeviceIdentity } = require("../domain/device-pairing");
+const { calculateAssessmentFeeData } = require("../domain/excel-assessment-rules");
 
 let database;
 let lanDiscovery;
@@ -162,6 +163,8 @@ function registerDatabaseHandlers() {
     if(input.attachmentNote!==undefined&&(typeof input.attachmentNote!=="string"||input.attachmentNote.length>5000))throw new Error("Invalid assessment note");
     if(!Array.isArray(input.offenderEmployees) || input.offenderEmployees.length < 1 || input.offenderEmployees.length > 20)throw new Error("حداقل یک و حداکثر بیست کارمند متخلف باید ثبت شود.");
     for(const employee of input.offenderEmployees){if(!employee||typeof employee!=="object"||Array.isArray(employee))throw new Error("مشخصات کارمند متخلف نامعتبر است.");for(const field of ["name","fatherName","personnelNo","management","department"])if(typeof employee[field]!=="string"||!employee[field].trim()||employee[field].length>200)throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است.");}
+    if(!input.assessmentFeeData||typeof input.assessmentFeeData!=="object"||Array.isArray(input.assessmentFeeData))throw new Error("اطلاعات فیس‌ها الزامی است.");
+    input.assessmentFeeData=calculateAssessmentFeeData(input.assessmentFeeData);
     return saveAssessmentRecord(database,input,scope);
   });
   ipcMain.handle("pams:assessments:list", (event) => {const session=requirePermission(event,"assessment.view");return listAssessmentRecords(database,officeScope(session));});

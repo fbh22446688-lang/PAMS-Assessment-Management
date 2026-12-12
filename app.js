@@ -609,6 +609,7 @@ $("finishAssessment").addEventListener("click",async()=>{
 });
 renderArchive();
 restoreDraft();
+updateAssessmentMode();
 loadAssessmentDeclarationPicker();
 renderItems();
 renderAssessmentAttachments();

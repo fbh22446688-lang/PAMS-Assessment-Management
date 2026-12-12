@@ -239,3 +239,8 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .network-pairing label{display:grid;gap:6px;font-size:11px;color:var(--muted)}
 .network-pairing form input{font:inherit}
 .network-pairing small{line-height:1.8}
+
+.assessment-fee-section{border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;background:var(--surface,#fff)}
+.assessment-fee-section fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:flex;flex-wrap:wrap;gap:18px}
+.assessment-fee-section fieldset label{display:flex;align-items:center;gap:7px}
+.assessment-fee-section legend{padding:0 6px;color:var(--muted);font-size:10px}

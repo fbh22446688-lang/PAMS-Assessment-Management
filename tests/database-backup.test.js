@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const os=require("node:os");
 const path=require("node:path");
-const {initializeDatabase,createDatabaseBackup,validateDatabaseBackup}=require("../desktop/database");
+const {initializeDatabase,createDatabaseBackup,validateDatabaseBackup,restoreDatabaseFromBackup}=require("../desktop/database");
 
 test("SQLite backup is a consistent, integrity-checked copy of the complete PAMS database",()=>{
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-backup-test-"));
@@ -18,6 +18,28 @@ test("SQLite backup is a consistent, integrity-checked copy of the complete PAMS
     assert.ok(result.sizeBytes>4096);
     assert.deepEqual(validateDatabaseBackup(backupPath),{valid:true,schemaVersion:15});
     assert.throws(()=>createDatabaseBackup(db,backupPath),/BACKUP_TARGET_ALREADY_EXISTS/);
+  }finally{
+    if(db)db.close();
+    fs.rmSync(folder,{recursive:true,force:true});
+  }
+});
+
+test("SQLite restore swaps in a verified snapshot and retains the previous database",()=>{
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-restore-test-"));
+  const dataFolder=path.join(folder,"data");
+  const backupPath=path.join(folder,"PAMS-backup.sqlite");
+  let db;
+  try{
+    db=initializeDatabase(dataFolder);
+    createDatabaseBackup(db,backupPath);
+    db.exec("CREATE TABLE post_backup_marker (value TEXT)");
+    db.prepare("INSERT INTO post_backup_marker (value) VALUES (?)").run("must be rolled back");
+    const result=restoreDatabaseFromBackup(db,dataFolder,backupPath);
+    db=result.database;
+    assert.equal(result.restored,true);
+    assert.ok(result.previousBackupPath&&fs.existsSync(result.previousBackupPath));
+    assert.equal(db.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name='post_backup_marker'").get(),undefined);
+    assert.equal(db.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version,15);
   }finally{
     if(db)db.close();
     fs.rmSync(folder,{recursive:true,force:true});

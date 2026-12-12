@@ -170,6 +170,72 @@ function applyThemeSettings(settings){
  try{localStorage.setItem(PAMS_THEME_KEY,JSON.stringify(safe));}catch(e){console.warn("Theme preference could not be saved",e);}
 }
 
+
+const PAMS_PERSIAN_DATE_FORMATTER=new Intl.DateTimeFormat("en-u-ca-persian",{year:"numeric",month:"numeric",day:"numeric",timeZone:"Asia/Kabul"});
+const PAMS_PERSIAN_DATE_PARTS=new Intl.DateTimeFormat("fa-AF-u-ca-persian",{year:"numeric",month:"long",day:"numeric",weekday:"long",timeZone:"Asia/Kabul"});
+const PAMS_WEEKDAY_FORMATTER=new Intl.DateTimeFormat("fa-AF",{weekday:"long",timeZone:"Asia/Kabul"});
+let pamsClock24Hour=localStorage.getItem("pams_clock_24h_v1")==="true";
+function pamsDateParts(date){
+ const parts=PAMS_PERSIAN_DATE_FORMATTER.formatToParts(date),value={};
+ for(const p of parts)if(["year","month","day"].includes(p.type))value[p.type]=Number(p.value);
+ return value;
+}
+function pamsToAsciiDigits(value){return String(value).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
+function pamsGregorianToJalali(date){return pamsDateParts(date);}
+function pamsJalaliToGregorian(year,month,day){
+ if(!Number.isInteger(year)||!Number.isInteger(month)||!Number.isInteger(day)||year<1200||year>1600||month<1||month>12||day<1||day>(month<=6?31:month<=11?30:30))return null;
+ const start=Date.UTC(year+621,2,18);
+ for(let offset=0;offset<370;offset++){
+  const candidate=new Date(start+offset*86400000),p=pamsDateParts(candidate);
+  if(p.year===year&&p.month===month&&p.day===day)return candidate;
+ }
+ return null;
+}
+function pamsDateInputValue(date){return [date.getUTCFullYear(),String(date.getUTCMonth()+1).padStart(2,"0"),String(date.getUTCDate()).padStart(2,"0")].join("-");}
+function pamsUpdateClock(){
+ const now=new Date(),digital=$("clockDigital");
+ if(digital)digital.textContent=new Intl.DateTimeFormat("fa-AF",{hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:!pamsClock24Hour,timeZone:"Asia/Kabul"}).format(now);
+ const date=$("clockDate");
+ if(date){
+  const jalali=PAMS_PERSIAN_DATE_PARTS.format(now);
+  const gregorian=new Intl.DateTimeFormat("fa-AF",{year:"numeric",month:"long",day:"numeric",timeZone:"Asia/Kabul"}).format(now);
+  date.textContent=jalali+" · "+gregorian;date.title="روز هفته، تاریخ شمسی و تاریخ میلادی";
+ }
+ const parts=new Intl.DateTimeFormat("en-US",{hour:"numeric",minute:"numeric",second:"numeric",hour12:false,timeZone:"Asia/Kabul"}).formatToParts(now),n={};
+ for(const p of parts)if(["hour","minute","second"].includes(p.type))n[p.type]=Number(p.value);
+ const hour=(n.hour%12)*30+n.minute*.5,minute=n.minute*6+n.second*.1,second=n.second*6;
+ [["clockHour",hour],["clockMinute",minute],["clockSecond",second]].forEach(([id,deg])=>{const el=$(id);if(el)el.style.transform="translateX(-50%) rotate("+deg+"deg)";});
+}
+function initializePamsClockCalendar(){
+ const digital=$("clockDigital");
+ if(digital)digital.addEventListener("click",()=>{pamsClock24Hour=!pamsClock24Hour;localStorage.setItem("pams_clock_24h_v1",String(pamsClock24Hour));pamsUpdateClock();});
+ pamsUpdateClock();setInterval(pamsUpdateClock,1000);
+ const modal=$("dualCalendarModal"),greg=$("calendarGregorian"),jalali=$("calendarJalali");
+ const close=()=>{if(modal)modal.hidden=true;};
+ const syncFromGregorian=()=>{
+  if(!greg.value)return;
+  const [y,m,d]=greg.value.split("-").map(Number),date=new Date(Date.UTC(y,m-1,d)),j=pamsGregorianToJalali(date);
+  jalali.value=[j.year,String(j.month).padStart(2,"0"),String(j.day).padStart(2,"0")].join("/");
+  $("calendarWeekday").textContent="روز هفته: "+PAMS_WEEKDAY_FORMATTER.format(date)+" · شمسی: "+PAMS_PERSIAN_DATE_PARTS.format(date);
+ };
+ const syncFromJalali=()=>{
+  const match=pamsToAsciiDigits(jalali.value.trim()).match(/^(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})$/);
+  if(!match){jalali.setCustomValidity("تاریخ را به شکل سال/ماه/روز وارد کنید.");return;}
+  const date=pamsJalaliToGregorian(Number(match[1]),Number(match[2]),Number(match[3]));
+  if(!date){jalali.setCustomValidity("تاریخ شمسی واردشده معتبر نیست.");return;}
+  jalali.setCustomValidity("");greg.value=pamsDateInputValue(date);
+  $("calendarWeekday").textContent="روز هفته: "+PAMS_WEEKDAY_FORMATTER.format(date)+" · میلادی: "+new Intl.DateTimeFormat("fa-AF",{year:"numeric",month:"long",day:"numeric",timeZone:"UTC"}).format(date);
+ };
+ if($("openDualCalendar"))$("openDualCalendar").addEventListener("click",()=>{modal.hidden=false;if(!greg.value){const now=new Date();greg.value=pamsDateInputValue(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())));syncFromGregorian();}});
+ if($("closeDualCalendar"))$("closeDualCalendar").addEventListener("click",close);
+ if(modal)modal.addEventListener("click",e=>{if(e.target===modal)close();});
+ if(greg)greg.addEventListener("change",syncFromGregorian);
+ if(jalali){jalali.addEventListener("input",()=>jalali.setCustomValidity(""));jalali.addEventListener("change",syncFromJalali);jalali.addEventListener("keydown",e=>{if(e.key==="Enter"){syncFromJalali();if(!jalali.checkValidity())jalali.reportValidity();}});}
+ if($("calendarToday"))$("calendarToday").addEventListener("click",()=>{const now=new Date();greg.value=pamsDateInputValue(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())));syncFromGregorian();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&modal&&!modal.hidden)close();});
+}
+initializePamsClockCalendar();
+
 async function renderTariffManager(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
  if(!window.pamsDesktop?.listTariffVersions||desktopUserRole!=="admin"){root.innerHTML='<h2>مدیریت تعرفه‌ها</h2><p>این بخش فقط در نسخه دسکتاپ و برای مدیر سیستم فعال است.</p>';return;}

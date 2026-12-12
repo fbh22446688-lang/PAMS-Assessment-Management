@@ -529,3 +529,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Kept the interface offline-first: no remote font or icon CDN was introduced. Font stack now prioritizes Vazirmatn / IRANSans when installed, then Segoe UI, Tahoma and Arial. Font files are not yet bundled, so exact typography may vary by Windows installation.
 - Added `assets/**/*` to the Windows packaging allowlist so the emblem is included in the installed application.
 - The Windows executable/shortcut icon (.ico) is not yet supplied; the SVG is currently used inside the application and as favicon. A dedicated Windows icon asset and a bundled licensed Persian font remain future packaging refinements.
+
+
+## 2026-12-12 — Offline typography and Windows icon packaging
+- Added the pinned production dependency `@fontsource/vazirmatn@5.3.0` under the SIL Open Font License 1.1. Only the Arabic/Persian and Latin WOFF2 subsets at regular and bold weights are referenced by local CSS; the app does not request fonts from a CDN.
+- The app's Content Security Policy already permits same-origin font files. Electron Builder packages production dependencies, so the local WOFF2 URLs resolve from the packaged application. Confirm this by opening the packaged installer on a clean Windows machine with no network.
+- Added `scripts/create-windows-icon.ps1`, which generates `assets/pams.ico` as a 256px PNG-backed Windows icon from the PAMS navy/teal/gold emblem. `prebuild:win` generates it before Electron Builder runs; `win.icon` now points to that file.
+- Windows build workflow now runs when the icon generator or assets change.
+- Verification pending: run npm tests and Windows installer build after these changes; verify the produced installer and installed shortcut show the icon and that Dari text uses the bundled font offline. The previous installer artifact predates these changes and must not be presented as containing the new font/icon.

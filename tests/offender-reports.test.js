@@ -37,4 +37,12 @@ test("offender reports are derived from SQLite assessment register rows and pres
  assert.match(app,/fatherName/);
  assert.match(app,/personnelNo/);
  assert.match(app,/const totalCount=entries\.length,totalAmount=entries\.reduce/);
+ const employeeReport=app.slice(app.indexOf("async function renderEmployeeOffenderReport"),app.indexOf("async function renderCompanyOffenderReport"));
+ assert.match(employeeReport,/هر قلم تخلف فقط یک ردیف دارد/);
+ assert.match(employeeReport,/entry\.offenderEmployees/);
+ assert.match(employeeReport,/person\.fatherName/);
+ assert.match(employeeReport,/person\.personnelNo/);
+ assert.match(employeeReport,/const totalCount=entries\.length,totalAmount=entries\.reduce/);
+ assert.doesNotMatch(employeeReport,/const people=new Map/);
+ assert.doesNotMatch(employeeReport,/flatMap\(p=>p\.records/);
 });

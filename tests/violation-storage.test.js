@@ -66,9 +66,9 @@ test("violation UI uses SQLite and report loads database records; legacy import 
  const preload=fs.readFileSync(path.join(__dirname,"..","desktop","preload.js"),"utf8");
  assert.match(app,/async function loadViolationsFromStore/);
  assert.match(app,/await window\.pamsDesktop\.saveViolation\(rec\)/);
- assert.match(app,/await Promise\.all\(\[loadViolationsFromStore\(\),loadPaymentsFromStore\(\)\]\)/);
+ assert.match(app,/await Promise\.all\(\[loadViolationsFromStore\(true\),loadPaymentsFromStore\(\)\]\)/);
  assert.match(main,/pams:legacy:import-violations[\s\S]*?requireAdmin\(event\)/);
- assert.match(main,/requirePermission\(event,"violations\.view"\)/);
+ assert.match(main,/purpose==="reports"\?"reports\.view":"violations\.view"/);
  assert.match(main,/officeScope\(session\)/);
  assert.match(preload,/listViolations: \(\) => ipcRenderer\.invoke/);
  assert.match(preload,/saveViolation: \(record\) => ipcRenderer\.invoke/);

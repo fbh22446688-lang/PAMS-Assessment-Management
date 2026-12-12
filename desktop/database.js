@@ -641,6 +641,36 @@ function validateDatabaseBackup(filePath) {
   }finally{backup.close();}
 }
 
+function restoreDatabaseFromBackup(currentDb,userDataPath,sourcePath) {
+  if(typeof userDataPath!=="string"||!path.isAbsolute(userDataPath)||typeof sourcePath!=="string")throw new Error("INVALID_BACKUP_RESTORE_PATH");
+  const source=path.resolve(sourcePath),databasePath=path.join(userDataPath,"pams.sqlite");
+  const normalizedSource=process.platform==="win32"?source.toLowerCase():source;
+  const normalizedDatabase=process.platform==="win32"?path.resolve(databasePath).toLowerCase():path.resolve(databasePath);
+  if(normalizedSource===normalizedDatabase)throw new Error("CANNOT_RESTORE_ACTIVE_DATABASE");
+  const validation=validateDatabaseBackup(source);
+  fs.mkdirSync(userDataPath,{recursive:true});
+  const staged=path.join(userDataPath,"pams-restore-"+crypto.randomUUID()+".sqlite");
+  const previous=path.join(userDataPath,"pams-before-restore-"+new Date().toISOString().replace(/[:.]/g,"-")+"-"+crypto.randomUUID().slice(0,8)+".sqlite");
+  fs.copyFileSync(source,staged);
+  if(currentDb)closeDatabase(currentDb);
+  fs.rmSync(databasePath+"-wal",{force:true});fs.rmSync(databasePath+"-shm",{force:true});
+  let previousMoved=false,newDatabaseInstalled=false,restoredDb=null;
+  try{
+    if(fs.existsSync(databasePath)){fs.renameSync(databasePath,previous);previousMoved=true;}
+    fs.renameSync(staged,databasePath);newDatabaseInstalled=true;
+    restoredDb=initializeDatabase(userDataPath);
+    return {restored:true,database:restoredDb,schemaVersion:validation.schemaVersion,previousBackupPath:previousMoved?previous:null};
+  }catch(error){
+    if(restoredDb){closeDatabase(restoredDb);restoredDb=null;}
+    if(newDatabaseInstalled&&fs.existsSync(databasePath))fs.rmSync(databasePath,{force:true});
+    fs.rmSync(databasePath+"-wal",{force:true});fs.rmSync(databasePath+"-shm",{force:true});
+    if(previousMoved&&fs.existsSync(previous))fs.renameSync(previous,databasePath);
+    let recoveredDb=null;
+    try{recoveredDb=initializeDatabase(userDataPath);}catch(recoveryError){error.recoveryError=recoveryError;}
+    return {restored:false,database:recoveredDb,error,schemaVersion:validation.schemaVersion,previousBackupPath:previousMoved?previous:null};
+  }finally{fs.rmSync(staged,{force:true});}
+}
+
 
 function getAppSecret(db,secretName) {
   if(typeof secretName!=="string"||!/^[a-z0-9_]{1,80}$/.test(secretName))throw new Error("INVALID_APP_SECRET_NAME");
@@ -738,4 +768,4 @@ function getMessageAttachment(db,attachmentId,userId) {
 }
 function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

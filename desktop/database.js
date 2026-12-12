@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 12;
+const MIGRATION_VERSION = 13;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -53,6 +53,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 10, "010_password_recovery_requests", "010_password_recovery_requests.sql");
     applyMigration(db, 11, "011_customs_office_scope", "011_customs_office_scope.sql");
     applyMigration(db, 12, "012_local_messaging", "012_local_messaging.sql");
+    applyMigration(db, 13, "013_assessment_fee_data", "013_assessment_fee_data.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -185,12 +186,14 @@ function saveAssessmentRecord(db, input, allowedOfficeIds = null) {
   const employeeSubjects=offenders.map((offender,index)=>{if(!offender||typeof offender!=="object"||Array.isArray(offender))throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1));const person={};for(const field of ["name","fatherName","personnelNo","management","department"]){const value=String(offender[field]||"").trim();if(!value||value.length>200)throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1)+"_"+field.toUpperCase());person[field]=value;}return person;});
   const employeeSubjectJson=JSON.stringify(employeeSubjects);
   const itemsJson = JSON.stringify(input.items);
+  const assessmentFeeJson = JSON.stringify(input.assessmentFeeData && typeof input.assessmentFeeData === "object" && !Array.isArray(input.assessmentFeeData) ? input.assessmentFeeData : {});
+  if (assessmentFeeJson.length > 100000) throw new Error("ASSESSMENT_FEE_DATA_TOO_LARGE");
   db.exec("BEGIN IMMEDIATE;");
   try {
     const link = findDeclarationLink(db, declarationNo, companyName);
     if(Array.isArray(allowedOfficeIds)&&(!link.declarationId||!db.prepare("SELECT 1 FROM declarations WHERE id=? AND customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+")").get(link.declarationId,...allowedOfficeIds)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
-    db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note,declaration_id,company_id,offender_employee_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
-      .run(id,caseNo,declarationNo,companyName,savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note,link.declarationId,link.companyId,employeeSubjectJson);
+    db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note,declaration_id,company_id,offender_employee_json,assessment_fee_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id,caseNo,declarationNo,companyName,savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note,link.declarationId,link.companyId,employeeSubjectJson,assessmentFeeJson);
     const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
     for (const file of files) insertFile.run(file.id,id,file.filename,file.mimeType,file.buffer.length,file.sha256,file.buffer);
     db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.finalize', 'assessment', ?, 'success', ?)")
@@ -205,15 +208,16 @@ function saveAssessmentRecord(db, input, allowedOfficeIds = null) {
 function listAssessmentRecords(db, allowedOfficeIds = null) {
   if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return [];
   const scopeSql=Array.isArray(allowedOfficeIds)?" AND d.customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+") AND d.customs_office_id IS NOT NULL":"";
-  const sql="SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,d.customs_office_id AS customsOfficeId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r LEFT JOIN declarations d ON d.id=r.declaration_id WHERE 1=1"+scopeSql+" ORDER BY r.saved_at DESC";
-  return db.prepare(sql).all(...(Array.isArray(allowedOfficeIds)?allowedOfficeIds:[])).map(row=>{try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;return row;});
+  const sql="SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.assessment_fee_json AS assessmentFeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,d.customs_office_id AS customsOfficeId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r LEFT JOIN declarations d ON d.id=r.declaration_id WHERE 1=1"+scopeSql+" ORDER BY r.saved_at DESC";
+  return db.prepare(sql).all(...(Array.isArray(allowedOfficeIds)?allowedOfficeIds:[])).map(row=>{try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;try{row.assessmentFeeData=JSON.parse(row.assessmentFeeJson||"{}");}catch(e){row.assessmentFeeData={};}delete row.assessmentFeeJson;return row;});
 }
 function getAssessmentRecord(db,id,allowedOfficeIds=null) {
   if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return null;
   const scopeSql=Array.isArray(allowedOfficeIds)?" AND d.customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+") AND d.customs_office_id IS NOT NULL":"";
-  const sql="SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,d.customs_office_id AS customsOfficeId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus FROM pams_assessment_records r LEFT JOIN declarations d ON d.id=r.declaration_id WHERE r.id=?"+scopeSql;
+  const sql="SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.assessment_fee_json AS assessmentFeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,d.customs_office_id AS customsOfficeId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus FROM pams_assessment_records r LEFT JOIN declarations d ON d.id=r.declaration_id WHERE r.id=?"+scopeSql;
   const row=db.prepare(sql).get(id,...(Array.isArray(allowedOfficeIds)?allowedOfficeIds:[])); if(!row)return null;
   try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;
+  try{row.assessmentFeeData=JSON.parse(row.assessmentFeeJson||"{}");}catch(e){row.assessmentFeeData={};}delete row.assessmentFeeJson;
   const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
   return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }

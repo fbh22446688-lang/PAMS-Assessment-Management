@@ -543,8 +543,7 @@ function renderReports(){
   $("r-rows").innerHTML=rows.map(x=>'<tr><td>'+escapeHTML(x.companyName||"—")+'</td><td>'+escapeHTML(x.type||"—")+'</td><td>'+escapeHTML(x.status)+'</td><td>'+x.reportAmount.toLocaleString("fa-AF")+'</td><td>'+x.paid.toLocaleString("fa-AF")+'</td><td>'+x.remaining.toLocaleString("fa-AF")+'</td><td>'+escapeHTML(x.date||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">با این فیلتر موردی پیدا نشد.</td></tr>';
  }
  $("r-search").addEventListener("input",draw);$("r-status").addEventListener("change",draw);
- $("r-export").addEventListener("click",()=>{if(!requirePermission("reports.export","خروجی گزارش"))return;const rows=dataset(),header=["شرکت","عنوان مورد","وضعیت","مبلغ تأییدشده","پرداخت‌شده","باقی‌مانده","تاریخ"],data=rows.map(x=>[x.companyName,x.type,x.status,x.reportAmount,x.paid,x.remaining,x.date||""]);const csv=[header,...data].map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("
-");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="PAMS-report.csv";a.click();URL.revokeObjectURL(url);});
+ $("r-export").addEventListener("click",()=>{if(!requirePermission("reports.export","خروجی گزارش"))return;const rows=dataset(),header=["شرکت","عنوان مورد","وضعیت","مبلغ تأییدشده","پرداخت‌شده","باقی‌مانده","تاریخ"],data=rows.map(x=>[x.companyName,x.type,x.status,x.reportAmount,x.paid,x.remaining,x.date||""]);const csv=[header,...data].map(row=>row.map(v=>'"'+String(v??"").replaceAll('"','""')+'"').join(",")).join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="PAMS-report.csv";a.click();URL.revokeObjectURL(url);});
  $("r-print").addEventListener("click",()=>{if(requirePermission("reports.print","چاپ گزارش"))window.print();});draw();
 }
 
@@ -575,8 +574,7 @@ if($("activeOperator")){refreshOperatorControl();$("activeOperator").addEventLis
 $("langToggle").addEventListener("click",()=>{const en=document.documentElement.lang!=="en";document.documentElement.lang=en?"en":"fa";document.documentElement.dir=en?"ltr":"rtl";$("langToggle").textContent=en?"دری":"English";alert(en?"The interface shell is ready for English localization.":"رابط دری فعال است.");});
 $("exportCsv").addEventListener("click",()=>{
  const header=["شماره پرونده","شماره اظهارنامه","شرکت","تاریخ","وضعیت","مبلغ تثبیت‌شده"];
- const lines=[header,...demoRecords.map(r=>[r.case,r.decl,r.company,r.date,r.status,r.amount])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("
-");
+ const lines=[header,...demoRecords.map(r=>[r.case,r.decl,r.company,r.date,r.status,r.amount])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
  const blob=new Blob(["\ufeff"+lines],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PAMS-demo-records.csv";a.click();URL.revokeObjectURL(url);
 });
 function drawTrend(){

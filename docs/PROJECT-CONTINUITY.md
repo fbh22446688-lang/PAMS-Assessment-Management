@@ -89,3 +89,14 @@ Added persistent local user administration to the Electron desktop application:
 - Migration 010 creates the password recovery request queue. The feature is desktop/SQLite only; browser preview has no secure account recovery.
 - GitHub Actions run `48968365665` passed 91/91 automated tests, including the 15-minute session expiry and password recovery request lifecycle. Electron runtime/UI testing is still outstanding.
 - Recovery requests are stored in each computer's local SQLite database. Until P2P message/sync transport is implemented, a request submitted on another workstation will not automatically appear on the administrator's workstation.
+
+
+## Customs-office access control (2026-12-12)
+- Migration 011 backfills declaration customs_office_id where the existing free-text office label exactly matches a registered office name; creating a matching office later also backfills legacy declarations.
+- Admin can create customs offices and assign each non-admin account zero, one, or multiple active offices through User Management. Admin role implicitly sees all offices; no office assignment for a non-admin means deny all office-scoped records.
+- Declaration create/edit/list/delete paths enforce allowed office IDs in the main-process IPC and database layer. Non-admin declarations require a registered active office selected from their assigned offices.
+- Assessment snapshot list/get/save is restricted by the linked declaration's office. Non-admins cannot read unlinked legacy assessment records or create new unlinked assessment records.
+- Global search filters declarations, assessment snapshots/items/attachments, violations and payments by office. Audit search is intentionally hidden from non-admin office-scoped accounts until audit events can be reliably linked to a customs office.
+- Company master records remain shared across offices; employee search uses each employee's customs_office_id. Admin retains all-office access.
+- Legacy admin declarations may remain unlinked if their old free-text office name does not match a registered office. They remain visible to admin, but are denied to non-admins until corrected/linked.
+- Office assignment UI and database enforcement have automated coverage. Manual Electron desktop UI testing, real data migration testing and end-to-end authorization testing across separate Windows accounts remain outstanding.

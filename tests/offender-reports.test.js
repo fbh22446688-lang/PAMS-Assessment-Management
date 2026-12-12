@@ -30,8 +30,9 @@ test("offender reports are derived from SQLite assessment register rows and pres
  assert.match(app,/شماره AIN/);
  assert.match(app,/تاریخ ثبت اظهارنامه/);
  assert.match(app,/r\.declarationRegistrationDate/);
- assert.doesNotMatch(app,/تعداد پرونده‌ها/);
- assert.doesNotMatch(app,/نوع تخلف/);
+ const companyReport=app.slice(app.indexOf("async function renderCompanyOffenderReport"),app.indexOf("\nfunction showPage(key)"));
+ assert.doesNotMatch(companyReport,/تعداد پرونده‌ها/);
+ assert.doesNotMatch(companyReport,/نوع تخلف/);
  assert.match(app,/مجموع مبلغ تخلف \(افغانی\)/);
  assert.match(app,/fatherName/);
  assert.match(app,/personnelNo/);

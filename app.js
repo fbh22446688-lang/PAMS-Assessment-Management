@@ -659,30 +659,22 @@ async function renderMessaging(){
 async function renderEmployeeOffenderReport(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root||!window.pamsDesktop?.listEmployeeOffenderRecords)return;
  let entries=[];try{entries=await window.pamsDesktop.listEmployeeOffenderRecords();}catch(error){root.insertAdjacentHTML("beforeend",'<div class="notice">گزارش کارمندان متخلف بارگذاری نشد: '+escapeHTML(error.message||"خطا")+'</div>');return;}
- const people=new Map();
- for(const entry of entries){for(const person of (entry.offenderEmployees||[])){
-  const key=String(person.personnelNo||"").trim().toLowerCase()||[person.name,person.fatherName].join("|").trim().toLowerCase();
-  if(!key)continue;
-  if(!people.has(key))people.set(key,{...person,records:[],total:0});
-  const p=people.get(key);p.records.push(entry);p.total+=Number(entry.amountAfn)||0;
- }}
- const groups=Array.from(people.values()).sort((a,b)=>b.records.length-a.records.length);
  const totalCount=entries.length,totalAmount=entries.reduce((n,entry)=>n+(Number(entry.amountAfn)||0),0);
  const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
- section.innerHTML='<div class="panel-title"><div><h3>کارمندان متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>اطلاعات از نام و مشخصات افراد ثبت‌شده در هر سنجش و ردیف تخلف استخراج می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
- '<div class="stats-grid"><div class="stat-card"><span>تعداد کارمندان متخلف</span><b>'+groups.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
+ section.innerHTML='<div class="panel-title"><div><h3>کارمندان متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>هر قلم تخلف فقط یک ردیف دارد؛ مشخصات تمام کارمندان دخیل در همان قلم در یک خانه نمایش داده می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
+ '<div class="stats-grid"><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stats-grid"><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+
  '<div class="form-grid"><label>جستجوی کارمند<input id="offender-employee-search" placeholder="نام، نام پدر یا شماره پرسونل"></label></div>'+
- '<div class="table-scroll"><table><thead><tr><th>نام و تخلص</th><th>نام پدر</th><th>شماره پرسونل</th><th>تعداد تخلفات</th><th>مجموع مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-summary"></tbody></table></div>'+
- '<div class="panel-title"><div><h3>جزئیات تخلفات کارمندان</h3></div></div><div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>نام پدر</th><th>شماره پرسونل</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-details"></tbody></table></div>'+
- '<div class="notice">تعداد تخلفات بر اساس ردیف‌های تخلف ثبت‌شده در سنجش محاسبه می‌شود؛ مبلغ از ستون مبلغ تخلف افغانی (write-off AFN) گرفته می‌شود. اگر مبلغ در سنجش ثبت نشده باشد، صفر فرض نمی‌شود و در جمع مبلغ سهمی ندارد.</div>';
+ '<div class="table-scroll"><table><thead><tr><th>کارمندان دخیل در این قلم (نام و مشخصات)</th><th>شماره اظهارنامه</th><th>تاریخ</th><th>نوع تخلف</th><th>مبلغ (AFN)</th></tr></thead><tbody id="offender-employee-details"></tbody></table></div>'+
+ '<div class="notice">اگر در یک قلم دو یا چند کارمند دخیل باشند، همه نام‌ها، نام پدر و شماره پرسونلی آنان در همان ردیف درج می‌شود؛ آن قلم در تعداد تخلفات و مجموع مبلغ فقط یک‌بار محاسبه می‌گردد.</div>';
  root.appendChild(section);
- const summary=section.querySelector("#offender-employee-summary"),details=section.querySelector("#offender-employee-details"),search=section.querySelector("#offender-employee-search");
+ const details=section.querySelector("#offender-employee-details"),search=section.querySelector("#offender-employee-search");
  function draw(q=""){
   const term=normalizeSearchText(q);
-  const visible=groups.filter(p=>normalizeSearchText([p.name,p.fatherName,p.personnelNo].join(" ")).includes(term));
-  summary.innerHTML=visible.map(p=>'<tr><td>'+escapeHTML(p.name||"—")+'</td><td>'+escapeHTML(p.fatherName||"—")+'</td><td>'+escapeHTML(p.personnelNo||"—")+'</td><td>'+p.records.length.toLocaleString("fa-AF")+'</td><td>'+p.total.toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">موردی یافت نشد.</td></tr>';
-  const detailRows=visible.flatMap(p=>p.records.map(r=>({p,r})));
-  details.innerHTML=detailRows.map(({p,r})=>'<tr><td>'+escapeHTML(p.name||"—")+'</td><td>'+escapeHTML(p.fatherName||"—")+'</td><td>'+escapeHTML(p.personnelNo||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.violationType||r.itemName||"—")+'</td><td>'+Number(r.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">هیچ کارمند متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
+  const visible=entries.filter(entry=>normalizeSearchText((entry.offenderEmployees||[]).map(person=>[person.name,person.fatherName,person.personnelNo].join(" ")).join(" ")).includes(term));
+  details.innerHTML=visible.map(entry=>{
+   const people=(entry.offenderEmployees||[]).map(person=>[person.name||"—","نام پدر: "+(person.fatherName||"—"),"شماره پرسونل: "+(person.personnelNo||"—")].join("، ")).join("؛ ");
+   return '<tr><td>'+escapeHTML(people||"—")+'</td><td>'+escapeHTML(entry.declarationNo||"—")+'</td><td>'+escapeHTML(entry.date||"—")+'</td><td>'+escapeHTML(entry.violationType||entry.itemName||"—")+'</td><td>'+Number(entry.amountAfn||0).toLocaleString("fa-AF")+'</td></tr>';
+  }).join("")||'<tr><td colspan="5" class="empty-cell">هیچ کارمند متخلفی در سنجش‌های قابل دسترس ثبت نشده است.</td></tr>';
  }
  search.addEventListener("input",e=>draw(e.target.value));draw();
 }

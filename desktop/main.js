@@ -208,7 +208,7 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("pams:legacy:import-employee-payments", (event,payload) => {
-    const session=requireSession(event);
+    const session=requirePermission(event,"users.permissions");
     if(session.role!=="admin")throw new Error("ADMIN_ONLY_LEGACY_IMPORT");
     return importLegacyEmployeePaymentRecords(database,payload,session.id);
   });

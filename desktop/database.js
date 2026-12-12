@@ -3,8 +3,9 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
 const { verifyPairingRequest } = require("../domain/device-pairing");
+const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 
-const MIGRATION_VERSION = 7;
+const MIGRATION_VERSION = 8;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -46,6 +47,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 5, "005_duty_comparison_snapshots", "005_duty_comparison_snapshots.sql");
     applyMigration(db, 6, "006_assessment_employee_subject", "006_assessment_employee_subject.sql");
     applyMigration(db, 7, "007_device_trust_registry", "007_device_trust_registry.sql");
+    applyMigration(db, 8, "008_user_authentication", "008_user_authentication.sql");
   } catch (error) {
     db.close();
     throw error;
@@ -325,6 +327,51 @@ function revokeTrustedDevice(db, deviceId, approverUserId, reason) {
   return {deviceId,status:"revoked"};
 }
 
+
+function getAuthStatus(db) {
+  const row=db.prepare("SELECT COUNT(*) AS count FROM users").get();
+  return {needsSetup:Number(row.count)===0,userCount:Number(row.count)};
+}
+function createInitialAdmin(db,input) {
+  const username=validateUsername(input?.username);
+  const password=validatePassword(input?.password);
+  const passwordHash=hashPassword(password);
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const count=Number(db.prepare("SELECT COUNT(*) AS count FROM users").get().count);
+    if(count!==0) throw new Error("INITIAL_ADMIN_ALREADY_EXISTS");
+    db.prepare("INSERT INTO users (id,username,password_hash,is_active,role,password_updated_at,created_at) VALUES (?,?,?,1,'admin',?,?)")
+      .run(id,username,passwordHash,now,now);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'auth.initial_admin.created','user',?,'success',?)")
+      .run(crypto.randomUUID(),id,id,JSON.stringify({username,role:"admin"}));
+    db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; }
+  return {id,username,role:"admin",displayName:username};
+}
+function authenticateUser(db,rawUsername,password) {
+  let username;
+  try { username=validateUsername(rawUsername); } catch { verifyPassword(typeof password==="string"?password:"",null); throw new Error("INVALID_CREDENTIALS"); }
+  if(typeof password!=="string" || password.length>128 || password.includes("\\u0000")) { verifyPassword("",null); throw new Error("INVALID_CREDENTIALS"); }
+  const user=db.prepare("SELECT id,username,password_hash,is_active,role,failed_login_count,locked_until FROM users WHERE username=? COLLATE NOCASE").get(username);
+  if(!user) { verifyPassword(password,null); throw new Error("INVALID_CREDENTIALS"); }
+  const now=Date.now();
+  if(user.locked_until && Date.parse(user.locked_until)>now) throw new Error("ACCOUNT_TEMPORARILY_LOCKED");
+  const valid=verifyPassword(password,user.password_hash);
+  if(!valid || Number(user.is_active)!==1) {
+    const failures=Math.min(100,Number(user.failed_login_count||0)+1);
+    const lockedUntil=failures>=5?new Date(now+15*60*1000).toISOString():null;
+    db.prepare("UPDATE users SET failed_login_count=?,locked_until=? WHERE id=?").run(failures,lockedUntil,user.id);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'auth.login.failed','user',?,'failure',?)")
+      .run(crypto.randomUUID(),user.id,user.id,JSON.stringify({failedAttempts:failures,locked:!!lockedUntil}));
+    throw new Error(lockedUntil?"ACCOUNT_TEMPORARILY_LOCKED":"INVALID_CREDENTIALS");
+  }
+  const timestamp=new Date().toISOString();
+  db.prepare("UPDATE users SET failed_login_count=0,locked_until=NULL,last_login_at=? WHERE id=?").run(timestamp,user.id);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'auth.login.success','user',?,'success',?)")
+    .run(crypto.randomUUID(),user.id,user.id,JSON.stringify({role:user.role}));
+  return {id:user.id,username:user.username,role:user.role,displayName:user.username};
+}
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();
@@ -333,4 +380,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser };

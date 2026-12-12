@@ -8,7 +8,7 @@ let database;
 const sessions = new Map();
 function assertLocalMainFrame(event) {
   const url=event?.senderFrame?.url||"";
-  if(!url.startsWith("file://") || !url.includes("index.html")) throw new Error("UNTRUSTED_RENDERER");
+  if(!url.startsWith("file://") || !url.includes("index.html") || event.senderFrame?.parent) throw new Error("UNTRUSTED_RENDERER");
 }
 function requireSession(event) {
   assertLocalMainFrame(event);

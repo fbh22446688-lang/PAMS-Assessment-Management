@@ -71,6 +71,13 @@
       <div class="welcome-row"><div><h2>سنجش و ارزیابی چندقلمی</h2><p>اقلام را جداگانه ثبت کنید؛ نتیجه هر قلم تا ختم سنجش به‌صورت موقت نگهداری می‌شود.</p></div><span class="tag warning">محیط آزمایشی</span></div>
       <div class="panel assessment-panel">
         <div class="step-head"><div><h3>۱. مشخصات سنجش</h3><p>ابتدا تعداد اقلام مورد ارزیابی را تعیین کنید.</p></div><div class="step-number">۰۱ / ۰۳</div></div>
+        <section class="assessment-employee-section"><div class="step-head"><div><h3>مشخصات کارمند متخلف</h3><p>این مشخصات باید پیش از حفظ سنجش تکمیل و همراه آن ذخیره شود.</p></div><span class="tag warning">الزامی</span></div><div class="form-grid">
+<label>اسم کارمند متخلف<input id="offenderEmployeeName" maxlength="200" required placeholder="نام و تخلص کارمند"></label>
+<label>ولد<input id="offenderEmployeeFather" maxlength="160" required placeholder="نام پدر"></label>
+<label>نمبر سوانح<input id="offenderEmployeePersonnelNo" maxlength="160" required placeholder="شماره سوانح / پرسونل"></label>
+<label>مدیریت مربوطه<input id="offenderEmployeeManagement" maxlength="200" required placeholder="نام مدیریت"></label>
+<label>بخش در مدیریت مربوطه<input id="offenderEmployeeDepartment" maxlength="200" required placeholder="نام آمریت / بخش"></label>
+</div></section>
         <div class="form-grid"><label>شماره پرونده<input id="caseNo" placeholder="مثلاً PCA-1405-001"></label><label id="assessmentDeclarationPickerLabel" hidden>انتخاب اظهارنامه ثبت‌شده<select id="assessmentDeclarationPicker"><option value="">انتخاب اظهارنامه از فهرست</option></select></label><label>شماره اظهارنامه<input id="declarationNo" placeholder="شماره اظهارنامه گمرکی"></label><label>نام شرکت / واردکننده<input id="companyName" placeholder="نام شرکت"></label><div class="assessment-mode-control">
           <label class="mode-label" for="assessmentMode">نوع سنجش</label>
           <select id="assessmentMode" class="assessment-mode-select" aria-label="انتخاب سنجش تک‌قلمی یا چندقلمی">

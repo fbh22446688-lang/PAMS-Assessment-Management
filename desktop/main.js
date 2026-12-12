@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { isTrustedAppUrl } = require("./trusted-renderer");
-const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -205,6 +205,38 @@ function registerDatabaseHandlers() {
     const session=requirePermission(event,"declarations.delete");
     if(typeof id!=="string"||id.length>80)throw new Error("Invalid declaration id");
     return deleteDeclaration(database,id,officeScope(session));
+  });
+
+  ipcMain.handle("pams:employees:list", (event,search="") => {
+    requirePermission(event,"employees.view");
+    if(typeof search!=="string"||search.length>120)throw new Error("INVALID_EMPLOYEE_SEARCH");
+    return listEmployees(database,search);
+  });
+  ipcMain.handle("pams:employees:save", (event,input) => {
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_EMPLOYEE");
+    const existing=input.id?getEmployee(database,input.id):null;
+    requirePermission(event,existing?"employees.edit":"employees.create");
+    const next=Array.isArray(input.permissions)?input.permissions:[];
+    if(JSON.stringify(next.slice().sort())!==JSON.stringify((existing?.permissions||[]).slice().sort()))requirePermission(event,"employees.permissions");
+    return saveEmployee(database,input,requireSession(event).id);
+  });
+  ipcMain.handle("pams:employees:active", (event,input) => {
+    requirePermission(event,"employees.deactivate");
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_EMPLOYEE_STATUS");
+    return setEmployeeActive(database,input.id,input.isActive,requireSession(event).id);
+  });
+  ipcMain.handle("pams:payments:list", (event,filter="all") => {
+    requirePermission(event,"payments.view");
+    return listPayments(database,filter);
+  });
+  ipcMain.handle("pams:payments:save", (event,input) => {
+    requirePermission(event,"payments.create");
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PAYMENT");
+    return savePayment(database,input,requireSession(event).id);
+  });
+  ipcMain.handle("pams:payments:report", (event,id) => {
+    requirePermission(event,"payments.create");
+    return markPaymentReported(database,id,requireSession(event).id);
   });
 
   ipcMain.handle("pams:assessments:save", (event,input) => {

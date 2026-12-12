@@ -61,3 +61,20 @@ test("legacy employee and payment import is atomic, idempotent and preserves rep
   assert.equal(dbApi.listEmployees(db,"BAD-1").length,0);
  }finally{if(db)db.close();fs.rmSync(folder,{recursive:true,force:true});}
 });
+
+test("employee login-account link atomically applies employee permissions to the real user account",()=>{
+ const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-employee-user-link-"));let db;
+ try{
+  db=dbApi.initializeDatabase(folder);
+  const admin=dbApi.createInitialAdmin(db,{username:"employee.link.admin",password:"Employee-Link-Password-2026!"});
+  const account=dbApi.createUser(db,{username:"linked.operator",password:"Linked-Operator-Password-2026!",displayName:"کاربر مرتبط",role:"user",permissions:["dashboard.view"]},admin.id);
+  const employee=dbApi.saveEmployeeAndSyncUserPermissions(db,{id:"LINKED-EMP-1",name:"کارمند مرتبط",code:"LINK-100",unit:"گمرک مرکزی",role:"کارمند",status:"فعال",permissions:["payments.view","companies.view"],scope:"one",customs:"گمرک مرکزی",linkedUserId:account.id},admin.id);
+  assert.equal(employee.linkedUserId,account.id);
+  const actual=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(account.id).map(x=>x.permission_key);
+  assert.deepEqual(actual,["companies.view","payments.view"]);
+  assert.throws(()=>dbApi.saveEmployeeAndSyncUserPermissions(db,{id:"LINKED-EMP-2",name:"کارمند دوم",code:"LINK-200",unit:"گمرک دوم",permissions:[],linkedUserId:account.id},admin.id),/UNIQUE/);
+  assert.equal(dbApi.listEmployees(db).length,1);
+  assert.throws(()=>dbApi.saveEmployeeAndSyncUserPermissions(db,{id:"LINKED-EMP-1",name:"کارمند مرتبط",code:"LINK-100",unit:"گمرک مرکزی",permissions:["not.a.permission"],linkedUserId:account.id},admin.id),/INVALID_EMPLOYEE_PERMISSION_KEY/);
+  assert.deepEqual(db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(account.id).map(x=>x.permission_key),["companies.view","payments.view"]);
+ }finally{if(db)db.close();fs.rmSync(folder,{recursive:true,force:true});}
+});

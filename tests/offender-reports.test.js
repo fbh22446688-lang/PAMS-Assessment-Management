@@ -16,6 +16,8 @@ test("offender reports are derived from SQLite assessment register rows and pres
  assert.match(database,/item\.writeOffAfn/);
  assert.match(database,/person\.fatherName/);
  assert.match(database,/person\.personnelNo/);
+ assert.match(database,/const people = Array\.isArray\(item\.offenderEmployees\) \? item\.offenderEmployees : \[\]/);
+ assert.doesNotMatch(database,/Array\.isArray\(assessment\.offenderEmployees\) \? assessment\.offenderEmployees/);
  assert.match(database,/assessment\.declarationNo/);
  assert.match(main,/pams:offenders:employees[\s\S]*?requirePermission\(event,"employees\.view"\)[\s\S]*?officeScope\(session\)/);
  assert.match(main,/pams:offenders:companies[\s\S]*?requirePermission\(event,"companies\.view"\)[\s\S]*?officeScope\(session\)/);

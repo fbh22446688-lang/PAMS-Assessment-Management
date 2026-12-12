@@ -51,6 +51,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 8, "008_user_authentication", "008_user_authentication.sql");
     applyMigration(db, 9, "009_user_display_name", "009_user_display_name.sql");
     applyMigration(db, 10, "010_password_recovery_requests", "010_password_recovery_requests.sql");
+    applyMigration(db, 11, "011_customs_office_scope", "011_customs_office_scope.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -85,49 +86,57 @@ function deleteCompany(db, id) {
 }
 
 
-function listDeclarations(db, search = "") {
-  const term = String(search || "").trim();
-  return db.prepare(`
-    SELECT d.id, d.declaration_number AS number, d.company_id AS companyId,
-      c.name AS companyName, d.customs_office_name AS customs,
-      d.declaration_date AS date, d.status, d.notes AS note,
-      d.created_at AS createdAt, d.updated_at AS updatedAt
-    FROM declarations d JOIN companies c ON c.id = d.company_id
-    WHERE (? = '' OR d.declaration_number LIKE ? OR c.name LIKE ? OR d.customs_office_name LIKE ?)
-    ORDER BY d.created_at DESC
-  `).all(term, "%" + term + "%", "%" + term + "%", "%" + term + "%");
+function listCustomsOffices(db, includeInactive = false) {
+  return db.prepare("SELECT id,office_code AS code,name,province,is_active AS isActive FROM customs_offices WHERE (?=1 OR is_active=1) ORDER BY name COLLATE NOCASE").all(includeInactive?1:0).map(x=>({...x,isActive:Number(x.isActive)===1}));
 }
-function saveDeclaration(db, input) {
-  const id = input.id || crypto.randomUUID();
-  const now = new Date().toISOString();
-  const existing = db.prepare("SELECT id FROM declarations WHERE id = ?").get(id);
-  const company = db.prepare("SELECT id,name FROM companies WHERE id = ?").get(input.companyId);
-  if (!company) throw new Error("DECLARATION_COMPANY_NOT_FOUND");
-  const duplicate = db.prepare("SELECT id FROM declarations WHERE declaration_number = ? COLLATE NOCASE AND id <> ?").get(input.number, id);
-  if (duplicate) throw new Error("DECLARATION_NUMBER_EXISTS");
-  if (existing) {
-    db.prepare("UPDATE declarations SET declaration_number=?, company_id=?, customs_office_name=?, declaration_date=?, status=?, notes=?, updated_at=? WHERE id=?")
-      .run(input.number, input.companyId, input.customs || null, input.date || null, input.status || "ثبت‌شده", input.note || null, now, id);
-  } else {
-    db.prepare("INSERT INTO declarations (id,declaration_number,company_id,customs_office_name,declaration_date,status,notes,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?)")
-      .run(id,input.number,input.companyId,input.customs||null,input.date||null,input.status||"ثبت‌شده",input.note||null,now,now);
-  }
-  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?, 'declaration', ?, 'success', ?)")
-    .run(crypto.randomUUID(), existing ? "declaration.update" : "declaration.create", id, JSON.stringify({number:input.number,companyId:input.companyId}));
-  return listDeclarations(db, input.number).find(row => row.id === id) || null;
+function createCustomsOffice(db,input,actorId) {
+  requireAdminActor(db,actorId);
+  const code=String(input?.code||"").trim(),name=String(input?.name||"").trim(),province=String(input?.province||"").trim();
+  if(code.length<2||code.length>40||name.length<2||name.length>160||province.length>100)throw new Error("INVALID_CUSTOMS_OFFICE");
+  const id=crypto.randomUUID();
+  db.prepare("INSERT INTO customs_offices (id,office_code,name,province,is_active) VALUES (?,?,?,?,1)").run(id,code,name,province||null);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'customs_office.created','customs_office',?,'success',?)").run(crypto.randomUUID(),actorId,id,JSON.stringify({code,name,province}));
+  return {id,code,name,province,isActive:true};
 }
-function deleteDeclaration(db, id) {
-  const linkedAssessment = db.prepare("SELECT 1 AS found FROM pams_assessment_records WHERE declaration_id=? LIMIT 1").get(id);
-  const linkedFormalAssessment = db.prepare("SELECT 1 AS found FROM assessments WHERE declaration_id=? LIMIT 1").get(id);
-  const linkedViolation = db.prepare("SELECT 1 AS found FROM violations WHERE declaration_id=? LIMIT 1").get(id);
-  if (linkedAssessment || linkedFormalAssessment || linkedViolation) {
-    const error = new Error("DECLARATION_HAS_LINKED_RECORDS"); error.code = "DECLARATION_HAS_LINKED_RECORDS"; throw error;
-  }
-  const result = db.prepare("DELETE FROM declarations WHERE id=?").run(id);
-  if (Number(result.changes) > 0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'declaration.delete','declaration',?,'success')").run(crypto.randomUUID(),id);
-  return Number(result.changes) > 0;
+function getUserCustomsOfficeIds(db,userId) {
+  return db.prepare("SELECT customs_office_id AS id FROM user_customs_scope WHERE user_id=? ORDER BY customs_office_id").all(userId).map(x=>x.id);
 }
-
+function setUserCustomsScope(db,userId,officeIds,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof userId!=="string"||!userId||!Array.isArray(officeIds)||officeIds.length>500||officeIds.some(x=>typeof x!=="string"||!x)||new Set(officeIds).size!==officeIds.length)throw new Error("INVALID_CUSTOMS_SCOPE");
+  const target=db.prepare("SELECT id,role FROM users WHERE id=?").get(userId); if(!target)throw new Error("USER_NOT_FOUND"); if(target.role==="admin")throw new Error("ADMIN_SCOPE_IMPLICIT");
+  const offices=officeIds.length?db.prepare("SELECT id FROM customs_offices WHERE is_active=1 AND id IN ("+officeIds.map(()=>"?").join(",")+")").all(...officeIds).map(x=>x.id):[];
+  if(offices.length!==officeIds.length)throw new Error("CUSTOMS_OFFICE_NOT_FOUND_OR_INACTIVE");
+  const previous=getUserCustomsOfficeIds(db,userId); db.exec("BEGIN IMMEDIATE;");
+  try { db.prepare("DELETE FROM user_customs_scope WHERE user_id=?").run(userId); const insert=db.prepare("INSERT INTO user_customs_scope (user_id,customs_office_id) VALUES (?,?)"); for(const officeId of offices)insert.run(userId,officeId);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'user.customs_scope.updated','user',?,'success',?)").run(crypto.randomUUID(),actorId,userId,JSON.stringify({oldOfficeIds:previous,newOfficeIds:offices})); db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; } return {userId,customsOfficeIds:offices};
+}
+function listDeclarations(db,search="",allowedOfficeIds=null) {
+  const term=String(search||"").trim(); if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return [];
+  const scopeSql=Array.isArray(allowedOfficeIds)?" AND d.customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+")":"";
+  const args=[term,"%"+term+"%","%"+term+"%","%"+term+"%"]; if(Array.isArray(allowedOfficeIds))args.push(...allowedOfficeIds);
+  const sql="SELECT d.id,d.declaration_number AS number,d.company_id AS companyId,c.name AS companyName,COALESCE(co.name,d.customs_office_name) AS customs,d.customs_office_id AS customsOfficeId,d.declaration_date AS date,d.status,d.notes AS note,d.created_at AS createdAt,d.updated_at AS updatedAt FROM declarations d JOIN companies c ON c.id=d.company_id LEFT JOIN customs_offices co ON co.id=d.customs_office_id WHERE (?='' OR d.declaration_number LIKE ? OR c.name LIKE ? OR COALESCE(co.name,d.customs_office_name) LIKE ?)"+scopeSql+" ORDER BY d.created_at DESC";
+  return db.prepare(sql).all(...args);
+}
+function saveDeclaration(db,input,allowedOfficeIds=null) {
+  const id=input.id||crypto.randomUUID(),now=new Date().toISOString(); const existing=db.prepare("SELECT id,customs_office_id AS officeId FROM declarations WHERE id=?").get(id);
+  if(existing&&Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.includes(existing.officeId))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+  const officeId=String(input.customsOfficeId||"").trim(); if(!officeId)throw new Error("DECLARATION_CUSTOMS_OFFICE_REQUIRED"); if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.includes(officeId))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+  const office=db.prepare("SELECT id,name FROM customs_offices WHERE id=? AND is_active=1").get(officeId); if(!office)throw new Error("CUSTOMS_OFFICE_NOT_FOUND_OR_INACTIVE");
+  const company=db.prepare("SELECT id,name FROM companies WHERE id=?").get(input.companyId); if(!company)throw new Error("DECLARATION_COMPANY_NOT_FOUND");
+  const duplicate=db.prepare("SELECT id FROM declarations WHERE declaration_number=? COLLATE NOCASE AND id<>?").get(input.number,id); if(duplicate)throw new Error("DECLARATION_NUMBER_EXISTS");
+  if(existing)db.prepare("UPDATE declarations SET declaration_number=?,company_id=?,customs_office_id=?,customs_office_name=?,declaration_date=?,status=?,notes=?,updated_at=? WHERE id=?").run(input.number,input.companyId,officeId,office.name,input.date||null,input.status||"ثبت‌شده",input.note||null,now,id);
+  else db.prepare("INSERT INTO declarations (id,declaration_number,company_id,customs_office_id,customs_office_name,declaration_date,status,notes,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)").run(id,input.number,input.companyId,officeId,office.name,input.date||null,input.status||"ثبت‌شده",input.note||null,now,now);
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'declaration',?,'success',?)").run(crypto.randomUUID(),existing?"declaration.update":"declaration.create",id,JSON.stringify({number:input.number,companyId:input.companyId,customsOfficeId:officeId}));
+  return listDeclarations(db,input.number,allowedOfficeIds).find(row=>row.id===id)||null;
+}
+function deleteDeclaration(db,id,allowedOfficeIds=null) {
+  const row=db.prepare("SELECT customs_office_id AS officeId FROM declarations WHERE id=?").get(id); if(!row)return false; if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.includes(row.officeId))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+  const linkedAssessment=db.prepare("SELECT 1 AS found FROM pams_assessment_records WHERE declaration_id=? LIMIT 1").get(id); const linkedFormalAssessment=db.prepare("SELECT 1 AS found FROM assessments WHERE declaration_id=? LIMIT 1").get(id); const linkedViolation=db.prepare("SELECT 1 AS found FROM violations WHERE declaration_id=? LIMIT 1").get(id);
+  if(linkedAssessment||linkedFormalAssessment||linkedViolation){const error=new Error("DECLARATION_HAS_LINKED_RECORDS");error.code="DECLARATION_HAS_LINKED_RECORDS";throw error;}
+  const result=db.prepare("DELETE FROM declarations WHERE id=?").run(id); if(Number(result.changes)>0)db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'declaration.delete','declaration','success')").run(crypto.randomUUID(),id); return Number(result.changes)>0;
+}
 const ALLOWED_MIME = new Set(["image/jpeg","image/png","image/webp","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
 function parseEvidenceFile(file) {
   if (!file || typeof file !== "object" || typeof file.dataUrl !== "string") throw new Error("INVALID_EVIDENCE_FILE");

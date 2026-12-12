@@ -43,10 +43,10 @@ function verifyPairingRequest(request) {
   const body = {version:request.version,deviceId:request.deviceId,signingPublicKey:request.signingPublicKey,
     exchangePublicKey:request.exchangePublicKey,fingerprint:request.fingerprint,challenge:request.challenge};
   let publicKey;
-  try { publicKey = crypto.createPublicKey({key:Buffer.from(request.signingPublicKey,"base64"),type:"spki",format:"der"}); }
+  try { publicKey = crypto.createPublicKey({key:Buffer.from(request.signingPublicKey,"base64"),type:"spki",format:"der"}); if(publicKey.asymmetricKeyType!=="ed25519")throw new Error("wrong key type"); }
   catch { throw new Error("INVALID_SIGNING_PUBLIC_KEY"); }
   if (!crypto.verify(null,Buffer.from(canonical(body)),publicKey,Buffer.from(request.signature,"base64"))) throw new Error("PAIRING_SIGNATURE_INVALID");
-  try { crypto.createPublicKey({key:Buffer.from(request.exchangePublicKey,"base64"),type:"spki",format:"der"}); }
+  try { const exchangePublic=crypto.createPublicKey({key:Buffer.from(request.exchangePublicKey,"base64"),type:"spki",format:"der"}); if(exchangePublic.asymmetricKeyType!=="x25519")throw new Error("wrong key type"); }
   catch { throw new Error("INVALID_EXCHANGE_PUBLIC_KEY"); }
   return Object.freeze({...body});
 }

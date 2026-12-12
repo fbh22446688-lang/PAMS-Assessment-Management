@@ -83,3 +83,7 @@
 .settings-preview>div{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}
 #themeQuickToggle{min-width:38px;font-size:17px;padding:7px 10px}
 @media(max-width:600px){.theme-mode-options,.palette-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+
+/* Assessment evidence attachments */
+.attachment-list{display:grid;gap:8px;margin:10px 0 16px}.attachment-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border,#dce3eb);border-radius:10px;background:var(--surface,#fff)}.attachment-row small,.muted{color:var(--muted,#758195)}

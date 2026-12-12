@@ -138,4 +138,5 @@ function compareAssessmentItems(items) {
   };
 }
 
-module.exports = { compareFeeLines, compareAssessmentItems };
+if (typeof module !== "undefined" && module.exports) module.exports = { compareFeeLines, compareAssessmentItems };
+if (typeof window !== "undefined") window.PAMSDutyComparison = { compareFeeLines, compareAssessmentItems };

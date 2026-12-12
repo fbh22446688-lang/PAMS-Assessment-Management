@@ -136,9 +136,11 @@ function calculateCalendarDayDifference({ startDate, endDate, calendar = "jalali
   return days;
 }
 
-module.exports = {
+const excelAssessmentRules = {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference
 };
+if (typeof module !== "undefined" && module.exports) module.exports = excelAssessmentRules;
+if (typeof window !== "undefined") window.PAMSExcelAssessmentRules = excelAssessmentRules;

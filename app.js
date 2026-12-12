@@ -498,12 +498,24 @@ function readArchive(){
  try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}
  catch(err){console.warn("PAMS archive read failed",err);return [];}
 }
-function renderArchive(){
- const records=readArchive();
+async function renderArchive(){
  const body=$("assessmentHistoryBody");
  if(!body)return;
- body.innerHTML=records.length?records.slice().reverse().map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${r.items.length.toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="8" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این مرورگر ثبت نشده است.</td></tr>';
- body.querySelectorAll("[data-view-evidence]").forEach(btn=>btn.addEventListener("click",()=>{const record=records.find(r=>r.id===btn.dataset.viewEvidence);if(record)showEvidence(record.attachments||[], "ضمایم سنجش "+record.id,record.attachmentNote||"");}));
+ let records=[];
+ const desktop=window.pamsDesktop&&typeof window.pamsDesktop.listAssessments==="function";
+ try{
+  if(desktop) records=await window.pamsDesktop.listAssessments();
+  else records=readArchive().slice().reverse();
+ }catch(err){body.innerHTML='<tr><td colspan="8" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
+ body.innerHTML=records.length?records.map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${Number(r.itemCount||r.items?.length||0).toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td><td><button type="button" class="text-btn" data-view-evidence="${escapeHTML(r.id)}">مشاهده ضمایم</button></td></tr>`).join(""):'<tr><td colspan="8" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این پایگاه داده ثبت نشده است.</td></tr>';
+ body.querySelectorAll("[data-view-evidence]").forEach(btn=>btn.addEventListener("click",async()=>{
+  try{
+   let record;
+   if(desktop)record=await window.pamsDesktop.getAssessment(btn.dataset.viewEvidence);
+   else record=records.find(r=>r.id===btn.dataset.viewEvidence);
+   if(record)showEvidence(record.attachments||[], "ضمایم سنجش "+record.id,record.attachmentNote||"");
+  }catch(err){alert("بازکردن ضمایم سنجش ممکن نشد.");console.error(err);}
+ }));
 }
 function showEvidence(files,title,note=""){
  const modal=$("assessmentEvidenceModal"),content=$("evidenceModalBody");if(!modal||!content)return;
@@ -518,7 +530,7 @@ function showEvidence(files,title,note=""){
 $("closeEvidenceModal")?.addEventListener("click",()=>{$("assessmentEvidenceModal").hidden=true;});
 $("assessmentEvidenceModal")?.addEventListener("click",e=>{if(e.target.id==="assessmentEvidenceModal")e.currentTarget.hidden=true;});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("assessmentEvidenceModal"))$("assessmentEvidenceModal").hidden=true;});
-$("finishAssessment").addEventListener("click",()=>{
+$("finishAssessment").addEventListener("click",async()=>{
  if(!requirePermission("assessment.finalize","نهایی‌سازی سنجش"))return;
  assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();
  if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
@@ -528,10 +540,14 @@ $("finishAssessment").addEventListener("click",()=>{
  const now=new Date();
  const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
  try{
-  const archive=readArchive();archive.push(record);localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));
- }catch(err){alert("ذخیره سنجش در حافظه مرورگر انجام نشد. فضای ذخیره‌سازی را بررسی کنید؛ پیش‌نویس فعلی حفظ شده است.");return;}
+  if(window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"){
+   await window.pamsDesktop.saveAssessment(record);
+  }else{
+   const archive=readArchive();archive.push(record);localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));
+  }
+ }catch(err){alert("ذخیره سنجش انجام نشد. اطلاعات پیش‌نویس حفظ شده است. جزئیات: "+(err.message||err));return;}
  $("assessmentSummary").hidden=false;
- $("assessmentSummary").innerHTML=`<b>سنجش در حافظه این مرورگر ثبت شد.</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
+ $("assessmentSummary").innerHTML=`<b>سنجش در پایگاه داده محلی این دستگاه ثبت شد.</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
  draftItems=[];assessmentAttachments=[];assessmentAttachmentNote="";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value="";if($("assessmentAttachments"))$("assessmentAttachments").value="";renderAssessmentAttachments();currentItem=1;clearItem();
  ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");
  $("itemCount").value="1";localStorage.removeItem(DRAFT_KEY);

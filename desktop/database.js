@@ -283,7 +283,7 @@ function consumeDeviceChallenge(db, deviceId, challenge) {
   if (typeof deviceId !== "string" || !deviceId || typeof challenge !== "string" || !challenge) throw new Error("INVALID_DEVICE_CHALLENGE");
   const challengeHash = crypto.createHash("sha256").update(challenge).digest("hex");
   const now = new Date().toISOString();
-  const result = db.prepare("UPDATE device_pairing_challenges SET consumed_at=? WHERE device_id=? AND challenge_hash=? AND consumed_at IS NULL AND expires_at>?")
+  const result = db.prepare("UPDATE device_pairing_challenges SET consumed_at=? WHERE device_id=? AND challenge_hash=? AND consumed_at IS NULL AND expires_at>? AND EXISTS (SELECT 1 FROM devices d WHERE d.id=device_pairing_challenges.device_id AND d.status='pending')")
     .run(now,deviceId,challengeHash,now);
   if (Number(result.changes) !== 1) throw new Error("DEVICE_CHALLENGE_INVALID_EXPIRED_OR_REPLAYED");
   db.prepare("UPDATE devices SET last_seen_at=? WHERE id=?").run(now,deviceId);

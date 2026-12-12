@@ -481,6 +481,33 @@ function renderAuditModule(){
  $("auditRows").innerHTML=events.map(e=>'<tr><td>'+escapeHTML(e.at)+'</td><td>'+escapeHTML(e.action)+'</td><td>'+escapeHTML(e.detail)+'</td></tr>').join("")||'<tr><td colspan="3" class="empty-cell">هنوز رویدادی ثبت نشده است.</td></tr>';
 }
 
+
+async function refreshDashboardOverview(){
+ const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString("fa-AF");};
+ let companies=readMaster("companies"),declarations=readMaster("declarations"),assessments=[],violations=readViolations(),payments=readPayments();
+ try{
+  if(window.pamsDesktop?.listCompanies)companies=await window.pamsDesktop.listCompanies();
+  if(window.pamsDesktop?.listDeclarations)declarations=await window.pamsDesktop.listDeclarations();
+  if(window.pamsDesktop?.listAssessments)assessments=await window.pamsDesktop.listAssessments();
+ }catch(error){console.warn("Dashboard overview could not load SQLite records",error);}
+ const confirmed=violations.filter(v=>v.status==="تأییدشده");
+ const totalConfirmed=confirmed.reduce((n,v)=>n+Number(v.amount||0),0);
+ const paid=payments.reduce((n,p)=>n+Number(p.amount||0),0);
+ const unpaid=confirmed.reduce((n,v)=>n+Math.max(0,Number(v.amount||0)-payments.filter(p=>p.violationId===v.id).reduce((s,p)=>s+Number(p.amount||0),0)),0);
+ const offenderCompanies=new Set(violations.map(v=>v.companyId).filter(Boolean));
+ const offenderEmployees=new Set(violations.flatMap(v=>(Array.isArray(v.offenderEmployees)?v.offenderEmployees:[]).map(e=>e.id||e.personnelNo||e.name).filter(Boolean)));
+ set("dashDeclarations",declarations.length);
+ set("dashAssessments",assessments.length);
+ set("dashCompanies",companies.length);
+ set("dashOffenderCompanies",offenderCompanies.size);
+ set("dashOffenderEmployees",offenderEmployees.size);
+ set("dashConfirmedAmount",totalConfirmed);
+ set("dashUnpaidAmount",unpaid);
+ set("dashPaidAmount",paid);
+ const events=readMaster("events").slice(-5).reverse();
+ const list=$("dashboardActivityList");
+ if(list)list.innerHTML=events.map((event,index)=>'<div class="activity"><i class="activity-icon '+(index%2?"green":"blue")+'">'+(index%2?"✓":"◷")+'</i><div><b>'+escapeHTML(event.action||"فعالیت ثبت‌شده")+'</b><small>'+escapeHTML(event.detail||"")+' · '+escapeHTML(event.at||"")+'</small></div><span class="tag info">ثبت</span></div>').join("")||'<div class="empty-cell">هنوز فعالیتی ثبت نشده است.</div>';
+}
 function renderRecords(query=""){
  const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
  body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="تحت بررسی"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
@@ -804,7 +831,7 @@ function showPage(key){
  const needed=PAGE_PERMISSION[key];if(needed&&!requirePermission(needed,"مشاهده این بخش"))return;
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";refreshUnreportedRevenueDashboard();}
+ if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";refreshUnreportedRevenueDashboard();refreshDashboardOverview();}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
  else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="messaging")renderMessaging();else if(key==="network")renderNetwork();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
@@ -830,7 +857,7 @@ function drawTrend(){
  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#3978c7";ctx.lineWidth=2.5;ctx.stroke();
  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#3978c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8492a2";ctx.fillText(labels[i],p.x,h-7);});
 }
-window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);
+window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);refreshDashboardOverview();
 const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;

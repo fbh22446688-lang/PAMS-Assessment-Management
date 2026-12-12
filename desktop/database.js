@@ -95,6 +95,7 @@ function createCustomsOffice(db,input,actorId) {
   if(code.length<2||code.length>40||name.length<2||name.length>160||province.length>100)throw new Error("INVALID_CUSTOMS_OFFICE");
   const id=crypto.randomUUID();
   db.prepare("INSERT INTO customs_offices (id,office_code,name,province,is_active) VALUES (?,?,?,?,1)").run(id,code,name,province||null);
+  db.prepare("UPDATE declarations SET customs_office_id=? WHERE customs_office_id IS NULL AND lower(trim(customs_office_name))=lower(trim(?))").run(id,name);
   db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'customs_office.created','customs_office',?,'success',?)").run(crypto.randomUUID(),actorId,id,JSON.stringify({code,name,province}));
   return {id,code,name,province,isActive:true};
 }

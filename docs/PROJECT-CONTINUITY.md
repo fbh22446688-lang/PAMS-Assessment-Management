@@ -113,3 +113,11 @@ Added persistent local user administration to the Electron desktop application:
 - Do not use confidential cross-office messaging as if it were networked or end-to-end synchronized. Validate Windows safeStorage behavior and attachment round-trips on a real desktop before operational use.
 
 - Messaging validation: GitHub Actions run 48970882623 completed successfully with 99 tests passing and zero failures. This is an automated test baseline only; Electron safeStorage and file-picker round trips still require Windows desktop runtime testing.
+
+
+## LAN discovery milestone (2026-12-12)
+- Added `domain/lan-discovery.js`: strict, bounded discovery packet parser. Packet includes only protocol/version, random process instance UUID, generic device label, UTC timestamp and nonce; no username, employee data, office name, file, message or record content.
+- Added `desktop/lan-discovery.js`: UDP IPv4 discovery listener/broadcaster on port 41234; enumerates local IPv4 subnet broadcast addresses and global broadcast, sends every five seconds, rejects self/stale/malformed packets, deduplicates nonces, and expires peers after 30 seconds.
+- Main process starts and closes discovery service with app lifecycle. IPC listing is protected by `sync.view_peers`; renderer receives only a read-only list. New Network and Devices UI shows discovered peers as explicitly unverified and lists already registered device identities.
+- This is **discovery only**, not a connection or pairing protocol. UDP packets are unauthenticated hints and can be spoofed. No TCP/TLS transport, peer handshake, message delivery, synchronization, or attachment transfer between computers is enabled. Never treat a discovered peer as trusted.
+- Automated tests cover packet bounds, schema, UUID, self filtering, clock skew, broadcast address enumeration. Test discovery on separate Windows computers and segmented/guest Wi-Fi networks before operational use; Windows Firewall may require an approved inbound UDP rule for port 41234.

@@ -4,9 +4,16 @@
 
 PAMS will target a **serverless local-network peer-to-peer (P2P) architecture** for multi-computer operation. There will be no required cloud host, internet service, or permanently running central server.
 
-This is a design decision, not an implemented feature. The current repository is still a local Electron/browser prototype. Do not use it for real confidential operational data until the networking, authentication, authorization, encryption, storage, backup, and recovery work is implemented and tested.
+This is a design decision, not a completed network feature. A local Electron messenger has since been implemented with OS-protected local key storage, AES-256-GCM message/attachment encryption, SQLite persistence, and membership/permission checks. It still does not connect separate computers. Do not use it for real confidential operational data until peer transport, cross-device key exchange, synchronization, backup, recovery, and end-to-end runtime testing are implemented and reviewed.
 
 A first, transport-independent protocol foundation now exists in `domain/peer-protocol.js`, with automated tests in `tests/peer-protocol.test.js`. It validates versioned event envelopes and Ed25519 signatures and requires ciphertext-shaped payloads for messages, attachments, and record changes. It does not yet implement encryption, key protection, pairing, sockets, discovery, replay storage, user authentication, or delivery.
+
+
+## Current local messaging milestone (December 2026)
+
+The desktop app now supports local direct conversations and groups between accounts on the same PAMS installation. Message bodies and attachment bytes are encrypted with AES-256-GCM before SQLite persistence. The local messaging key is wrapped by Electron safeStorage; the app fails closed when OS-backed encryption is unavailable. Conversation membership and per-action messaging permissions are checked in the Electron main process.
+
+This milestone is **not peer-to-peer delivery**. Messages do not leave the current computer, are not delivered to other office computers, and do not synchronize when devices reconnect. The messenger UI labels this explicitly. Attachments are limited to 5 MiB each and five files per message. Group membership is fixed at creation in this milestone.
 
 ## Important meaning of "serverless"
 

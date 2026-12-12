@@ -102,7 +102,9 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(app,/حداقل یک کارمند متخلف را برای این قلم انتخاب کنید/);
   assert.match(app,/currentItemOffenderIndexes/);
   assert.match(html,/تاریخ ثبت اظهارنامه \(هجری شمسی\)/);
-  assert.match(app,/declarationRegisteredAt:.*assessmentTin/);
+  assert.match(app,/declarationRegisteredAt:/);
+  assert.match(app,/t1RegisteredAt:/);
+  assert.match(app,/exitDate:/);
   assert.match(app,/registerDatePairs=/);
   assert.match(app,/currentItemOffenderIndexes/);
 

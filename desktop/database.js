@@ -839,8 +839,8 @@ function saveEmployee(db,input,actorId) {
   const permissions=input.permissions===undefined?[]:input.permissions;
   if(name.length<2||name.length>180||!code||code.length>80||!unit||unit.length>180||role.length>180||phone.length>60||!["فعال","غیرفعال"].includes(status)||!["assigned","one","selected","all"].includes(scope))throw new Error("INVALID_EMPLOYEE");
   if(!Array.isArray(permissions)||permissions.length>300||permissions.some(x=>typeof x!=="string"||!x.trim()||x.length>120)||new Set(permissions).size!==permissions.length)throw new Error("INVALID_EMPLOYEE_PERMISSIONS");
-  if(linkedUserId){const linked=db.prepare("SELECT id,role,is_active FROM users WHERE id=?").get(linkedUserId);if(!linked||Number(linked.is_active)!==1||linked.role==="admin")throw new Error("INVALID_LINKED_USER");}
-  const existing=db.prepare("SELECT id FROM pams_employees WHERE id=?").get(id);
+  const existing=db.prepare("SELECT id,linked_user_id AS linkedUserId FROM pams_employees WHERE id=?").get(id);
+  if(linkedUserId){const linked=db.prepare("SELECT id,role,is_active FROM users WHERE id=?").get(linkedUserId);const retainedInactive=existing?.linkedUserId===linkedUserId;if(!linked||(Number(linked.is_active)!==1&&!retainedInactive)||linked.role==="admin")throw new Error("INVALID_LINKED_USER");}
   const serialized=JSON.stringify(permissions);
   if(existing){
     db.prepare("UPDATE pams_employees SET full_name=?,personnel_no=?,unit_name=?,job_title=?,phone=?,status=?,permissions_json=?,scope_mode=?,customs_scope_text=?,linked_user_id=?,updated_at=?,updated_by=? WHERE id=?")

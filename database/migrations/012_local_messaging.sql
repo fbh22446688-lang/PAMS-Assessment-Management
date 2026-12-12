@@ -4,14 +4,11 @@ CREATE TABLE IF NOT EXISTS app_secrets (
   encrypted_value BLOB NOT NULL,
   updated_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS conversations (
-  id TEXT PRIMARY KEY,
-  kind TEXT NOT NULL CHECK (kind IN ('direct','group','announcement')),
-  title TEXT,
-  created_by TEXT NOT NULL REFERENCES users(id),
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
+ALTER TABLE conversations ADD COLUMN updated_at TEXT NOT NULL DEFAULT '';
+UPDATE conversations SET updated_at=created_at WHERE updated_at='';
+ALTER TABLE messages ADD COLUMN sender_id TEXT REFERENCES users(id);
+UPDATE messages SET sender_id=sender_user_id WHERE sender_id IS NULL;
+ALTER TABLE messages ADD COLUMN deleted_at TEXT;
 CREATE TABLE IF NOT EXISTS conversation_members (
   conversation_id TEXT NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,

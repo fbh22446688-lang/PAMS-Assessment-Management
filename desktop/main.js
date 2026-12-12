@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { isTrustedAppUrl } = require("./trusted-renderer");
-const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -220,10 +220,11 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:employees:save", (event,input) => {
     if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_EMPLOYEE");
     const existing=input.id?getEmployee(database,input.id):null;
-    requirePermission(event,existing?"employees.edit":"employees.create");
+    const needsLinkedAccountAdmin=Boolean(input.linkedUserId||existing?.linkedUserId);
+    const actor=needsLinkedAccountAdmin?requireAdmin(event):requirePermission(event,existing?"employees.edit":"employees.create");
     const next=Array.isArray(input.permissions)?input.permissions:[];
     if(JSON.stringify(next.slice().sort())!==JSON.stringify((existing?.permissions||[]).slice().sort()))requirePermission(event,"employees.permissions");
-    return saveEmployee(database,input,requireSession(event).id);
+    return saveEmployeeAndSyncUserPermissions(database,input,actor.id);
   });
   ipcMain.handle("pams:employees:active", (event,input) => {
     requirePermission(event,"employees.deactivate");

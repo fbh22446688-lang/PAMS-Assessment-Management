@@ -162,3 +162,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 
 - Land-fee helper added: `calculateLandFee` takes the approved item-product base and daily rate as explicit inputs, computes elapsed Solar Hijri calendar days, then rounds the final amount to the nearest whole AFN. The workbook's sample 0.5% daily rate is not hardcoded or activated; it appears only in a test as a supplied example input.
 - The nearest-AFN helper uses BigInt arithmetic and rejects rounded results outside the safe integer range. Tests now include a Solar Hijri 60-day example and land-fee arithmetic.
+
+- CI verification update: GitHub Actions run 48974395374 executed 116 tests; 115 passed and one failed because a test expected one day between Jalali 1403/12/29 and 1404/1/1, but 1403 is a leap year and the correct elapsed difference is two days. The test expectation was corrected in commit 663a27c24dfbee22a3689da6902b561a198f799a. A fresh CI result for the corrected commit has not yet been found; do not mark the suite green until rerun.

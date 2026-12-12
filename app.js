@@ -446,8 +446,7 @@ async function renderPayments(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="payments";
  try{await loadPaymentsFromStore();}catch(error){root.innerHTML="<div class=\"notice\">خواندن دفتر پرداخت‌ها از دیتابیس ناموفق بود. لطفاً دوباره وارد سیستم شوید یا با مدیر سیستم تماس بگیرید.</div>";return;}
  const violations=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
- const payments=readPayments();
- const paidFor=id=>payments.filter(p=>p.violationId===id).reduce((n,p)=>n+Number(p.amount),0);
+ const paidFor=id=>readPayments().filter(p=>p.violationId===id).reduce((n,p)=>n+Number(p.amount),0);
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>ثبت و پیگیری پرداخت‌ها</h3><p>پرداخت‌ها فقط به موارد تأییدشده وصل می‌شوند. راپور‌شدن به مرکز، پرداخت را حذف نمی‌کند و سابقه آن محفوظ می‌ماند.</p></div><span class="tag success">ذخیره در دیتابیس SQLite</span></div>'+
  '<form id="paymentForm"><div class="form-grid"><label>مورد تأییدشده<select id="p-violation"><option value="">انتخاب مورد</option>'+violations.map(v=>'<option value="'+escapeHTML(v.id)+'">'+escapeHTML(v.companyName+' — '+v.type+' — '+v.amount)+'</option>').join("")+'</select></label>'+

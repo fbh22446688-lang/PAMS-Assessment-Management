@@ -87,3 +87,17 @@
 
 /* Assessment evidence attachments */
 .attachment-list{display:grid;gap:8px;margin:10px 0 16px}.attachment-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--border,#dce3eb);border-radius:10px;background:var(--surface,#fff)}.attachment-row small,.muted{color:var(--muted,#758195)}
+
+
+/* Assessment evidence previews and archive viewer */
+.attachment-row{flex-wrap:wrap}
+.attachment-thumb{width:64px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--border,#dce3eb)}
+.attachment-name{flex:1;min-width:140px;overflow-wrap:anywhere}
+.attachment-file-icon{font-size:24px;flex:0 0 auto}
+.evidence-modal{position:fixed;inset:0;z-index:10000;background:rgba(12,20,32,.68);display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto}
+.evidence-modal[hidden]{display:none}
+.evidence-modal-card{width:min(760px,100%);max-height:90vh;overflow:auto;background:var(--surface,#fff);color:var(--text,#172033);border:1px solid var(--border,#dce3eb);border-radius:16px;padding:18px;box-shadow:0 18px 60px rgba(0,0,0,.25)}
+.evidence-modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:-18px;background:var(--surface,#fff);padding:8px 0;z-index:1}
+.evidence-view-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border,#dce3eb);overflow-wrap:anywhere}
+.evidence-preview{display:block;max-width:min(100%,520px);max-height:420px;object-fit:contain;border-radius:10px;border:1px solid var(--border,#dce3eb)}
+.evidence-note{padding:12px;margin:10px 0;background:var(--surface-alt,#f3f6fa);border-radius:10px;white-space:pre-wrap}

@@ -60,8 +60,8 @@ test("desktop backup actions are admin-only and use native file dialogs",()=>{
  const preload=fs.readFileSync(path.join(__dirname,"..","desktop","preload.js"),"utf8");
  assert.match(main,/pams:backup:export[\s\S]*?requireAdmin\(event\)/);
  assert.match(main,/pams:backup:restore[\s\S]*?requireAdmin\(event\)/);
- assert.match(main,/validateDatabaseBackup\(source\)/);
- assert.match(main,/previousBackupKept:true/);
+ assert.match(main,/restoreDatabaseFromBackup\(database,userDataPath,source\)/);
+ assert.match(main,/previousBackupKept:Boolean\(result\.previousBackupPath\)/);
  assert.match(preload,/exportDatabaseBackup/);
  assert.match(preload,/restoreDatabaseBackup/);
 });

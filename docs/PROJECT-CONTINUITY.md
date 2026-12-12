@@ -284,3 +284,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Register date behavior refinement: a T1 registration date may be saved without an exit date when no land-fee calculation applies; an exit date without its T1 registration date is rejected, and land-fee inputs still require both dates. This matches the requested dash/blank exit-date behavior for non-land-fee assessments. The Solar Hijri calculator now accepts Persian and Arabic-Indic numerals as well as ASCII digits, matching the Dari/Persian date-entry examples.
 
 - CI verification for the date refinements: GitHub Actions run 48981367517 passed 132 tests with zero failures. Coverage includes T1 registration date without exit date when land fee is absent, rejection of exit date without registration date, and Persian/Arabic-Indic Solar Hijri digits.
+
+- Existing-database upgrade verification: a new automated test constructs a genuine schema-v14 SQLite profile, inserts a legacy assessment, runs the normal initialization path, and verifies migration 015 upgrades it to schema 15 without losing the old assessment. GitHub Actions run 48981610545 passed 133 tests with zero failures.

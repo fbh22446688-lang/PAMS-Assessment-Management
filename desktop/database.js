@@ -162,7 +162,7 @@ function saveAssessmentRecord(db, input) {
   const declarationNo = String(input.declarationNo || "").slice(0,120);
   const companyName = String(input.companyName || "").slice(0,200);
   const offenders=input.offenderEmployees;
-  if(!Array.isArray(offenders)||offenders.length<2||offenders.length>20)throw new Error("OFFENDER_EMPLOYEES_REQUIRED");
+  if(!Array.isArray(offenders)||offenders.length<1||offenders.length>20)throw new Error("OFFENDER_EMPLOYEE_REQUIRED");
   const employeeSubjects=offenders.map((offender,index)=>{if(!offender||typeof offender!=="object"||Array.isArray(offender))throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1));const person={};for(const field of ["name","fatherName","personnelNo","management","department"]){const value=String(offender[field]||"").trim();if(!value||value.length>200)throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1)+"_"+field.toUpperCase());person[field]=value;}return person;});
   const employeeSubjectJson=JSON.stringify(employeeSubjects);
   const itemsJson = JSON.stringify(input.items);

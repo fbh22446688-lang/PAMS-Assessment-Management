@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 10;
+const MIGRATION_VERSION = 12;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {

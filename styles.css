@@ -126,3 +126,14 @@
 :root[data-theme="dark"] .assessment-mode-hint{background:#202e40;border-color:#39495d;color:#d1dfec}
 :root[data-theme="dark"] .assessment-mode-select,:root[data-theme="dark"] .item-count-label select{background:#111c2a;color:#e5edf5}
 @media(max-width:600px){.assessment-mode-control{align-items:stretch;flex-direction:column}.assessment-mode-select,.item-count-label select{width:100%}}
+
+
+/* Fee selection controls in assessment comparison */
+.duty-fee-selection-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:14px 0 8px;padding:11px 14px;border:1px solid #b9d5ef;border-radius:10px;background:#eef6ff;color:#174a78}
+.duty-select-all-label{display:inline-flex;align-items:center;gap:9px;cursor:pointer;font-size:13px}
+.duty-select-all-label input,.duty-fee-checkbox{width:18px;height:18px;accent-color:#167a60;cursor:pointer}
+.duty-selected-count{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px;background:#d8f3e8;color:#12634d}
+#dutyComparisonLines tr.duty-fee-unselected{opacity:.58;background:var(--surface-alt,#f5f6f8)}
+#dutyComparisonLines td:first-child{text-align:center;min-width:52px}
+:root[data-theme="dark"] .duty-fee-selection-bar{background:#172b3b;border-color:#36536d;color:#c7def4}
+:root[data-theme="dark"] .duty-selected-count{background:#174638;color:#b9f2db}

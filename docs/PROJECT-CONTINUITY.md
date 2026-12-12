@@ -326,3 +326,10 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The two headline totals are the number of offending register rows and the sum of their AFN write-off amounts.
 - Added an explicit `declarationRegistrationDate` data field sourced only from `assessment.declarationRegisteredAt`; the company report no longer substitutes assessment save time for declaration registration date.
 - Updated regression assertions for the exact requested columns and date source.
+
+\n## Employee offender report: multiple employees on one violation item (2026-12-12)
+- The employee offender report displays exactly one table row per offending assessment-register item, even when two or more employees are linked to that item.
+- The employee cell lists every linked employee's name, father's name, and personnel number together; a single item is no longer expanded into duplicate rows or separate per-employee summary entries.
+- Violation count and total AFN amount are calculated once per register item, preventing double-counting when multiple employees are involved.
+- Search checks all linked employees' names, father's names, and personnel numbers.
+- Added regression assertions for the single-row-per-item design and combined employee details.

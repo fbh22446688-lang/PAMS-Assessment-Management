@@ -31,6 +31,7 @@ test("SQLite restore swaps in a verified snapshot and retains the previous datab
   let db;
   try{
     db=initializeDatabase(dataFolder);
+    assert.throws(()=>restoreDatabaseFromBackup(db,dataFolder,path.join(dataFolder,"pams.sqlite")),/CANNOT_RESTORE_ACTIVE_DATABASE/);
     createDatabaseBackup(db,backupPath);
     db.exec("CREATE TABLE post_backup_marker (value TEXT)");
     db.prepare("INSERT INTO post_backup_marker (value) VALUES (?)").run("must be rolled back");

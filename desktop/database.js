@@ -971,7 +971,7 @@ function importLegacyViolationRecords(db,records,actorId) {
         .run(id,company?company.id:companyId,String(item.companyName||company?.name||"نامشخص").slice(0,250),validDeclaration?.id||"",String(item.declarationNo||validDeclaration?.number||"").slice(0,120),type,status,amount,String(item.date||"").slice(0,40),String(item.note||"").slice(0,5000),validDeclaration?.customsOfficeId||null,now,String(item.updatedAt||now),actorId);
       existing.add(id);imported++;
     }
-    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,outcome,metadata_json) VALUES (?,?,'legacy.violations.imported','migration','success',?)")
+    if(imported>0)db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,outcome,metadata_json) VALUES (?,?,'legacy.violations.imported','migration','success',?)")
       .run(crypto.randomUUID(),actorId,JSON.stringify({imported,skipped}));
     db.exec("COMMIT;");return {imported,skipped};
   }catch(error){db.exec("ROLLBACK;");throw error;}

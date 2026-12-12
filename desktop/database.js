@@ -470,7 +470,8 @@ function authenticateUser(db,rawUsername,password) {
   db.prepare("UPDATE users SET failed_login_count=0,locked_until=NULL,last_login_at=? WHERE id=?").run(timestamp,user.id);
   db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'auth.login.success','user',?,'success',?)")
     .run(crypto.randomUUID(),user.id,user.id,JSON.stringify({role:user.role}));
-  const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(user.id).map(x=>x.permission_key);\n  return {id:user.id,username:user.username,role:user.role,displayName:user.display_name||user.username,permissions};
+  const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(user.id).map(x=>x.permission_key);
+  return {id:user.id,username:user.username,role:user.role,displayName:user.display_name||user.username,permissions};
 }
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };

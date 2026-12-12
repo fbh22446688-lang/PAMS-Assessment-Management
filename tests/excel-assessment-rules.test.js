@@ -89,3 +89,42 @@ test("land fee uses elapsed Solar Hijri days and caller-supplied approved rate",
     endDate: "1404/1/1"
   }), /on or after/);
 });
+
+test("assessment fee bundle calculates vehicle, selectable electronic and land fees", () => {
+  const result = calculateAssessmentFeeData({
+    vehicleCount: 2,
+    scaleFeeAfn: 400,
+    wireSealFeeAfn: 150,
+    soilType: "local",
+    soilFeeAfn: 2500,
+    formFeeAfn: 250,
+    attachmentFeeAfn: 150,
+    electronicSelection: "attachment",
+    t1StartDate: "1404/1/1",
+    t1EndDate: "1404/2/30",
+    landBaseAfn: 1000,
+    landDailyRatePercent: 0.5
+  });
+  assert.equal(result.calculations.scale.totalAmountAfn, 800);
+  assert.equal(result.calculations.wireSeal.totalAmountAfn, 300);
+  assert.equal(result.calculations.soil.totalAmountAfn, 5000);
+  assert.equal(result.calculations.electronic.totalAmountPul, 15000);
+  assert.equal(result.calculations.land.calendarDays, 60);
+  assert.equal(result.calculations.land.amountAfn, 300);
+  assert.equal(result.calculations.totalAmountAfn, 6565);
+});
+
+test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete T1 data", () => {
+  const base = {
+    vehicleCount: 1, scaleFeeAfn: 0, wireSealFeeAfn: 0, soilType: "none",
+    soilFeeAfn: 0, formFeeAfn: 0, attachmentFeeAfn: 0,
+    electronicSelection: "none", t1StartDate: "", t1EndDate: "",
+    landBaseAfn: 0, landDailyRatePercent: 0
+  };
+  assert.throws(() => calculateAssessmentFeeData({ ...base, vehicleCount: 0 }), /between 1 and 1000/);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, soilType: "unknown" }), /soilType/);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, electronicSelection: "auto" }), /electronic fee selection/);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, landBaseAfn: 1000 }), /Both T1 dates/);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, landDailyRatePercent: 0.005 }), /increments of 0.01/);
+  assert.equal(calculateAssessmentFeeData(base).calculations.totalAmountAfn, 0);
+});

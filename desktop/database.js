@@ -31,6 +31,30 @@ function initializeDatabase(userDataPath) {
   return db;
 }
 
+function listCompanies(db, search = "") {
+  const term = String(search || "").trim();
+  return db.prepare("SELECT id, name, license_number AS license, tin, phone, address, created_at AS createdAt, updated_at AS updatedAt FROM companies WHERE (? = '' OR name LIKE ? OR license_number LIKE ? OR tin LIKE ?) ORDER BY name COLLATE NOCASE").all(term, "%" + term + "%", "%" + term + "%", "%" + term + "%");
+}
+function saveCompany(db, input) {
+  const id = input.id || require("node:crypto").randomUUID();
+  const now = new Date().toISOString();
+  const existing = db.prepare("SELECT id FROM companies WHERE id = ?").get(id);
+  if (existing) {
+    db.prepare("UPDATE companies SET name=?, license_number=?, tin=?, phone=?, address=?, updated_at=? WHERE id=?").run(input.name,input.license||null,input.tin||null,input.phone||null,input.address||null,now,id);
+  } else {
+    db.prepare("INSERT INTO companies (id,name,license_number,tin,phone,address,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)").run(id,input.name,input.license||null,input.tin||null,input.phone||null,input.address||null,now,now);
+  }
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'company',?,'success',?)").run(require("node:crypto").randomUUID(),existing?"company.update":"company.create",id,JSON.stringify({name:input.name}));
+  return db.prepare("SELECT id,name,license_number AS license,tin,phone,address,created_at AS createdAt,updated_at AS updatedAt FROM companies WHERE id=?").get(id);
+}
+function deleteCompany(db, id) {
+  if (db.prepare("SELECT 1 AS found FROM declarations WHERE company_id=? LIMIT 1").get(id)) {
+    const error = new Error("COMPANY_HAS_DECLARATIONS"); error.code = "COMPANY_HAS_DECLARATIONS"; throw error;
+  }
+  const result=db.prepare("DELETE FROM companies WHERE id=?").run(id);
+  if(Number(result.changes)>0) db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'company.delete','company',?,'success')").run(require("node:crypto").randomUUID(),id);
+  return Number(result.changes)>0;
+}
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare(
@@ -51,4 +75,4 @@ function closeDatabase(db) {
   db.close();
 }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany };

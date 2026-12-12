@@ -537,11 +537,14 @@ const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;
 let assessmentAttachments=[];let assessmentAttachmentNote="";
+const offenderEmployeeFields=[["name","اسم و تخلص","نام و تخلص کارمند"],["fatherName","ولد","نام پدر"],["personnelNo","نمبر سوانح","شماره سوانح / پرسونل"],["management","مدیریت مربوطه","نام مدیریت"],["department","بخش در مدیریت مربوطه","نام آمریت / بخش"]];
+function renderOffenderEmployeeFields(saved=[]){const count=Math.max(2,Math.min(20,Number($("offenderEmployeeCount")?.value)||2));const list=Array.isArray(saved)?saved:(saved&&typeof saved==="object"?[saved]:[]);$("offenderEmployeeCount").value=String(count);$("offenderEmployeesContainer").innerHTML=Array.from({length:count},(_,i)=>{const person=list[i]||{};return '<section class="offender-employee-card"><h4>کارمند متخلف شماره '+(i+1)+'</h4><div class="form-grid">'+offenderEmployeeFields.map(([key,label,placeholder])=>'<label>'+label+'<input data-offender-field="'+key+'" maxlength="200" required placeholder="'+placeholder+'" value="'+escapeHTML(person[key]||"")+'"></label>').join("")+'</div></section>';}).join("");$("offenderEmployeesContainer").querySelectorAll("input").forEach(input=>input.addEventListener("input",persistDraft));}
+function collectOffenderEmployees(){return Array.from($("offenderEmployeesContainer").querySelectorAll(".offender-employee-card")).map(card=>{const person={};card.querySelectorAll("input[data-offender-field]").forEach(input=>person[input.dataset.offenderField]=input.value.trim());return person;});}
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
 }
 function persistDraft(){
- try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployee:{name:$("offenderEmployeeName").value,fatherName:$("offenderEmployeeFather").value,personnelNo:$("offenderEmployeePersonnelNo").value,management:$("offenderEmployeeManagement").value,department:$("offenderEmployeeDepartment").value},itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote}));}
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployees:collectOffenderEmployees(),offenderEmployeeCount:$("offenderEmployeeCount").value,itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote}));}
  catch(err){console.warn("PAMS local draft save failed",err);}
 }
 function restoreDraft(){
@@ -549,7 +552,7 @@ function restoreDraft(){
   const saved=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
   if(!saved||!Array.isArray(saved.items))return;
   $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
-  $("companyName").value=saved.companyName||"";const offender=saved.offenderEmployee||{};$("offenderEmployeeName").value=offender.name||"";$("offenderEmployeeFather").value=offender.fatherName||"";$("offenderEmployeePersonnelNo").value=offender.personnelNo||"";$("offenderEmployeeManagement").value=offender.management||"";$("offenderEmployeeDepartment").value=offender.department||"";$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=String(Math.max(1,Math.min(200,Number(saved.itemCount)||1)));
+  $("companyName").value=saved.companyName||"";const savedOffenders=saved.offenderEmployees||(saved.offenderEmployee?[saved.offenderEmployee]:[]);$("offenderEmployeeCount").value=String(Math.max(2,Math.min(20,Number(saved.offenderEmployeeCount)||savedOffenders.length||2)));renderOffenderEmployeeFields(savedOffenders);$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=String(Math.max(1,Math.min(200,Number(saved.itemCount)||1)));
   draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;currentItem=draftItems.length+1;
   $("itemProgress").textContent="قلم شماره "+currentItem+" از "+($("assessmentMode").value==="single"?1:Math.max(1,Number($("itemCount").value)||1));
  }catch(err){console.warn("PAMS local draft restore failed",err);}
@@ -588,7 +591,7 @@ function updateAssessmentMode(){
 $("assessmentMode").addEventListener("change",updateAssessmentMode);
 $("itemCount").addEventListener("change",()=>{let total=selectedAssessmentTotal();if(total<draftItems.length){total=draftItems.length;$("itemCount").value=String(total);alert("تعداد انتخابی نمی‌تواند از تعداد اقلام ذخیره‌شده کمتر باشد؛ تعداد به "+total+" تغییر کرد.");}$("itemProgress").textContent=draftItems.length>=total?"همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.":"قلم شماره "+(draftItems.length+1)+" از "+total;persistDraft();});
 updateAssessmentMode();
-["caseNo","declarationNo","companyName","offenderEmployeeName","offenderEmployeeFather","offenderEmployeePersonnelNo","offenderEmployeeManagement","offenderEmployeeDepartment"].forEach(id=>$(id).addEventListener("input",persistDraft));
+["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));$("offenderEmployeeCount").addEventListener("change",()=>{const current=collectOffenderEmployees();$("offenderEmployeeCount").value=String(Math.max(2,Math.min(20,Number($("offenderEmployeeCount").value)||2)));renderOffenderEmployeeFields(current);persistDraft();});renderOffenderEmployeeFields();
 
 function renderAssessmentAttachments(){
  const root=$("assessmentAttachmentList");if(!root)return;
@@ -674,10 +677,10 @@ $("assessmentEvidenceModal")?.addEventListener("click",e=>{if(e.target.id==="ass
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("assessmentEvidenceModal"))$("assessmentEvidenceModal").hidden=true;});
 $("finishAssessment").addEventListener("click",async()=>{
  if(!requirePermission("assessment.finalize","نهایی‌سازی سنجش"))return;
- const offenderEmployee={name:$("offenderEmployeeName").value.trim(),fatherName:$("offenderEmployeeFather").value.trim(),personnelNo:$("offenderEmployeePersonnelNo").value.trim(),management:$("offenderEmployeeManagement").value.trim(),department:$("offenderEmployeeDepartment").value.trim()};
- const employeeLabels={name:"اسم کارمند متخلف",fatherName:"ولد",personnelNo:"نمبر سوانح",management:"مدیریت مربوطه",department:"بخش در مدیریت مربوطه"};
- const missingEmployee=Object.keys(employeeLabels).find(key=>!offenderEmployee[key]);
- if(missingEmployee){alert("برای حفظ سنجش، لطفاً "+employeeLabels[missingEmployee]+" کارمند متخلف را تکمیل کنید.");const ids={name:"offenderEmployeeName",fatherName:"offenderEmployeeFather",personnelNo:"offenderEmployeePersonnelNo",management:"offenderEmployeeManagement",department:"offenderEmployeeDepartment"};$(ids[missingEmployee]).focus();return;}
+ const offenderEmployees=collectOffenderEmployees();
+ const employeeLabels={name:"اسم و تخلص",fatherName:"ولد",personnelNo:"نمبر سوانح",management:"مدیریت مربوطه",department:"بخش در مدیریت مربوطه"};
+ const missingEmployeeIndex=offenderEmployees.findIndex(person=>Object.keys(employeeLabels).some(key=>!person[key]));
+ if(offenderEmployees.length<2||missingEmployeeIndex!==-1){alert("مشخصات حداقل دو کارمند متخلف و تمام خانه‌های آنان را تکمیل کنید. کارمند شماره "+(missingEmployeeIndex+1)+" ناقص است.");$("offenderEmployeesContainer").querySelectorAll(".offender-employee-card")[Math.max(0,missingEmployeeIndex)]?.querySelector("input")?.focus();return;}
  if(window.pamsDesktop?.listDeclarations&&(!$("assessmentDeclarationPicker")?.value||!$("declarationNo").value.trim())){alert("در نسخه دسکتاپ، ابتدا یک اظهارنامه ثبت‌شده را از فهرست انتخاب کنید.");$("assessmentDeclarationPicker")?.focus();return;}
  assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();
  if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
@@ -685,7 +688,7 @@ $("finishAssessment").addEventListener("click",async()=>{
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
  const now=new Date();
- const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployee:{...offenderEmployee},savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
+ const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),offenderEmployees:offenderEmployees.map(person=>({...person})),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
  try{
   if(window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"){
    await window.pamsDesktop.saveAssessment(record);
@@ -694,9 +697,9 @@ $("finishAssessment").addEventListener("click",async()=>{
   }
  }catch(err){alert("ذخیره سنجش انجام نشد. اطلاعات پیش‌نویس حفظ شده است. جزئیات: "+(err.message||err));return;}
  $("assessmentSummary").hidden=false;
- $("assessmentSummary").innerHTML=`<b>${window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"?"سنجش در پایگاه داده محلی SQLite این دستگاه ثبت شد.":"سنجش در حافظه محلی مرورگر ثبت شد."}</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>کارمند متخلف: ${escapeHTML(offenderEmployee.name)} ولد ${escapeHTML(offenderEmployee.fatherName)} · نمبر سوانح: ${escapeHTML(offenderEmployee.personnelNo)}<br>مدیریت: ${escapeHTML(offenderEmployee.management)} · بخش: ${escapeHTML(offenderEmployee.department)}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
+ $("assessmentSummary").innerHTML=`<b>${window.pamsDesktop&&typeof window.pamsDesktop.saveAssessment==="function"?"سنجش در پایگاه داده محلی SQLite این دستگاه ثبت شد.":"سنجش در حافظه محلی مرورگر ثبت شد."}</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد کارمندان متخلف: ${offenderEmployees.length}<br>${offenderEmployees.map((person,index)=>"کارمند "+(index+1)+": "+escapeHTML(person.name)+" ولد "+escapeHTML(person.fatherName)+" · نمبر سوانح: "+escapeHTML(person.personnelNo)+" · مدیریت: "+escapeHTML(person.management)+" · بخش: "+escapeHTML(person.department)).join("<br>")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
  draftItems=[];assessmentAttachments=[];assessmentAttachmentNote="";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value="";if($("assessmentAttachments"))$("assessmentAttachments").value="";renderAssessmentAttachments();currentItem=1;clearItem();
- ["caseNo","declarationNo","companyName","offenderEmployeeName","offenderEmployeeFather","offenderEmployeePersonnelNo","offenderEmployeeManagement","offenderEmployeeDepartment"].forEach(id=>$(id).value="");
+ ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");$("offenderEmployeeCount").value="2";renderOffenderEmployeeFields();
  $("assessmentMode").value="single";$("itemCount").value="1";updateAssessmentMode();localStorage.removeItem(DRAFT_KEY);
  $("itemProgress").textContent="قلم شماره ۱ از ۱";
  renderItems();renderArchive();

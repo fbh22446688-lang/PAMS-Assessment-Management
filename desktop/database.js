@@ -161,11 +161,10 @@ function saveAssessmentRecord(db, input) {
   const caseNo = String(input.caseNo || "").slice(0,120);
   const declarationNo = String(input.declarationNo || "").slice(0,120);
   const companyName = String(input.companyName || "").slice(0,200);
-  const offender=input.offenderEmployee;
-  if(!offender||typeof offender!=="object"||Array.isArray(offender))throw new Error("OFFENDER_EMPLOYEE_REQUIRED");
-  const employeeSubject={};
-  for(const field of ["name","fatherName","personnelNo","management","department"]){const value=String(offender[field]||"").trim();if(!value||value.length>200)throw new Error("INVALID_OFFENDER_EMPLOYEE_"+field.toUpperCase());employeeSubject[field]=value;}
-  const employeeSubjectJson=JSON.stringify(employeeSubject);
+  const offenders=input.offenderEmployees;
+  if(!Array.isArray(offenders)||offenders.length<2||offenders.length>20)throw new Error("OFFENDER_EMPLOYEES_REQUIRED");
+  const employeeSubjects=offenders.map((offender,index)=>{if(!offender||typeof offender!=="object"||Array.isArray(offender))throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1));const person={};for(const field of ["name","fatherName","personnelNo","management","department"]){const value=String(offender[field]||"").trim();if(!value||value.length>200)throw new Error("INVALID_OFFENDER_EMPLOYEE_"+(index+1)+"_"+field.toUpperCase());person[field]=value;}return person;});
+  const employeeSubjectJson=JSON.stringify(employeeSubjects);
   const itemsJson = JSON.stringify(input.items);
   db.exec("BEGIN IMMEDIATE;");
   try {
@@ -175,7 +174,7 @@ function saveAssessmentRecord(db, input) {
     const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
     for (const file of files) insertFile.run(file.id,id,file.filename,file.mimeType,file.buffer.length,file.sha256,file.buffer);
     db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.finalize', 'assessment', ?, 'success', ?)")
-      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note),offenderEmployee:employeeSubject,linkStatus:link.status,declarationId:link.declarationId,companyId:link.companyId}));
+      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note),offenderEmployees:employeeSubjects,linkStatus:link.status,declarationId:link.declarationId,companyId:link.companyId}));
     db.exec("COMMIT;");
   } catch (error) {
     db.exec("ROLLBACK;");

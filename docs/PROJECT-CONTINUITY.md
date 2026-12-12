@@ -87,4 +87,5 @@ Added persistent local user administration to the Electron desktop application:
 - Requests are stored locally in SQLite and visible only to the administrator in User Management. Requests do not reveal whether a username exists and do not reset or transmit passwords.
 - Administrator must verify the employee's identity, use the existing admin password-reset action to set a temporary password, deliver it in person, then mark the request as physically issued. Audit events record request and admin status changes.
 - Migration 010 creates the password recovery request queue. The feature is desktop/SQLite only; browser preview has no secure account recovery.
-- Pending automated tests cover the 15-minute session expiry and recovery request lifecycle. This does not replace Electron runtime/UI testing.
+- GitHub Actions run `48968365665` passed 91/91 automated tests, including the 15-minute session expiry and password recovery request lifecycle. Electron runtime/UI testing is still outstanding.
+- Recovery requests are stored in each computer's local SQLite database. Until P2P message/sync transport is implemented, a request submitted on another workstation will not automatically appear on the administrator's workstation.

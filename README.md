@@ -115,3 +115,11 @@
 - مبالغ به صورت عدد صحیح در واحد خرد پول ذخیره می‌شوند تا خطای محاسبات اعشاری شناور ایجاد نشود. واحد پول باید همراه هر رکورد ثبت شود.
 - جدول رویدادهای حسابرسی با trigger از ویرایش و حذف عادی محافظت می‌شود؛ این به‌تنهایی جایگزین حفاظت فایل پایگاه داده و کنترل دسترسی سیستم‌عامل نیست.
 - برای استفاده عملیاتی، migration باید در یک SQLite واقعی اجرا و با داده آزمایشی، پشتیبان‌گیری/بازیابی و بررسی امنیتی تأیید شود.
+
+
+## SQLite desktop integration (initial stage)
+- Electron now initializes a local SQLite database at the current Windows user's PAMS application-data directory when the desktop app starts.
+- The first SQL migration is applied inside a transaction and recorded in `schema_migrations`; SQLite foreign keys, WAL journaling, and a busy timeout are enabled.
+- A narrow context-isolated preload bridge exposes database readiness/schema status only. The renderer does not receive raw SQL or direct database access.
+- The migration folder is included in the packaged desktop build.
+- **Current scope:** startup, schema migration, and a read-only database status IPC endpoint. Existing browser modules still use their current localStorage paths; their records have not yet been migrated to SQLite. Password hashing, database encryption/key management, and multi-device sync are not yet implemented. This stage must be runtime-tested on the target Electron/Windows build before operational use.

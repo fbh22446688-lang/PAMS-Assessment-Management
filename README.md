@@ -146,3 +146,12 @@
 - On finalization, the desktop app matches the entered declaration number against the SQLite declaration register. It links the company only when the entered company name matches the company attached to that declaration. If the declaration is missing or the company name differs, the assessment is saved without a guessed link and the archive clearly shows that it is unlinked.
 - The assessment archive now displays whether each record is linked to an existing declaration/company.
 - Important limitation: this does not yet migrate the browser-only declarations or companies into SQLite. Records that exist only in the browser will not be matched until those modules are integrated or migrated. The current assessment entry still accepts typed declaration/company details; it does not yet provide a database-backed declaration picker.
+
+
+## SQLite declaration management (schema v4)
+- Electron desktop applies migration 004 and stores declaration number, company link, customs-office label, date, status and notes in SQLite.
+- The desktop declaration screen supports company selection, registration, search, editing and deletion through narrow validated IPC methods. Duplicate declaration numbers are rejected.
+- Declarations linked to an assessment snapshot, formal assessment or violation cannot be deleted; this protects historical references.
+- The desktop assessment form now offers a selector populated from registered SQLite declarations. Selecting a declaration fills its number and company name; those fields are read-only in the desktop build, and finalization requires a registered declaration selection.
+- Browser-only declaration/company records are not automatically imported into SQLite. Add or re-enter them in the desktop register before using the desktop assessment selector.
+- This integration has static source tests only so far. The SQLite migration, CRUD behavior, Electron packaging and Windows runtime still require execution and verification before operational use.

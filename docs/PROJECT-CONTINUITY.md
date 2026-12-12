@@ -295,3 +295,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Artifact: `PAMS-Windows-Installer`, 91,558,189 bytes, expires 2026-12-26. Installer filename reported by electron-builder: `PAMS Setup 1.0.0.exe`. SHA-256 artifact ZIP digest: `a5ab782210c11a24c57246ba13b25d097d68bc6e6952f97a6bbe94e5537126bb`.
 - Installer is currently unsigned because no code-signing certificate is configured, and electron-builder uses its default Electron icon because no PAMS application icon asset is configured. A Windows SmartScreen warning may appear. This build proves packaging, not full interactive Electron acceptance or production readiness.
 - The first packaging attempt produced the installer but failed when electron-builder tried implicit GitHub publishing without a token. The build script now explicitly uses `--publish never`; the successful run above confirms artifact-only packaging works without a publishing token.
+
+## Electron renderer-origin hardening (2026-12-12)
+- Added a shared strict renderer URL validator that permits only the exact packaged `index.html` path (including same-page hash navigation), rejects sibling/local lookalike HTML files and remote URLs, and normalizes Windows path case.
+- Electron IPC frame validation and navigation allowlisting now use this exact-path check rather than a broad `file://` plus `index.html` substring match.
+- Added automated tests for the trusted entry point, hash navigation, local lookalikes, remote URLs, malformed input and wrong expected paths.
+- This hardens the renderer boundary; it does not certify the whole application or replace manual Electron runtime/security testing.

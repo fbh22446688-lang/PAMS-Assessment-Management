@@ -472,9 +472,10 @@ function renderAssessmentAttachments(){
  root.innerHTML=assessmentAttachments.length?assessmentAttachments.map((f,i)=>'<div class="attachment-row"><span>'+escapeHTML(f.name)+' <small>('+Math.ceil(f.size/1024)+' KB)</small></span><button type="button" class="text-btn" data-remove-assessment-attachment="'+i+'">حذف</button></div>').join(""):'<p class="muted">هنوز ضمیمه‌ای انتخاب نشده است.</p>';
  root.querySelectorAll("[data-remove-assessment-attachment]").forEach(btn=>btn.addEventListener("click",()=>{assessmentAttachments.splice(Number(btn.dataset.removeAssessmentAttachment),1);renderAssessmentAttachments();persistDraft();}));
 }
-$("assessmentAttachments").addEventListener("change",async e=>{
- const selected=Array.from(e.target.files||[]);
+async function addAssessmentFiles(fileList,input){
+ const selected=Array.from(fileList||[]);
  for(const file of selected){
+  if(!file.type.startsWith("image/")&&!/\\.(pdf|jpe?g|png|webp|docx?|xlsx?)$/i.test(file.name)){alert("نوع این فایل پشتیبانی نمی‌شود: "+file.name);continue;}
   if(file.size>2*1024*1024){alert("هر ضمیمه باید حداکثر ۲ مگابایت باشد: "+file.name);continue;}
   const usedBytes=assessmentAttachments.reduce((sum,x)=>sum+Number(x.size||0),0);
   if(usedBytes+file.size>3*1024*1024){alert("مجموع حجم ضمایم هر سنجش نباید از ۳ مگابایت بیشتر شود.");break;}
@@ -483,8 +484,10 @@ $("assessmentAttachments").addEventListener("change",async e=>{
   const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=>null);
   if(dataUrl)assessmentAttachments.push({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl});
  }
- e.target.value="";renderAssessmentAttachments();persistDraft();
-});
+ if(input)input.value="";renderAssessmentAttachments();persistDraft();
+}
+$("assessmentAttachments").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
+$("assessmentCamera").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentAttachmentNote").addEventListener("input",()=>{assessmentAttachmentNote=$("assessmentAttachmentNote").value;persistDraft();});
 
 function readArchive(){

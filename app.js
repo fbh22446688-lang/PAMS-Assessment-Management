@@ -950,7 +950,8 @@ function collectPamsData(){
  }
  return data;
 }
-function downloadPamsBackup(){
+async function downloadPamsBackup(){
+ if(window.pamsDesktop?.exportDatabaseBackup){try{const result=await window.pamsDesktop.exportDatabaseBackup();if(result.cancelled)return;alert("نسخه پشتیبان کامل پایگاه داده PAMS ذخیره شد.\nنام فایل: "+result.fileName+"\nحجم: "+(result.sizeBytes/1024/1024).toFixed(2)+" MB\nنسخه ساختار: "+result.schemaVersion+"\nاین فایل حاوی اطلاعات حساس است؛ آن را در محل امن نگهداری کنید و برای انتقال به دستگاه دیگر، محدودیت کلیدهای رمزگذاری‌شده دستگاه را در نظر بگیرید.");}catch(error){alert("ساخت نسخه پشتیبان پایگاه داده ناموفق بود: "+(error.message||error));}return;}
  const payload={format:BACKUP_FORMAT,version:1,createdAt:new Date().toISOString(),application:"PAMS",data:collectPamsData()};
  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");
@@ -1101,7 +1102,15 @@ async function initializeDutyComparisonUI(){
 
 if($("backupData"))$("backupData").addEventListener("click",downloadPamsBackup);
 if($("restoreData")&&$("restoreFile")){
- $("restoreData").addEventListener("click",()=>$("restoreFile").click());
+ $("restoreData").addEventListener("click",async()=>{
+  if(window.pamsDesktop?.restoreDatabaseBackup){
+   if(!confirm("بازیابی نسخه پشتیبان، تمام اطلاعات پایگاه داده فعلی را با اطلاعات فایل انتخابی جایگزین می‌کند. قبل از ادامه مطمئن شوید که از اطلاعات فعلی نسخه پشتیبان دارید. ادامه می‌دهید؟"))return;
+   try{const result=await window.pamsDesktop.restoreDatabaseBackup();if(result.cancelled)return;alert("بازیابی پایگاه داده انجام شد. نسخه قبلی برای احتیاط نگهداری شده است. برنامه دوباره بارگذاری می‌شود؛ پس از آن دوباره وارد حساب خود شوید.");location.reload();}
+   catch(error){alert("بازیابی پایگاه داده انجام نشد: "+(error.message||error));}
+   return;
+  }
+  $("restoreFile").click();
+ });
  $("restoreFile").addEventListener("change",e=>{restorePamsBackup(e.target.files?.[0]);e.target.value="";});
 }
 

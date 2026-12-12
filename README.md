@@ -155,3 +155,13 @@
 - The desktop assessment form now offers a selector populated from registered SQLite declarations. Selecting a declaration fills its number and company name; those fields are read-only in the desktop build, and finalization requires a registered declaration selection.
 - Browser-only declaration/company records are not automatically imported into SQLite. Add or re-enter them in the desktop register before using the desktop assessment selector.
 - This integration has static source tests only so far. The SQLite migration, CRUD behavior, Electron packaging and Windows runtime still require execution and verification before operational use.
+
+
+## Duty undercharge / overcharge comparison (initial domain and storage)
+- A pure comparison engine now compares previously collected amounts against separately supplied approved fee calculations for each assessment item and fee.
+- Each fee is classified as undercharged, overcharged, equal, or incomplete. Missing fee entries are not silently treated as zero.
+- Currency is represented as integer AFN pul to avoid floating-point currency arithmetic.
+- The engine does not invent tariff rates or tax bases. Each recalculation must be based on an approved, versioned rule table and supporting source.
+- SQLite migration 005 adds immutable comparison snapshots linked to a saved assessment, including rule version and audit event. Narrow desktop IPC methods can save and list these snapshots.
+- Results remain informational and pending authorized review; they do not automatically create a confirmed violation, debt, or payment obligation.
+- The comparison engine and persistence APIs are not yet connected to the visible assessment screen. The tariff/TC table still requires validation, including the row 17 quantity/amount discrepancy (8 pairs × AFN 250 versus AFN 1,000 shown).

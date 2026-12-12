@@ -511,3 +511,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - غیرفعال‌کردن پروفایل کارمند متصل به حساب ورود، در یک تراکنش همان حساب ورود را نیز غیرفعال می‌کند و نشست‌های فعال آن حساب در Main Process لغو می‌شوند.
 - فعال‌سازی دوباره پروفایل کارمند، حساب ورود را خودکار فعال نمی‌کند؛ مدیر باید حساب را جداگانه در مدیریت کاربران فعال کند تا از بازگشت ناخواسته دسترسی جلوگیری شود.
 - این عملیات برای پروفایل‌های متصل فقط با دسترسی مدیر سیستم مجاز است و هر دو رویداد در audit_events ثبت می‌شوند.
+
+
+## SQLite violation records and report integration (2026-12-12)
+- Added schema migration 019 with a dedicated `pams_violation_records` table. It preserves the UI's company/declaration labels, violation type, review/confirmed status, optional confirmed amount, date, note, timestamps and customs-office scope.
+- Desktop violation list/save now uses SQLite through narrow preload IPC methods. The main process enforces signed-in sessions, `violations.view/create/review/confirm/amount` permissions, company/declaration consistency and customs-office scope. Non-admin users must link each new record to a declaration assigned to one of their permitted offices; unscoped legacy records remain visible to administrators only.
+- Legacy `pams_violations_v1` localStorage records are imported by an administrator in one transaction. Import is idempotent by record ID, retains the browser copy, and rolls back the complete batch if malformed data is encountered. Historical company/declaration text is retained even when the old local IDs no longer exist in SQLite.
+- Reports now load violation and payment data from the desktop database before calculating totals. Browser preview continues to use localStorage.
+- Automated coverage added for migration 019, save/update, office scoping, idempotent import, rollback and IPC/UI wiring. Schema version is now 19.
+- Important: manual testing with a real existing Windows profile/database, separate office-scoped user accounts, and actual legacy localStorage records remains required. The browser preview is not a secure production environment. Cross-computer synchronization remains unimplemented.

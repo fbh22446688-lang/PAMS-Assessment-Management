@@ -197,7 +197,7 @@ function saveAssessmentRecord(db, input, allowedOfficeIds = null) {
     const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
     for (const file of files) insertFile.run(file.id,id,file.filename,file.mimeType,file.buffer.length,file.sha256,file.buffer);
     db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.finalize', 'assessment', ?, 'success', ?)")
-      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note),offenderEmployees:employeeSubjects,linkStatus:link.status,declarationId:link.declarationId,companyId:link.companyId}));
+      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note),offenderEmployees:employeeSubjects,feeTotalAfn:Number(input.assessmentFeeData?.calculations?.totalAmountAfn||0),vehicleCount:Number(input.assessmentFeeData?.vehicleCount||0),soilType:input.assessmentFeeData?.soilType||"none",electronicSelection:input.assessmentFeeData?.electronicSelection||"none",landCalendarDays:input.assessmentFeeData?.calculations?.land?.calendarDays??null,linkStatus:link.status,declarationId:link.declarationId,companyId:link.companyId}));
     db.exec("COMMIT;");
   } catch (error) {
     db.exec("ROLLBACK;");

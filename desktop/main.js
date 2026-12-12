@@ -2,6 +2,7 @@ const { app, BrowserWindow, shell, ipcMain, safeStorage, dialog } = require("ele
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
+const { isTrustedAppUrl } = require("./trusted-renderer");
 const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
@@ -15,7 +16,7 @@ let lanDiscovery;
 const sessions = new Map();
 function assertLocalMainFrame(event) {
   const url=event?.senderFrame?.url||"";
-  if(!url.startsWith("file://") || !url.includes("index.html") || event.senderFrame?.parent) throw new Error("UNTRUSTED_RENDERER");
+  if(!isTrustedAppUrl(url, path.join(__dirname, "..", "index.html")) || event.senderFrame?.parent) throw new Error("UNTRUSTED_RENDERER");
 }
 function requireSession(event) {
   assertLocalMainFrame(event);
@@ -384,8 +385,7 @@ function createWindow() {
   });
 
   win.webContents.on("will-navigate", (event, url) => {
-    if (url.startsWith("file://") && url.includes("index.html")) return;
-    if (url === win.webContents.getURL()) return;
+    if (isTrustedAppUrl(url, path.join(__dirname, "..", "index.html"))) return;
     event.preventDefault();
     if (url.startsWith("https://") || url.startsWith("http://")) {
       shell.openExternal(url);

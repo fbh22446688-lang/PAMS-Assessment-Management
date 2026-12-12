@@ -35,7 +35,7 @@ test("login verifies password, records audit, and locks after five failures",()=
   assert.equal(row.failed_login_count,5);assert.ok(row.locked_until);
   const events=db.prepare("SELECT action,outcome FROM audit_events WHERE entity_type='user' ORDER BY rowid").all();
   assert.ok(events.some(x=>x.action==="auth.login.success"&&x.outcome==="success"));
-  assert.equal(events.filter(x=>x.action==="auth.login.failed").length,5);
+  assert.equal(events.filter(x=>x.action==="auth.login.failed").length,6,"audit records the initial failed attempt plus five consecutive failures after reset");
  } finally {if(db)closeDatabase(db);fs.rmSync(folder,{recursive:true,force:true});}
 });
 

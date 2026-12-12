@@ -347,3 +347,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - GitHub Actions test run `48983987708` completed successfully. Windows installer run `48983987699` also completed successfully, including its automated test step, NSIS build, and artifact upload.
 - Installer artifact: `PAMS-Windows-Installer` (91,559,846 bytes), expires 2026-12-26. SHA-256 ZIP digest: `c3d72823b1a23e7dc582777024348052fbaad34285e695432526e29ad1b80e77`.
 - This verifies automated tests and packaging only. Manual Electron UI, real Windows account, backup/restore, and end-to-end workflow checks remain necessary before production use.
+
+
+## Assessment database layout aligned with uploaded workbook (2026-12-12)
+- Reviewed the uploaded `1.xlsx` workbook: 18 columns covering assessment serial/company identifiers and dates, then per-item goods/violation, offender identity, write-off amounts, payment confirmation, unpaid amounts, and remarks.
+- Existing normalized SQLite design already stores assessment/company/TIN/AIN/declaration/T1/exit data on the assessment header, and item number/goods/violation/offender details/personnel number/management/write-off USD and AFN/payment confirmation/remarks on each item row. Multiple employees remain stored together in the item offender JSON.
+- Added migration 016 with a dedicated `unpaid_amounts` column on each assessment register item, plus an input on the assessment form. The value is retained through save, history/detail reads, edit, and draft reset flows.
+- No workbook sample records were imported; the workbook is used as the target structure only. Legacy records migrate with an empty unpaid-amount field.
+- Automated CI and Windows installer verification are required before considering this change verified.

@@ -307,3 +307,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Updated the renderer check to `companies.deactivate` so delegated staff can use the action when explicitly granted that permission; main-process enforcement remains authoritative.
 - Added a regression test verifying the renderer check, catalog key and absence of the obsolete permission key.
 - Admins continue to bypass individual permission checks under the existing admin policy.
+
+## SQLite-based offender reporting (2026-12-12)
+- Added `listAssessmentViolationEntries` to derive report rows from saved assessment register items in SQLite, using the per-item offending-employee selections, violation type, write-off AFN amount, declaration number, assessment date, and linked company identifiers/TIN/AIN.
+- Added two authenticated IPC report endpoints: employee report requires `employees.view`; company report requires `companies.view`. Both apply the current user's customs-office scope through the existing scoped assessment query.
+- Added employee offender report under the Employees module: name, father's name, personnel number, declaration number, date, violation/item description, per-row AFN amount, grouped offence count and total AFN amount.
+- Added company offender report under the Companies module: company name, TIN, AIN, distinct assessment count, offence-row count, total AFN amount, and declaration/date/item detail rows.
+- Amounts are sourced only from each register item's `writeOffAfn`; missing values contribute zero to totals rather than substituting the overall assessment difference. Offence counts are register rows with a violation type, offending employee, or positive AFN amount.
+- Added regression test `tests/offender-reports.test.js` for SQLite source, required fields, permission gates, customs-office scoping, preload bridge and UI.
+- Reports are read-only and do not create duplicate offender records. Existing browser-only employee/company records are not merged into the SQLite offender reports.

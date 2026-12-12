@@ -479,7 +479,7 @@ function renderAssessmentAttachments(){
 async function addAssessmentFiles(fileList,input){
  const selected=Array.from(fileList||[]);
  for(const file of selected){
-  if(!file.type.startsWith("image/")&&!/\\.(pdf|jpe?g|png|webp|docx?|xlsx?)$/i.test(file.name)){alert("نوع این فایل پشتیبانی نمی‌شود: "+file.name);continue;}
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type)&&!/\.(pdf|jpe?g|png|webp|docx?|xlsx?)$/i.test(file.name)){alert("نوع این فایل پشتیبانی نمی‌شود: "+file.name);continue;}
   if(file.size>2*1024*1024){alert("هر ضمیمه باید حداکثر ۲ مگابایت باشد: "+file.name);continue;}
   const usedBytes=assessmentAttachments.reduce((sum,x)=>sum+Number(x.size||0),0);
   if(usedBytes+file.size>3*1024*1024){alert("مجموع حجم ضمایم هر سنجش نباید از ۳ مگابایت بیشتر شود.");break;}

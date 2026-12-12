@@ -15,7 +15,7 @@
   },
   "build": {
     "appId": "af.gov.pams.offline",
-    "productName": "PAMS",
+    "productName": "PAMS — Post-Clearance Audit Management System",
     "directories": {
       "output": "dist"
     },
@@ -27,7 +27,8 @@
       "package.json",
       "database/**/*",
       "domain/**/*",
-      "data/**/*"
+      "data/**/*",
+      "assets/**/*"
     ],
     "win": {
       "target": [

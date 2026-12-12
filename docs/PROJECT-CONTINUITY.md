@@ -137,3 +137,14 @@ Added persistent local user administration to the Electron desktop application:
 - Automated unit tests cover concurrent login denial, logout release, idle-expiry release, window destruction, and replacement of a session in the same window.
 - Important architecture boundary: each computer currently has its own local SQLite database and there is no operational peer-to-peer authentication/lease transport. Therefore this local implementation cannot yet guarantee one active login across separate computers/offices. Global enforcement requires a reachable coordination authority or a secure P2P session-lease protocol with authenticated user identity, signed leases, expiry/renewal, replay protection, and fail-closed behavior when connectivity/lease authority is unavailable. Until then, do not claim cross-computer single-login enforcement.
 - Browser preview remains a demo and is not covered by this control. Multi-window Electron runtime and cross-device tests remain outstanding.
+
+
+## Excel assessment-form decisions — user confirmed (2026-12-12)
+The user supplied these decisions for mapping the uploaded Excel assessment workbook into PAMS:
+- Electronic fee code 49: selectable option in each assessment (the operator selects the applicable form fee, attachment fee, or combination as configured); do not assume both automatically.
+- Weight/scale fee and export wire-seal fee: calculate per vehicle; capture vehicle count and multiply by the applicable per-vehicle amount.
+- Soil fee: calculate per vehicle; capture vehicle count and select the applicable local/foreign amount. The workbook's local/foreign amounts (2,500/5,000 AFN) remain sample draft values until officially confirmed.
+- Rounding: nearest whole AFN (nearest integer; exact tie behavior should be explicitly tested/documented before production).
+- Land fee (rasm-ul-arziya): calculate calendar-day difference from T1 registration date to exit date. Do not silently include both endpoints; default elapsed calendar-day difference is exit date minus registration date, and display the calculated day count for review.
+- Additional user notes: none supplied.
+- These choices define calculation behavior only; they do not approve the workbook's sample rates, bases, amounts, exemptions, or legal applicability. Unconfirmed catalog entries remain draft/disabled pending an authoritative approved source.

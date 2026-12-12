@@ -210,6 +210,37 @@ function listDutyComparisonSnapshots(db, assessmentId) {
     .all(assessmentId).map(row => ({...row,comparison:JSON.parse(row.snapshotJson),snapshotJson:undefined}));
 }
 
+
+function searchAllRecords(db, filters = {}) {
+  const digits=value=>String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+  const query=digits(filters.query).trim().slice(0,120).toLocaleLowerCase();
+  const from=digits(filters.fromDate).trim().replaceAll("/","-").slice(0,20);
+  const to=digits(filters.toDate).trim().replaceAll("/","-").slice(0,20);
+  if(!query&&!from&&!to)return [];
+  const rows=[];
+  const add=(type,label,page,record,date,title,summary)=>{
+    const text=JSON.stringify(record||{}).toLocaleLowerCase(),normalizedDate=String(date||"").slice(0,10);
+    if(query&&!text.includes(query)&&!String(title||"").toLocaleLowerCase().includes(query)&&!String(summary||"").toLocaleLowerCase().includes(query))return;
+    if((from||to)&&(!normalizedDate||(from&&normalizedDate<from)||(to&&normalizedDate>to)))return;
+    rows.push({type,label,page,recordId:record.id||null,title:String(title||record.id||label),summary:String(summary||"").slice(0,260),date:date||"",record});
+  };
+  for(const r of db.prepare("SELECT id,name,license_number AS license,tin,phone,address,created_at AS createdAt,updated_at AS updatedAt FROM companies").all())add("company","شرکت","companies",r,r.updatedAt||r.createdAt,r.name,[r.license,r.tin,r.phone,r.address].filter(Boolean).join(" · "));
+  for(const r of db.prepare("SELECT d.id,d.declaration_number AS number,d.customs_office_name AS customs,d.declaration_date AS date,d.status,d.notes AS note,d.created_at AS createdAt,c.name AS companyName FROM declarations d JOIN companies c ON c.id=d.company_id").all())add("declaration","اظهارنامه","declarations",r,r.date||r.createdAt,r.number,[r.companyName,r.customs,r.status,r.note].filter(Boolean).join(" · "));
+  for(const r of db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,items_json AS itemsJson,attachment_note AS attachmentNote FROM pams_assessment_records").all()){
+    const record={...r};try{record.items=JSON.parse(record.itemsJson||"[]");}catch(e){}delete record.itemsJson;
+    add("assessment","سنجش","assessment",record,r.savedAt,r.caseNo||r.declarationNo,[r.companyName,r.declarationNo,r.itemCount+" قلم",r.attachmentNote,JSON.stringify(record.items||[])].filter(Boolean).join(" · "));
+  }
+  for(const r of db.prepare("SELECT id,assessment_id AS assessmentId,rule_version AS ruleVersion,comparison_status AS status,snapshot_json AS snapshotJson,created_at AS createdAt FROM pams_duty_comparison_snapshots").all()){
+    const record={...r};try{record.comparison=JSON.parse(record.snapshotJson||"{}");}catch(e){}delete record.snapshotJson;
+    add("duty_comparison","مقایسه فیس","assessment",record,r.createdAt,r.id,"نسخه قواعد: "+r.ruleVersion+" · وضعیت: "+r.status);
+  }
+  for(const r of db.prepare("SELECT id,action,entity_type AS entityType,entity_id AS entityId,outcome,metadata_json AS metadata,occurred_at AS date FROM audit_events").all())add("audit","رویداد سیستم","audit",r,r.date,r.action,[r.entityType,r.entityId,r.outcome,r.metadata].filter(Boolean).join(" · "));
+  for(const r of db.prepare("SELECT id,personnel_code AS code,full_name AS name,job_title AS role,is_active AS active,created_at AS createdAt,updated_at AS updatedAt FROM employees").all())add("employee","کارمند","employees",r,r.updatedAt||r.createdAt,r.name,[r.code,r.role,r.active?"فعال":"غیرفعال"].join(" · "));
+  for(const r of db.prepare("SELECT v.id,v.status,v.amount_minor AS amount,v.currency_code AS currency,v.description,v.created_at AS createdAt,d.declaration_number AS declarationNo,c.name AS companyName FROM violations v JOIN declarations d ON d.id=v.declaration_id JOIN companies c ON c.id=d.company_id").all())add("violation","تخلف","violations",r,r.createdAt,r.description||r.id,[r.companyName,r.declarationNo,r.status,r.amount,r.currency].join(" · "));
+  for(const r of db.prepare("SELECT p.id,p.amount_minor AS amount,p.currency_code AS currency,p.payment_reference AS reference,p.recorded_at AS date,v.id AS violationId FROM payments p JOIN violations v ON v.id=p.violation_id").all())add("payment","پرداخت","payments",r,r.date,r.reference||r.id,[r.amount,r.currency,r.violationId].join(" · "));
+  return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,500);
+}
+
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();
@@ -218,4 +249,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords };

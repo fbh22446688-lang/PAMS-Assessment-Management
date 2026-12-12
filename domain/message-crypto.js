@@ -35,4 +35,27 @@ function decryptMessage(encoded, key, conversationId) {
   decipher.setAuthTag(tag);
   return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString("utf8");
 }
-module.exports = { ALGORITHM, MAX_PLAINTEXT_BYTES, encryptMessage, decryptMessage };
+
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
+function encryptBytes(input,key,conversationId,attachmentId) {
+  validateKey(key);validateConversationId(conversationId);
+  if(typeof attachmentId!=="string"||!attachmentId.trim()||attachmentId.length>128)throw new Error("INVALID_ATTACHMENT_ID");
+  const plaintext=Buffer.from(input);
+  if(!plaintext.length||plaintext.length>MAX_ATTACHMENT_BYTES)throw new Error("ATTACHMENT_SIZE_LIMIT");
+  const nonce=crypto.randomBytes(NONCE_BYTES),cipher=crypto.createCipheriv(ALGORITHM,key,nonce);
+  cipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
+  const ciphertext=Buffer.concat([cipher.update(plaintext),cipher.final()]);
+  return Buffer.concat([nonce,cipher.getAuthTag(),ciphertext]);
+}
+function decryptBytes(input,key,conversationId,attachmentId) {
+  validateKey(key);validateConversationId(conversationId);
+  if(typeof attachmentId!=="string"||!attachmentId.trim()||attachmentId.length>128)throw new Error("INVALID_ATTACHMENT_ID");
+  const packed=Buffer.from(input);
+  if(packed.length<NONCE_BYTES+TAG_BYTES+1||packed.length>MAX_ATTACHMENT_BYTES+NONCE_BYTES+TAG_BYTES)throw new Error("INVALID_ATTACHMENT_CIPHERTEXT_SIZE");
+  const decipher=crypto.createDecipheriv(ALGORITHM,key,packed.subarray(0,NONCE_BYTES));
+  decipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
+  decipher.setAuthTag(packed.subarray(NONCE_BYTES,NONCE_BYTES+TAG_BYTES));
+  return Buffer.concat([decipher.update(packed.subarray(NONCE_BYTES+TAG_BYTES)),decipher.final()]);
+}
+
+module.exports = { ALGORITHM, MAX_PLAINTEXT_BYTES, MAX_ATTACHMENT_BYTES, encryptMessage, decryptMessage, encryptBytes, decryptBytes };

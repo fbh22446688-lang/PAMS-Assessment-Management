@@ -6,7 +6,6 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const { DatabaseSync } = require("node:sqlite");
 const os = require("node:os");
-const os = require("node:os");
 const databaseApi = require("../desktop/database");
 
 const root = path.join(__dirname, "..");

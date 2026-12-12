@@ -2,7 +2,7 @@
 const crypto = require("node:crypto");
 const DEVICE_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 function canonical(value) {
-  if (value === null || typeof value === "string" || typeof value === "boolean") return JSON.stringify(value);
+  if (value === null || typeof value === "string" || typeof value === "boolean" || (typeof value === "number" && Number.isFinite(value))) return JSON.stringify(value);
   if (Array.isArray(value)) return "[" + value.map(canonical).join(",") + "]";
   if (!value || typeof value !== "object") throw new Error("INVALID_PAIRING_VALUE");
   return "{" + Object.keys(value).sort().map(k => JSON.stringify(k) + ":" + canonical(value[k])).join(",") + "}";

@@ -21,3 +21,9 @@ test("desktop user editor renders every catalog permission exactly once",()=>{
  assert.deepEqual(uiKeys,catalogKeys);
  assert.equal(new Set(uiKeys).size,uiKeys.length);
 });
+
+test("company deactivation UI uses the exact catalog permission enforced by main process",()=>{
+ assert.match(app,/requirePermission\("companies\.deactivate"/);
+ assert.doesNotMatch(app,/requirePermission\("companies\.delete"/);
+ assert.match(catalog,/"key":\s*"companies\.deactivate"/);
+});

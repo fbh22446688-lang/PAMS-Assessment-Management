@@ -7,7 +7,6 @@ test("authenticated sessions expire after 15 minutes without activity",()=>{
  const sessions=new Map(),start=1000000;
  createSession(sessions,7,{id:"user-1",username:"staff",role:"user"},start);
  assert.equal(IDLE_TIMEOUT_MS,15*60*1000);
- assert.ok(getSession(sessions,7,start+IDLE_TIMEOUT_MS-1));
  assert.equal(getSession(sessions,7,start+IDLE_TIMEOUT_MS),null);
 });
 

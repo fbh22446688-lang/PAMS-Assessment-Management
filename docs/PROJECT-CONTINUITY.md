@@ -369,3 +369,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - نام ماژول و عنوان ناوبری به «گفتگو با همکاران» تغییر کرد.
 - نوار بالایی شامل انتخاب حالت حضور چهاررنگ (آماده/سبز، مشغول/سرخ، در جلسه/زرد، بیرون از دفتر/فولادی)، کلید بی‌صدا/فعال‌سازی صدا و خروج از صفحه گفتگو است.
 - سه زبانه «گفتگوها»، «آنلاین» و «اطلاعیه» افزوده شد. تنظیم حالت حضور و بی‌صدا بودن فعلاً در همین دستگاه ذخیره می‌شود؛ وضعیت آنلاین زنده همکاران و توزیع اطلاعیه‌ها تا تکمیل همگام‌سازی شبکه‌ای فعال نیست.
+
+ 
+## Payment reporting to central office — 2026-12-12
+- Added a per-payment action «به مرکز راپور داده شد» in the payments module. Confirming it records `reportedToCenter` and `reportedToCenterAt`; it removes the payment only from the pending-report list, not from storage or payment history data.
+- The payments module now lists only payments not yet reported to the center. Legacy payment records without the new fields are treated as unreported.
+- Added a dashboard section/card showing the count, total amount, and itemized list of payments still awaiting central reporting. The card refreshes when the dashboard opens and after a payment is created or marked reported.
+- All recorded payments, including those reported to the center, remain included in paid totals and in the calculation of outstanding violation balances. Unpaid balances are not cleared by reporting a payment.
+- This change is currently in browser/localStorage payment UI, not a new SQLite payment workflow. Cross-device synchronization is not implied.

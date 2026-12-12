@@ -22,6 +22,18 @@ test("shared module form and table typography styles are present", () => {
 });
 
 test("typography remains offline-first with local font fallbacks", () => {
-  assert.match(css, /font-family:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,sans-serif/);
+  assert.match(css, /--font-ui:"Vazirmatn","IRANSans","Segoe UI",Tahoma,Arial,sans-serif/);
   assert.doesNotMatch(css, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
+});
+
+test("PAMS identity is bilingual and uses the bundled SVG emblem", () => {
+  assert.match(html, /Post-Clearance Audit Management System/);
+  assert.match(html, /سیستم مدیریت نظارت پس از ترخیص اموال گمرک/);
+  assert.match(html, /assets\/pams-logo\.svg/);
+  assert.match(css, /\.brand-logo/);
+  assert.match(css, /\.brand-copy small\[lang="en"\]/);
+});
+test("mobile menu and navigation use consistent outline SVG icons", () => {
+  assert.match(html, /id="menuToggle"[\s\S]*?<svg viewBox="0 0 24 24"/);
+  assert.match(css, /\.icon-btn\.mobile-menu svg/);
 });

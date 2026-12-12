@@ -286,3 +286,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - CI verification for the date refinements: GitHub Actions run 48981367517 passed 132 tests with zero failures. Coverage includes T1 registration date without exit date when land fee is absent, rejection of exit date without registration date, and Persian/Arabic-Indic Solar Hijri digits.
 
 - Existing-database upgrade verification: a new automated test constructs a genuine schema-v14 SQLite profile, inserts a legacy assessment, runs the normal initialization path, and verifies migration 015 upgrades it to schema 15 without losing the old assessment. GitHub Actions run 48981610545 passed 133 tests with zero failures.
+
+- Cross-platform test check: on the Windows runner, GitHub Actions run 48981898782 passed the automated test step after normalizing CRLF line endings in the permission-catalog parity test. The same run is continuing with the NSIS installer build; installer success is not yet confirmed.

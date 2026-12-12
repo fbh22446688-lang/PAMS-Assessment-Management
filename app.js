@@ -79,12 +79,12 @@ function renderMasterModule(key){
   $("masterRows").innerHTML=list.map(r=>'<tr>'+(isCo?'<td>'+escapeHTML(r.name)+'</td><td>'+escapeHTML(r.license||"—")+'</td><td>'+escapeHTML(r.tin||"—")+'</td><td>'+escapeHTML(r.phone||"—")+'</td><td>'+escapeHTML(r.address||"—")+'</td>':'<td>'+escapeHTML(r.number)+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(r.customs||"—")+'</td><td>'+escapeHTML(r.date||"—")+'</td><td>'+escapeHTML(r.status||"—")+'</td>')+'<td><button type="button" class="text-btn" data-master-edit="'+escapeHTML(r.id)+'">ویرایش</button><button type="button" class="text-btn" data-master-delete="'+escapeHTML(r.id)+'">حذف</button></td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">هنوز رکوردی ثبت نشده است.</td></tr>';
  }
  function reset(){editId=null;form.reset();$("masterSave").textContent="ثبت اطلاعات";$("masterCancel").hidden=true;}
- form.addEventListener("submit",e=>{
+ form.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!requirePermission(key+"."+(editId?"edit":"create"),(editId?"ویرایش":"ثبت")+" اطلاعات"))return;
   const obj={id:editId||("PAMS-"+Date.now()),note:$("master-note").value.trim(),updatedAt:new Date().toISOString()};
   if(isCo){obj.name=$("master-name").value.trim();obj.license=$("master-license").value.trim();obj.tin=$("master-tin").value.trim();obj.phone=$("master-phone").value.trim();obj.address=$("master-address").value.trim();if(!obj.name){alert("نام شرکت الزامی است.");return;}}
-  else{obj.number=$("master-number").value.trim();obj.companyId=$("master-company").value;obj.companyName=readMaster("companies").find(c=>c.id===obj.companyId)?.name||"";obj.customs=$("master-customs").value.trim();obj.date=$("master-date").value.trim();obj.status=$("master-status").value;if(!obj.number){alert("شماره اظهارنامه الزامی است.");return;}if(!obj.companyId){alert("ابتدا شرکت را انتخاب کنید. اگر فهرست خالی است، نخست شرکت را ثبت کنید.");return;}}
+  else{obj.number=$("master-number").value.trim();obj.companyId=$("master-company").value;const companyRows=window.pamsDesktop?.listCompanies?await window.pamsDesktop.listCompanies(""):readMaster("companies");obj.companyName=companyRows.find(c=>c.id===obj.companyId)?.name||"";obj.customs=$("master-customs").value.trim();obj.date=$("master-date").value.trim();obj.status=$("master-status").value;if(!obj.number){alert("شماره اظهارنامه الزامی است.");return;}if(!obj.companyId){alert("ابتدا شرکت را انتخاب کنید. اگر فهرست خالی است، نخست شرکت را ثبت کنید.");return;}}
   const all=readMaster(key);
   const duplicate=all.find(x=>x.id!==editId&&(isCo
     ? ((obj.license&&x.license===obj.license)||(obj.tin&&x.tin===obj.tin))
@@ -104,6 +104,7 @@ function renderMasterModule(key){
    $("modulePage").querySelector(".panel-title p").textContent="اطلاعات ذخیره شد · تعداد رکوردها: "+all.length;
   }catch(err){alert("ذخیره‌سازی انجام نشد؛ فضای مرورگر را بررسی کنید.");}
  });
+ if(!isCo&&window.pamsDesktop?.listCompanies){window.pamsDesktop.listCompanies("").then(list=>{$("master-company").innerHTML='<option value="">انتخاب شرکت</option>'+list.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("");}).catch(()=>alert("فهرست شرکت‌ها از پایگاه داده خوانده نشد."));}
  $("masterCancel").addEventListener("click",reset);
  $("masterSearch").addEventListener("input",e=>draw(e.target.value));
  $("masterRows").addEventListener("click",e=>{

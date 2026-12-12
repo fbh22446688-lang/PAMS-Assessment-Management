@@ -94,13 +94,35 @@ $("saveItem").addEventListener("click",()=>{
 });
 $("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);persistDraft();});
 ["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));
+function readArchive(){
+ try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}
+ catch(err){console.warn("PAMS archive read failed",err);return [];}
+}
+function renderArchive(){
+ const records=readArchive();
+ const body=$("assessmentHistoryBody");
+ if(!body)return;
+ body.innerHTML=records.length?records.slice().reverse().map(r=>`<tr><td>${escapeHTML(r.id)}</td><td>${escapeHTML(r.caseNo||"—")}</td><td>${escapeHTML(r.declarationNo||"—")}</td><td>${escapeHTML(r.companyName||"—")}</td><td>${escapeHTML(r.savedAtText)}</td><td>${r.items.length.toLocaleString()}</td><td>${Number(r.difference).toLocaleString()}</td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز سنجش نهایی‌شده‌ای در این مرورگر ثبت نشده است.</td></tr>';
+}
 $("finishAssessment").addEventListener("click",()=>{
  const total=Math.max(1,Number($("itemCount").value)||1);
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
+ const now=new Date();
+ const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),difference:diff};
+ try{
+  const archive=readArchive();archive.push(record);localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));
+ }catch(err){alert("ذخیره سنجش در حافظه مرورگر انجام نشد. فضای ذخیره‌سازی را بررسی کنید؛ پیش‌نویس فعلی حفظ شده است.");return;}
  $("assessmentSummary").hidden=false;
- $("assessmentSummary").innerHTML=`<b>خلاصه پیش‌نویس سنجش</b><br>پرونده: ${$("caseNo").value||"تعیین نشده"}<br>اظهارنامه: ${$("declarationNo").value||"تعیین نشده"}<br>شرکت: ${$("companyName").value||"تعیین نشده"}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این پیش‌نویس فقط در حافظه همین صفحه است و هنوز در پایگاه داده دائمی ذخیره نشده. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small>`;
+ $("assessmentSummary").innerHTML=`<b>سنجش در حافظه این مرورگر ثبت شد.</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
+ draftItems=[];currentItem=1;clearItem();
+ ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");
+ $("itemCount").value="1";localStorage.removeItem(DRAFT_KEY);
+ $("itemProgress").textContent="قلم شماره ۱ از ۱";
+ renderItems();renderArchive();
+ $("newAssessment").addEventListener("click",()=>{$("assessmentSummary").hidden=true;window.scrollTo({top:0,behavior:"smooth"});});
  $("assessmentSummary").scrollIntoView({behavior:"smooth",block:"center"});
 });
+renderArchive();
 restoreDraft();
 renderItems();

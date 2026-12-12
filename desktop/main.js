@@ -55,8 +55,8 @@ function registerDatabaseHandlers() {
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("Invalid assessment items");
     if (input.attachments !== undefined && (!Array.isArray(input.attachments) || input.attachments.length > 5)) throw new Error("Invalid assessment attachments");
     if (input.attachmentNote !== undefined && (typeof input.attachmentNote !== "string" || input.attachmentNote.length > 5000)) throw new Error("Invalid assessment note");
-    if (!input.offenderEmployee || typeof input.offenderEmployee !== "object" || Array.isArray(input.offenderEmployee)) throw new Error("مشخصات کارمند متخلف الزامی است.");
-    for (const field of ["name","fatherName","personnelNo","management","department"]) if (typeof input.offenderEmployee[field] !== "string" || !input.offenderEmployee[field].trim() || input.offenderEmployee[field].length > 200) throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است.");
+    if (!Array.isArray(input.offenderEmployees) || input.offenderEmployees.length < 2 || input.offenderEmployees.length > 20) throw new Error("حداقل دو و حداکثر بیست کارمند متخلف باید ثبت شود.");
+    for (const employee of input.offenderEmployees) { if (!employee || typeof employee !== "object" || Array.isArray(employee)) throw new Error("مشخصات کارمند متخلف نامعتبر است."); for (const field of ["name","fatherName","personnelNo","management","department"]) if (typeof employee[field] !== "string" || !employee[field].trim() || employee[field].length > 200) throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است."); }
     return saveAssessmentRecord(database, input);
   });
   ipcMain.handle("pams:assessments:list", () => listAssessmentRecords(database));

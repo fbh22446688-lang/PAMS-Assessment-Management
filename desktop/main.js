@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { isTrustedAppUrl } = require("./trusted-renderer");
-const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -237,6 +237,8 @@ function registerDatabaseHandlers() {
     return saveAssessmentRecord(database,input,scope);
   });
   ipcMain.handle("pams:assessments:list", (event) => {const session=requirePermission(event,"assessment.view");return listAssessmentRecords(database,officeScope(session));});
+  ipcMain.handle("pams:offenders:employees", (event) => {const session=requirePermission(event,"employees.view");return listAssessmentViolationEntries(database,officeScope(session));});
+  ipcMain.handle("pams:offenders:companies", (event) => {const session=requirePermission(event,"companies.view");return listAssessmentViolationEntries(database,officeScope(session));});
   ipcMain.handle("pams:search:all", (event,filters) => {
     const session=requirePermission(event,"dashboard.view");
     if(!filters||typeof filters!=="object"||Array.isArray(filters))throw new Error("Invalid search filters");

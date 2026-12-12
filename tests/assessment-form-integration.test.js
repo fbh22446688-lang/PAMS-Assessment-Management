@@ -190,6 +190,8 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(app,/unpaidAmounts:\$\("itemUnpaidAmounts"\)\.value\.trim\(\)/);
   assert.match(db,/unpaid_amounts AS unpaidAmounts/);
   assert.match(app,/goodsDescription:\$\("itemGoodsDescription"\)\.value\.trim\(\)/);
+  assert.match(app,/goodsDescription:item\.goodsDescription\|\|item\.name/);
+  assert.match(app,/item\.unpaidAmounts\|\|"—"/);
   assert.match(app,/itemName:item\.name,goodsDescription:item\.goodsDescription\|\|item\.name/);
   assert.equal(html.includes("</select>   </select>"),false);
   assert.match(app,/offenderIndexes/);

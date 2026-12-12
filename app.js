@@ -183,6 +183,59 @@ function renderSettings(){
  root.querySelectorAll(".palette-option").forEach(b=>b.classList.toggle("selected",b.dataset.themePalette===current.palette));
 }
 
+
+async function renderUsers(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ if(!window.pamsDesktop?.listUsers){root.className="panel module-placeholder";root.innerHTML='<h2>مدیریت حساب‌های کاربری</h2><p>این قابلیت فقط در نسخه دسکتاپ PAMS فعال است. نسخه مرورگر حالت نمایشی دارد.</p>';return;}
+ if(desktopUserRole!=="admin"){root.className="panel module-placeholder";root.innerHTML='<h2>دسترسی محدود</h2><p>مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.</p>';return;}
+ root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>مدیریت حساب‌های کاربران</h3><p>ایجاد حساب، تعیین نقش، تنظیم صلاحیت‌ها و فعال/غیرفعال‌سازی کاربران.</p></div><span class="tag success">مدیریت در پایگاه داده دسکتاپ</span></div>'+
+ '<form id="userCreateForm"><div class="form-grid">'+
+ '<label>نام و تخلص کاربر<input id="u-display" required minlength="2" maxlength="120" placeholder="نام کامل کارمند"></label>'+
+ '<label>نام کاربری<input id="u-username" required minlength="3" maxlength="40" pattern="[A-Za-z0-9][A-Za-z0-9._-]*" placeholder="مثلاً ahmad.khan" dir="ltr"></label>'+
+ '<label>رمز عبور نخستین<input id="u-password" type="password" required minlength="12" maxlength="128" autocomplete="new-password"></label>'+
+ '<label>نقش کاربر<select id="u-role"><option value="user">کاربر</option><option value="manager">مدیر</option></select></label>'+
+ '</div><div class="permission-toolbar"><h3>صلاحیت‌های اولیه</h3><button type="button" class="outline-btn" id="u-all">انتخاب همه</button><button type="button" class="text-btn" id="u-none">حذف انتخاب‌ها</button></div>'+
+ '<div class="permission-groups" id="u-permission-groups">'+EMPLOYEE_PERMISSION_GROUPS.map(g=>'<section class="permission-group" data-user-group="'+g.id+'"><div class="permission-group-head"><b>'+g.name+'</b><label><input type="checkbox" data-user-group-all="'+g.id+'"> انتخاب همه</label></div><div class="permission-options">'+g.items.map(([action,label])=>'<label><input type="checkbox" class="u-permission" value="'+g.id+'.'+action+'"> '+label+'</label>').join("")+'</div></section>').join("")+'</div>'+
+ '<div class="assessment-actions"><button class="primary-btn" type="submit" id="u-create">ایجاد حساب کاربری</button></div></form>'+
+ '<div class="panel-title"><div><h3>فهرست حساب‌ها</h3><p id="u-count">در حال بارگذاری...</p></div><input id="u-search" class="search-input" placeholder="جستجوی نام یا نام کاربری"></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>نام کاربر</th><th>نام کاربری</th><th>نقش</th><th>صلاحیت‌ها</th><th>وضعیت</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody id="u-rows"></tbody></table></div>'+
+ '<div class="notice">حساب مدیر اصلی قابل غیرفعال‌سازی یا تنزل نقش نیست. کاربران جدید با نقش «کاربر» یا «مدیر» ساخته می‌شوند؛ اعطای صلاحیت‌ها به‌صورت جداگانه ثبت می‌گردد.</div>';
+ let users=[];
+ const tbody=$("u-rows");
+ const messageFor=error=>({INVALID_USERNAME:"نام کاربری نامعتبر است.",PASSWORD_MUST_BE_12_TO_128_CHARACTERS:"رمز عبور باید ۱۲ تا ۱۲۸ نویسه باشد.",INVALID_DISPLAY_NAME:"نام کامل باید ۲ تا ۱۲۰ نویسه باشد.",INVALID_NEW_USER_ROLE:"نقش انتخاب‌شده مجاز نیست.",INVALID_PERMISSION_LIST:"فهرست صلاحیت‌ها نامعتبر است.",ACTIVE_ADMIN_REQUIRED:"این عملیات فقط با حساب فعال مدیر سیستم ممکن است.",ADMIN_REQUIRED:"فقط مدیر سیستم می‌تواند حساب‌ها را مدیریت کند.",USER_NOT_FOUND:"حساب کاربر پیدا نشد.",CANNOT_DEACTIVATE_SELF:"مدیر نمی‌تواند حساب خودش را غیرفعال کند.",ADMIN_ROLE_IMMUTABLE:"نقش مدیر اصلی قابل تغییر نیست."}[error.message]||"عملیات انجام نشد: "+(error.message||"خطای نامشخص"));
+ async function draw(){
+  try{users=await window.pamsDesktop.listUsers();const q=$("u-search").value.trim().toLowerCase();const filtered=users.filter(x=>(x.displayName+" "+x.username).toLowerCase().includes(q));$("u-count").textContent="تعداد حساب‌ها: "+users.length;
+   tbody.innerHTML=filtered.map(x=>'<tr><td>'+escapeHTML(x.displayName)+'</td><td dir="ltr">'+escapeHTML(x.username)+'</td><td>'+ (x.role==="admin"?"مدیر اصلی":x.role==="manager"?"مدیر":"کاربر") +'</td><td>'+x.permissions.length+' مورد</td><td><span class="tag '+(x.isActive?"success":"warning")+'">'+(x.isActive?"فعال":"غیرفعال")+'</span></td><td>'+escapeHTML(x.lastLoginAt||"هرگز")+'</td><td>'+(x.role==="admin"?"حساب اصلی":'<div class="user-actions"><button type="button" class="text-btn" data-u-permissions="'+escapeHTML(x.id)+'">صلاحیت‌ها</button><select data-u-role="'+escapeHTML(x.id)+'"><option value="user" '+(x.role==="user"?"selected":"")+'>کاربر</option><option value="manager" '+(x.role==="manager"?"selected":"")+'>مدیر</option></select><button type="button" class="text-btn" data-u-role-save="'+escapeHTML(x.id)+'">ثبت نقش</button><button type="button" class="text-btn" data-u-active="'+escapeHTML(x.id)+'">'+(x.isActive?"غیرفعال‌سازی":"فعال‌سازی")+'</button><button type="button" class="text-btn" data-u-reset="'+escapeHTML(x.id)+'">رمز جدید</button></div>')+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">حسابی پیدا نشد.</td></tr>';
+  }catch(error){$("u-count").textContent=messageFor(error);tbody.innerHTML='<tr><td colspan="7" class="empty-cell">خواندن حساب‌ها ناموفق بود.</td></tr>';}
+ }
+ const selected=()=>Array.from(root.querySelectorAll(".u-permission:checked")).map(x=>x.value);
+ $("u-all").addEventListener("click",()=>root.querySelectorAll(".u-permission").forEach(x=>x.checked=true));
+ $("u-none").addEventListener("click",()=>root.querySelectorAll(".u-permission").forEach(x=>x.checked=false));
+ root.querySelectorAll("[data-user-group-all]").forEach(box=>box.addEventListener("change",()=>root.querySelectorAll('[data-user-group="'+box.dataset.userGroupAll+'"] .u-permission').forEach(x=>x.checked=box.checked)));
+ $("userCreateForm").addEventListener("submit",async e=>{
+  e.preventDefault();const btn=$("u-create");btn.disabled=true;
+  try{await window.pamsDesktop.createUser({displayName:$("u-display").value.trim(),username:$("u-username").value.trim(),password:$("u-password").value,role:$("u-role").value,permissions:selected()});$("userCreateForm").reset();await draw();alert("حساب کاربری با موفقیت ایجاد شد.");}
+  catch(error){alert(messageFor(error));}finally{btn.disabled=false;}
+ });
+ $("u-search").addEventListener("input",()=>draw());
+ tbody.addEventListener("click",async e=>{
+  const permissionBtn=e.target.closest("[data-u-permissions]"),activeBtn=e.target.closest("[data-u-active]"),roleBtn=e.target.closest("[data-u-role-save]"),resetBtn=e.target.closest("[data-u-reset]");
+  if(permissionBtn){
+   const user=users.find(x=>x.id===permissionBtn.dataset.uPermissions);if(!user)return;
+   let modal=$("userPermissionModal");if(!modal){modal=document.createElement("div");modal.id="userPermissionModal";modal.className="user-permission-modal";document.body.appendChild(modal);}
+   modal.innerHTML='<div class="user-permission-card"><div class="panel-title"><div><h3>صلاحیت‌های '+escapeHTML(user.displayName)+'</h3><p>هر دسترسی را جداگانه انتخاب کنید.</p></div><button type="button" class="outline-btn" data-u-modal-close>بستن</button></div><div class="permission-groups">'+EMPLOYEE_PERMISSION_GROUPS.map(g=>'<section class="permission-group" data-modal-group="'+g.id+'"><div class="permission-group-head"><b>'+g.name+'</b><label><input type="checkbox" data-modal-group-all="'+g.id+'"> انتخاب همه</label></div><div class="permission-options">'+g.items.map(([action,label])=>'<label><input type="checkbox" class="modal-u-permission" value="'+g.id+'.'+action+'" '+(user.permissions.includes(g.id+"."+action)?"checked":"")+'> '+label+'</label>').join("")+'</div></section>').join("")+'</div><div class="assessment-actions"><button type="button" class="primary-btn" id="u-save-permissions">ذخیره صلاحیت‌ها</button></div></div>';
+   modal.hidden=false;modal.querySelector("[data-u-modal-close]").addEventListener("click",()=>modal.hidden=true);
+   modal.querySelectorAll("[data-modal-group-all]").forEach(box=>box.addEventListener("change",()=>modal.querySelectorAll('[data-modal-group="'+box.dataset.modalGroupAll+'"] .modal-u-permission').forEach(x=>x.checked=box.checked)));
+   modal.querySelector("#u-save-permissions").addEventListener("click",async()=>{const permissions=Array.from(modal.querySelectorAll(".modal-u-permission:checked")).map(x=>x.value);try{await window.pamsDesktop.setUserPermissions({userId:user.id,permissions});modal.hidden=true;await draw();alert("صلاحیت‌ها ذخیره شد.");}catch(error){alert(messageFor(error));}});
+  }
+  if(activeBtn){const user=users.find(x=>x.id===activeBtn.dataset.uActive);if(!user)return;try{await window.pamsDesktop.setUserActive({userId:user.id,isActive:!user.isActive});await draw();}catch(error){alert(messageFor(error));}}
+  if(roleBtn){const user=users.find(x=>x.id===roleBtn.dataset.uRoleSave);const role=tbody.querySelector('[data-u-role="'+roleBtn.dataset.uRoleSave+'"]')?.value;if(!user||!role)return;try{await window.pamsDesktop.setUserRole({userId:user.id,role});await draw();}catch(error){alert(messageFor(error));}}
+  if(resetBtn){const user=users.find(x=>x.id===resetBtn.dataset.uReset);if(!user)return;const password=prompt("رمز عبور جدید (حداقل ۱۲ نویسه):");if(password===null)return;try{await window.pamsDesktop.resetUserPassword({userId:user.id,password});alert("رمز عبور جدید ثبت شد. آن را از راه امن به کاربر برسانید.");}catch(error){alert(messageFor(error));}}
+ });
+ await draw();
+}
+
 function renderGenericModule(key){
  const root=$("modulePage").querySelector(".module-placeholder");
  if(!root)return;
@@ -496,10 +549,12 @@ function renderReports(){
 }
 
 
+let desktopUserRole=null;
+let desktopUserPermissions=new Set();
 const ACTIVE_OPERATOR_KEY="pams_active_operator_v1";
 const PAGE_PERMISSION={dashboard:"dashboard.view",declarations:"declarations.view",assessment:"assessment.view",companies:"companies.view",violations:"violations.view",payments:"payments.view",employees:"employees.view",reports:"reports.view",tasks:"tasks.view",audit:"audit.view",users:"users.view",settings:"settings.view"};
 function currentOperator(){const id=localStorage.getItem(ACTIVE_OPERATOR_KEY);return id?readEmployees().find(x=>x.id===id)||null:null;}
-function hasPermission(permission){const user=currentOperator();if(!user)return true;if(user.status!=="فعال")return false;return Array.isArray(user.permissions)&&user.permissions.includes(permission);}
+function hasPermission(permission){if(window.pamsDesktop){if(desktopUserRole==="admin")return true;return desktopUserPermissions.has(permission);}const user=currentOperator();if(!user)return true;if(user.status!=="فعال")return false;return Array.isArray(user.permissions)&&user.permissions.includes(permission);}
 function requirePermission(permission,actionLabel="این عملیات"){if(hasPermission(permission))return true;const user=currentOperator();alert("دسترسی مجاز نیست. "+(user?"صلاحیت لازم برای "+actionLabel+" به حساب شما داده نشده است.":"کاربر فعال معتبر نیست."));logMaster("تلاش برای عملیات بدون صلاحیت",(user?.code||"unknown")+" / "+permission);return false;}
 function refreshOperatorControl(){const select=$("activeOperator");if(!select)return;const active=localStorage.getItem(ACTIVE_OPERATOR_KEY)||"";const people=readEmployees();select.innerHTML='<option value="">مدیر سیستم (حالت آزمایشی)</option>'+people.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+' — '+escapeHTML(x.code)+(x.status==="فعال"?"":" (غیرفعال)")+'</option>').join("");select.value=people.some(x=>x.id===active)?active:"";if(active&&!select.value)localStorage.removeItem(ACTIVE_OPERATOR_KEY);}
 
@@ -507,9 +562,9 @@ function showPage(key){
  const needed=PAGE_PERMISSION[key];if(needed&&!requirePermission(needed,"مشاهده این بخش"))return;
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
+ if(key==="users"&&window.pamsDesktop&&desktopUserRole!=="admin"){alert("مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.");return;}\n if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 applyThemeSettings(readThemeSettings());

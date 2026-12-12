@@ -135,7 +135,7 @@ function deleteDeclaration(db,id,allowedOfficeIds=null) {
   const row=db.prepare("SELECT customs_office_id AS officeId FROM declarations WHERE id=?").get(id); if(!row)return false; if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.includes(row.officeId))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
   const linkedAssessment=db.prepare("SELECT 1 AS found FROM pams_assessment_records WHERE declaration_id=? LIMIT 1").get(id); const linkedFormalAssessment=db.prepare("SELECT 1 AS found FROM assessments WHERE declaration_id=? LIMIT 1").get(id); const linkedViolation=db.prepare("SELECT 1 AS found FROM violations WHERE declaration_id=? LIMIT 1").get(id);
   if(linkedAssessment||linkedFormalAssessment||linkedViolation){const error=new Error("DECLARATION_HAS_LINKED_RECORDS");error.code="DECLARATION_HAS_LINKED_RECORDS";throw error;}
-  const result=db.prepare("DELETE FROM declarations WHERE id=?").run(id); if(Number(result.changes)>0)db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'declaration.delete','declaration','success')").run(crypto.randomUUID(),id); return Number(result.changes)>0;
+  const result=db.prepare("DELETE FROM declarations WHERE id=?").run(id); if(Number(result.changes)>0)db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome) VALUES (?,'declaration.delete','declaration',?,'success')").run(crypto.randomUUID(),id); return Number(result.changes)>0;
 }
 const ALLOWED_MIME = new Set(["image/jpeg","image/png","image/webp","application/pdf","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
 function parseEvidenceFile(file) {

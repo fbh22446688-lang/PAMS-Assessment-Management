@@ -103,11 +103,18 @@ function jalaliYearInfo(jy) {
   return { gy, march, leap };
 }
 
+function normalizeDateDigits(value) {
+  return String(value).replace(/[۰-۹٠-٩]/g, digit => {
+    const code=digit.charCodeAt(0);
+    return String(code-(code>=0x06f0&&code<=0x06f9?0x06f0:0x0660));
+  });
+}
 function jalaliDateToTimestamp(value, field) {
-  if (typeof value !== "string" || !/^\d{3,4}\/\d{1,2}\/\d{1,2}$/.test(value)) {
+  const normalized=typeof value==="string"?normalizeDateDigits(value.trim()):value;
+  if (typeof normalized !== "string" || !/^\d{3,4}\/\d{1,2}\/\d{1,2}$/.test(normalized)) {
     throw new TypeError(field + " must use Solar Hijri YYYY/M/D format.");
   }
-  const [jy, jm, jd] = value.split("/").map(Number);
+  const [jy, jm, jd] = normalized.split("/").map(Number);
   if (jm < 1 || jm > 12) throw new RangeError(field + " has an invalid Jalali month.");
   const yearInfo = jalaliYearInfo(jy);
   const monthLength = jm <= 6 ? 31 : jm <= 11 ? 30 : (yearInfo.leap === 0 ? 30 : 29);

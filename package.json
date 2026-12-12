@@ -24,7 +24,8 @@
       "styles.css",
       "app.js",
       "desktop/**/*",
-      "package.json"
+      "package.json",
+      "database/**/*"
     ],
     "win": {
       "target": [

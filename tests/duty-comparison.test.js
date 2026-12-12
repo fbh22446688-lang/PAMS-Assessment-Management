@@ -77,3 +77,22 @@ test("rejects duplicate item identifiers", () => {
     { itemId: "same", collectedLines: [], approvedLines: [] }
   ]), /Duplicate/);
 });
+
+test("SQLite migration stores immutable comparison snapshots and exposes a narrow API", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const migration = fs.readFileSync(path.join(root, "database/migrations/005_duty_comparison_snapshots.sql"), "utf8");
+  const database = fs.readFileSync(path.join(root, "desktop/database.js"), "utf8");
+  const main = fs.readFileSync(path.join(root, "desktop/main.js"), "utf8");
+  const preload = fs.readFileSync(path.join(root, "desktop/preload.js"), "utf8");
+  assert.match(migration, /REFERENCES pams_assessment_records\(id\)/);
+  assert.match(migration, /duty_comparison_no_update/);
+  assert.match(migration, /duty_comparison_no_delete/);
+  assert.match(database, /applyMigration\(db, 5, "005_duty_comparison_snapshots"/);
+  assert.match(database, /saveDutyComparisonSnapshot/);
+  assert.match(database, /listDutyComparisonSnapshots/);
+  assert.match(main, /pams:duty-comparisons:save/);
+  assert.match(preload, /saveDutyComparison/);
+  assert.doesNotMatch(preload, /rawQuery|executeSql/);
+});

@@ -31,3 +31,8 @@ test("employee editor exposes account linking and main process limits it to admi
  assert.match(main,/needsLinkedAccountAdmin\?requireAdmin\(event\)/);
  assert.match(main,/saveEmployeeAndSyncUserPermissions\(database,input,actor\.id\)/);
 });
+
+test("deactivating a linked employee requires administrator approval and revokes sessions",()=>{
+ assert.match(main,/existing\.linkedUserId\?requireAdmin\(event\):requirePermission\(event,"employees\.deactivate"\)/);
+ assert.match(main,/if\(!input\.isActive&&existing\.linkedUserId\)revokeSessionsForUser\(existing\.linkedUserId\)/);
+});

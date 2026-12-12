@@ -339,3 +339,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Removed the AIN column from the company offender report table.
 - Renamed the declaration-number column heading to «نمبر ثبت اظهارنامه».
 - Kept the remaining company report fields, date, and violation amount unchanged; updated the empty-table column span and regression tests.
+
+## Offender report refinements and Windows package verification — 2026-12-12
+- Employee offender report refinement: each offending register item appears once; all linked employees' names, fathers' names, and personnel numbers are shown together. The violation count and amount are counted once per item.
+- Company offender report refinement: removed AIN from the displayed columns and renamed the declaration column to «نمبر ثبت اظهارنامه». Remaining fields and totals are unchanged.
+- Latest commit verified by CI: `4fb43b335eb492d30bce80afe8dc4c0456d49123`.
+- GitHub Actions test run `48983987708` completed successfully. Windows installer run `48983987699` also completed successfully, including its automated test step, NSIS build, and artifact upload.
+- Installer artifact: `PAMS-Windows-Installer` (91,559,846 bytes), expires 2026-12-26. SHA-256 ZIP digest: `c3d72823b1a23e7dc582777024348052fbaad34285e695432526e29ad1b80e77`.
+- This verifies automated tests and packaging only. Manual Electron UI, real Windows account, backup/restore, and end-to-end workflow checks remain necessary before production use.

@@ -424,7 +424,7 @@ function resetUserPassword(db,targetId,newPassword,actorId) {
     .run(crypto.randomUUID(),actorId,targetId);
   return {userId:targetId,passwordResetAt:now};
 }
-function userHasPermission(db,userId,permissionKey) {
+function listUserPermissions(db,userId) {\n  return db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(userId).map(x=>x.permission_key);\n}\nfunction userHasPermission(db,userId,permissionKey) {
   if(!PERMISSION_KEYS.has(permissionKey))return false;
   return !!db.prepare("SELECT 1 AS granted FROM user_permissions WHERE user_id=? AND permission_key=?").get(userId,permissionKey);
 }
@@ -447,7 +447,7 @@ function createInitialAdmin(db,input) {
       .run(crypto.randomUUID(),id,id,JSON.stringify({username,role:"admin"}));
     db.exec("COMMIT;");
   } catch(error) { db.exec("ROLLBACK;"); throw error; }
-  return {id,username,role:"admin",displayName:username};
+  return {id,username,role:"admin",displayName:username,permissions:[]};
 }
 function authenticateUser(db,rawUsername,password) {
   let username;
@@ -481,4 +481,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, userHasPermission };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, listUserPermissions, userHasPermission };

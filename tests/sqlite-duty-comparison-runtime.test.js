@@ -21,6 +21,7 @@ test("SQLite applies migration 005 and persists immutable comparison snapshots l
       caseNo:"PCA-TEST-001",
       declarationNo:"TEST-DECL-001",
       companyName:"شرکت آزمایشی",
+      offenderEmployee:{name:"کارمند آزمایشی",fatherName:"ولد آزمایشی",personnelNo:"P-001",management:"مدیریت آزمایشی",department:"بخش آزمایشی"},
       savedAt:"2026-12-12T00:00:00.000Z",
       savedAtText:"آزمایشی",
       items:[{name:"قلم آزمایشی",tariff:"0101",quantity:1,declared:100,assessed:110}],

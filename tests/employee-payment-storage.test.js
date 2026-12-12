@@ -72,6 +72,10 @@ test("employee login-account link atomically applies employee permissions to the
   assert.equal(employee.linkedUserId,account.id);
   const actual=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(account.id).map(x=>x.permission_key);
   assert.deepEqual(actual,["companies.view","payments.view"]);
+  dbApi.setEmployeeActive(db,"LINKED-EMP-1",false,admin.id);
+  assert.equal(db.prepare("SELECT is_active AS active FROM users WHERE id=?").get(account.id).active,0);
+  dbApi.setEmployeeActive(db,"LINKED-EMP-1",true,admin.id);
+  assert.equal(db.prepare("SELECT is_active AS active FROM users WHERE id=?").get(account.id).active,0,"reactivating employee must not silently reactivate login account");
   assert.throws(()=>dbApi.saveEmployeeAndSyncUserPermissions(db,{id:"LINKED-EMP-2",name:"کارمند دوم",code:"LINK-200",unit:"گمرک دوم",permissions:[],linkedUserId:account.id},admin.id),/UNIQUE/);
   assert.equal(dbApi.listEmployees(db).length,1);
   assert.throws(()=>dbApi.saveEmployeeAndSyncUserPermissions(db,{id:"LINKED-EMP-1",name:"کارمند مرتبط",code:"LINK-100",unit:"گمرک مرکزی",permissions:["not.a.permission"],linkedUserId:account.id},admin.id),/INVALID_EMPLOYEE_PERMISSION_KEY/);

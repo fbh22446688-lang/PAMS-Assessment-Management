@@ -301,3 +301,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Electron IPC frame validation and navigation allowlisting now use this exact-path check rather than a broad `file://` plus `index.html` substring match.
 - Added automated tests for the trusted entry point, hash navigation, local lookalikes, remote URLs, malformed input and wrong expected paths.
 - This hardens the renderer boundary; it does not certify the whole application or replace manual Electron runtime/security testing.
+
+## Company deactivation permission alignment (2026-12-12)
+- Found a UI/permission-catalog mismatch: the company list checked the nonexistent `companies.delete` permission while the catalog and Electron main-process IPC correctly used `companies.deactivate`.
+- Updated the renderer check to `companies.deactivate` so delegated staff can use the action when explicitly granted that permission; main-process enforcement remains authoritative.
+- Added a regression test verifying the renderer check, catalog key and absence of the obsolete permission key.
+- Admins continue to bypass individual permission checks under the existing admin policy.

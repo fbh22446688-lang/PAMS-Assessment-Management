@@ -349,37 +349,58 @@ function renderViolations(){
 
 const PAYMENT_KEY="pams_payments_v1";
 function readPayments(){try{const v=JSON.parse(localStorage.getItem(PAYMENT_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function unreportedPayments(){return readPayments().filter(p=>!p.reportedToCenter&&!p.reportedToCenterAt);}
+function refreshUnreportedRevenueDashboard(){
+ const card=$("unreportedRevenueCard"),amountNode=$("unreportedRevenueAmount"),countNode=$("unreportedRevenueCount"),rowsNode=$("unreportedRevenueRows");
+ if(!card||!amountNode||!countNode||!rowsNode)return;
+ const rows=unreportedPayments(),total=rows.reduce((sum,p)=>sum+Number(p.amount||0),0);
+ amountNode.textContent=total.toLocaleString("fa-AF");
+ countNode.textContent="تعداد پرداخت‌های راپور‌نشده: "+rows.length.toLocaleString("fa-AF");
+ rowsNode.innerHTML=rows.slice().reverse().map(p=>'<tr><td>'+escapeHTML(p.companyName||"—")+'</td><td>'+escapeHTML(p.violationTitle||"—")+'</td><td>'+Number(p.amount||0).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(p.date||"—")+'</td><td>'+escapeHTML(p.reference||"—")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">پرداخت راپور‌نشده‌ای موجود نیست.</td></tr>';
+}
 function renderPayments(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
  const violations=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
  const payments=readPayments();
  const paidFor=id=>payments.filter(p=>p.violationId===id).reduce((n,p)=>n+Number(p.amount),0);
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>ثبت و پیگیری پرداخت‌ها</h3><p>پرداخت‌ها فقط به موارد تأییدشده وصل می‌شوند و سوابق قبلی حذف نمی‌گردند.</p></div><span class="tag warning">ثبت محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>ثبت و پیگیری پرداخت‌ها</h3><p>پرداخت‌ها فقط به موارد تأییدشده وصل می‌شوند. راپور‌شدن به مرکز، پرداخت را حذف نمی‌کند و سابقه آن محفوظ می‌ماند.</p></div><span class="tag warning">ثبت محلی</span></div>'+
  '<form id="paymentForm"><div class="form-grid"><label>مورد تأییدشده<select id="p-violation"><option value="">انتخاب مورد</option>'+violations.map(v=>'<option value="'+escapeHTML(v.id)+'">'+escapeHTML(v.companyName+' — '+v.type+' — '+v.amount)+'</option>').join("")+'</select></label>'+
  '<label>مبلغ پرداخت<input id="p-amount" type="number" min="0.01" step="any" required placeholder="مبلغ"></label>'+
  '<label>تاریخ پرداخت<input id="p-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label><label>مرجع رسید / سند<input id="p-ref" placeholder="شماره رسید یا حواله"></label></div>'+
  '<label class="wide-label">یادداشت<textarea id="p-note" rows="2" placeholder="توضیحات اختیاری"></textarea></label><div class="assessment-actions"><button class="primary-btn" type="submit">ثبت پرداخت</button></div></form>'+
  '<div class="panel-title"><div><h3>وضعیت حساب موارد تأییدشده</h3></div></div><div class="table-scroll"><table><thead><tr><th>شرکت</th><th>عنوان مورد</th><th>مبلغ تثبیت‌شده</th><th>پرداخت‌شده</th><th>باقی‌مانده</th><th>وضعیت</th></tr></thead><tbody id="p-balances"></tbody></table></div>'+
- '<div class="panel-title"><div><h3>دفتر ثبت پرداخت‌ها</h3><p>تعداد پرداخت‌ها: '+payments.length+'</p></div></div><div class="table-scroll"><table><thead><tr><th>شناسه پرداخت</th><th>مورد</th><th>مبلغ</th><th>تاریخ</th><th>مرجع رسید</th></tr></thead><tbody id="p-history"></tbody></table></div>'+
- '<div class="notice">این دفتر محلی و آزمایشی است. برای ثبت رسمی، تأیید دو مرحله‌ای، شماره رسید معتبر، حسابداری مرکزی و سطح دسترسی لازم است. پرداخت ثبت‌شده در این نسخه حذف یا ویرایش نمی‌شود.</div>';
+ '<div class="panel-title"><div><h3>پرداخت‌های در انتظار راپور به مرکز</h3><p id="p-history-count"></p></div></div><div class="table-scroll"><table><thead><tr><th>شناسه پرداخت</th><th>مورد</th><th>مبلغ</th><th>تاریخ</th><th>مرجع رسید</th><th>عملیات</th></tr></thead><tbody id="p-history"></tbody></table></div>'+
+ '<div class="notice">با انتخاب «به مرکز راپور داده شد»، پرداخت از این فهرست خارج می‌شود؛ اما در سوابق محفوظ می‌ماند. مجموع پرداخت‌های راپور‌نشده در کارت داشبورد نمایش داده می‌شود. پرداخت راپور‌شده همچنان در محاسبه مجموع پرداخت‌شده و باقی‌مانده حساب می‌شود.</div>';
  $("paymentForm").addEventListener("submit",e=>{
   e.preventDefault();if(!requirePermission("payments.create","ثبت پرداخت"))return;const id=$("p-violation").value,v=violations.find(x=>x.id===id),amount=Number($("p-amount").value);
   if(!v){alert("یک مورد تأییدشده را انتخاب کنید.");return;}
   if(!Number.isFinite(amount)||amount<=0){alert("مبلغ پرداخت باید بیشتر از صفر باشد.");return;}
   const remaining=Number(v.amount)-paidFor(id);
   if(amount>remaining){alert("مبلغ پرداخت از باقی‌مانده بیشتر است. باقی‌مانده: "+remaining.toLocaleString());return;}
-  const record={id:"PAY-"+Date.now(),violationId:id,companyName:v.companyName,violationTitle:v.type,amount,date:$("p-date").value.trim(),reference:$("p-ref").value.trim(),note:$("p-note").value.trim(),createdAt:new Date().toISOString()};
+  const record={id:"PAY-"+Date.now(),violationId:id,companyName:v.companyName,violationTitle:v.type,amount,date:$("p-date").value.trim(),reference:$("p-ref").value.trim(),note:$("p-note").value.trim(),createdAt:new Date().toISOString(),reportedToCenter:false,reportedToCenterAt:null};
   const all=readPayments();all.push(record);
-  try{localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));logMaster("ثبت پرداخت",record.id+" / "+record.amount);$("paymentForm").reset();draw();}
+  try{localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));logMaster("ثبت پرداخت",record.id+" / "+record.amount);$("paymentForm").reset();draw();refreshUnreportedRevenueDashboard();}
   catch(err){alert("ذخیره پرداخت انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+ });
+ $("p-history").addEventListener("click",e=>{
+  const button=e.target.closest("[data-report-payment]");if(!button)return;
+  if(!requirePermission("payments.create","ثبت راپور پرداخت به مرکز"))return;
+  const id=button.dataset.reportPayment,all=readPayments(),record=all.find(p=>p.id===id);
+  if(!record||record.reportedToCenter||record.reportedToCenterAt)return;
+  if(!confirm("آیا این پرداخت به مرکز راپور داده شده است؟ پس از تأیید، از فهرست پرداخت‌های در انتظار راپور خارج می‌شود؛ سابقه آن حذف نمی‌گردد."))return;
+  record.reportedToCenter=true;record.reportedToCenterAt=new Date().toISOString();
+  try{localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));logMaster("راپور پرداخت به مرکز",record.id+" / "+record.amount);draw();refreshUnreportedRevenueDashboard();}
+  catch(err){alert("ثبت وضعیت راپور انجام نشد؛ معلومات تغییری نکرد.");}
  });
  function draw(){
   const current=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
   $("p-balances").innerHTML=current.map(v=>{const paid=paidFor(v.id),due=Math.max(0,Number(v.amount)-paid);return '<tr><td>'+escapeHTML(v.companyName)+'</td><td>'+escapeHTML(v.type)+'</td><td>'+Number(v.amount).toLocaleString()+'</td><td>'+paid.toLocaleString()+'</td><td>'+due.toLocaleString()+'</td><td><span class="tag '+(due===0?"success":paid>0?"warning":"info")+'">'+(due===0?"تکمیل پرداخت":paid>0?"پرداخت قسمی":"پرداخت‌نشده")+'</span></td></tr>';}).join("")||'<tr><td colspan="6" class="empty-cell">مورد تأییدشده دارای مبلغ ثبت نشده است.</td></tr>';
-  $("p-history").innerHTML=readPayments().slice().reverse().map(p=>'<tr><td>'+escapeHTML(p.id)+'</td><td>'+escapeHTML(p.companyName+" — "+p.violationTitle)+'</td><td>'+Number(p.amount).toLocaleString()+'</td><td>'+escapeHTML(p.date||"—")+'</td><td>'+escapeHTML(p.reference||"—")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">پرداختی ثبت نشده است.</td></tr>';
+  const pending=unreportedPayments().slice().reverse();
+  $("p-history-count").textContent="تعداد پرداخت‌های راپور‌نشده: "+pending.length.toLocaleString("fa-AF");
+  $("p-history").innerHTML=pending.map(p=>'<tr><td>'+escapeHTML(p.id)+'</td><td>'+escapeHTML(p.companyName+" — "+p.violationTitle)+'</td><td>'+Number(p.amount).toLocaleString()+'</td><td>'+escapeHTML(p.date||"—")+'</td><td>'+escapeHTML(p.reference||"—")+'</td><td><button type="button" class="text-btn" data-report-payment="'+escapeHTML(p.id)+'">به مرکز راپور داده شد</button></td></tr>').join("")||'<tr><td colspan="6" class="empty-cell">پرداخت در انتظار راپور موجود نیست.</td></tr>';
  }
- draw();
+ draw();refreshUnreportedRevenueDashboard();
 }
 
 function renderAuditModule(){
@@ -714,7 +735,7 @@ function showPage(key){
  const needed=PAGE_PERMISSION[key];if(needed&&!requirePermission(needed,"مشاهده این بخش"))return;
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
+ if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";refreshUnreportedRevenueDashboard();}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
  else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="messaging")renderMessaging();else if(key==="network")renderNetwork();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});

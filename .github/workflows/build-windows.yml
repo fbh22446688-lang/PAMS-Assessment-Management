@@ -3,6 +3,17 @@ name: Build PAMS Windows installer
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+    paths:
+      - "app.js"
+      - "index.html"
+      - "styles.css"
+      - "desktop/**"
+      - "domain/**"
+      - "database/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/build-windows.yml"
     tags:
       - "v*"
 

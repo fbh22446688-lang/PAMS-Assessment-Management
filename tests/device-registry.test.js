@@ -13,7 +13,7 @@ test("device registry persists pending peers, consumes challenges once, approves
   db=initializeDatabase(folder);
   const employeeId="registry-employee";
   db.prepare("INSERT INTO employees (id,personnel_code,full_name) VALUES (?,?,?)").run(employeeId,"REG-001","مدیر آزمایشی");
-  db.prepare("INSERT INTO users (id,employee_id,username,password_hash) VALUES (?,?,?,?,?)").run("registry-admin",employeeId,"registry-admin","test-hash");
+  db.prepare("INSERT INTO users (id,employee_id,username,password_hash) VALUES (?,?,?,?)").run("registry-admin",employeeId,"registry-admin","test-hash");
   const identity=createDeviceIdentity("office-device-01");
   const request=createPairingRequest(identity);
   const pending=registerPendingDevice(db,request,"دستگاه دفتر آزمایشی");

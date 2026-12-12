@@ -419,7 +419,7 @@ function refreshUnreportedRevenueDashboard(){
  rowsNode.innerHTML=rows.slice().reverse().map(p=>'<tr><td>'+escapeHTML(p.companyName||"—")+'</td><td>'+escapeHTML(p.violationTitle||"—")+'</td><td>'+Number(p.amount||0).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(p.date||"—")+'</td><td>'+escapeHTML(p.reference||"—")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">پرداخت راپور‌نشده‌ای موجود نیست.</td></tr>';
 }
 function renderPayments(){
- const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="payments";
  const violations=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
  const payments=readPayments();
  const paidFor=id=>payments.filter(p=>p.violationId===id).reduce((n,p)=>n+Number(p.amount),0);
@@ -689,7 +689,7 @@ const EMPLOYEE_PERMISSION_GROUPS=[
  {id:"settings",name:"تنظیمات سیستم",items:[["view","مشاهده تنظیمات"],["general","تغییر تنظیمات عمومی"],["units","مدیریت واحدها و گمرک‌ها"],["formulas","تغییر ضرایب و فرمول‌های مصوب"]]}
 ];
 function renderEmployees(){
- const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="employees";
  const rows=readEmployees();
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag warning">ذخیره محلی</span></div>'+

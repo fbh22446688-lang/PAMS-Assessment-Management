@@ -89,7 +89,7 @@ function registerDatabaseHandlers() {
   });
 
   ipcMain.handle("pams:customs-offices:list", (event) => {
-    const session=requireSession(event);
+    const session=requirePermission(event,"declarations.view");
     const offices=listCustomsOffices(database);
     if(session.role==="admin")return offices;
     const allowed=new Set(officeScope(session));
@@ -136,7 +136,7 @@ function registerDatabaseHandlers() {
     if(!Array.isArray(input.items)||input.items.length<1||input.items.length>100)throw new Error("Invalid assessment items");
     if(input.attachments!==undefined&&(!Array.isArray(input.attachments)||input.attachments.length>5))throw new Error("Invalid assessment attachments");
     if(input.attachmentNote!==undefined&&(typeof input.attachmentNote!=="string"||input.attachmentNote.length>5000))throw new Error("Invalid assessment note");
-    if(!Array.isArray(input.offenderEmployees)||input.offenderEmployees.length<1||input.offenderEmployees.length>20)throw new Error("حداقل یک و حداکثر بیست کارمند متخلف باید ثبت شود.");
+    if(!Array.isArray(input.offenderEmployees) || input.offenderEmployees.length < 1 || input.offenderEmployees.length > 20)throw new Error("حداقل یک و حداکثر بیست کارمند متخلف باید ثبت شود.");
     for(const employee of input.offenderEmployees){if(!employee||typeof employee!=="object"||Array.isArray(employee))throw new Error("مشخصات کارمند متخلف نامعتبر است.");for(const field of ["name","fatherName","personnelNo","management","department"])if(typeof employee[field]!=="string"||!employee[field].trim()||employee[field].length>200)throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است.");}
     return saveAssessmentRecord(database,input,scope);
   });
@@ -147,7 +147,9 @@ function registerDatabaseHandlers() {
     const pagePermissions={companies:"companies.view",declarations:"declarations.view",assessment:"assessment.view",audit:"audit.view",employees:"employees.view",violations:"violations.view",payments:"payments.view"};
     const allowedPages=session.role==="admin"?Object.keys(pagePermissions):Object.entries(pagePermissions).filter(([,permission])=>userHasPermission(database,session.id,permission)).map(([page])=>page);
     const scope=officeScope(session);
-    return searchAllRecords(database,{...filters,allowedPages,...(scope===null?{}:{allowedOfficeIds:scope})});
+    const scopedFilters={...filters,allowedPages};
+    if(scope!==null)scopedFilters.allowedOfficeIds=scope;
+    return searchAllRecords(database,scopedFilters);
   });
   ipcMain.handle("pams:duty-comparisons:save", (event,input) => { const session=requirePermission(event,"assessment.edit"); const scope=officeScope(session); const assessment=getAssessmentRecord(database,input?.assessmentId,scope); if(!assessment)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return saveDutyComparisonSnapshot(database,input); });
   ipcMain.handle("pams:duty-comparisons:list", (event,assessmentId) => { const session=requirePermission(event,"assessment.history"); if(!getAssessmentRecord(database,assessmentId,officeScope(session)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return listDutyComparisonSnapshots(database,assessmentId); });

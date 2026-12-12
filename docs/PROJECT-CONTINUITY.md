@@ -264,3 +264,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added a real SQLite integration test that initializes all migrations, saves a 200-item assessment, reads it through both history list and detail APIs, and checks item-level descriptions, offender details, write-off values, remarks, and header fields. The test is awaiting a clean CI run after a test-assertion syntax correction.
 - Main-process validation now ensures each item's selected offenders are a subset of the assessment-level offender roster and prevents duplicate offender associations within an item.
 - Electron interactive runtime and Windows installer testing remain outstanding.
+
+- CI verification: GitHub Actions run 48980033448 completed successfully with 128 tests passed and zero failures. It includes a live SQLite initialization/save/list/detail test for one assessment containing 200 register items, plus item-specific offender association validation. A later browser-archive rendering adjustment is covered by a follow-up test run still pending.

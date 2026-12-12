@@ -148,3 +148,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Land fee (rasm-ul-arziya): calculate calendar-day difference from T1 registration date to exit date. Do not silently include both endpoints; default elapsed calendar-day difference is exit date minus registration date, and display the calculated day count for review.
 - Additional user notes: none supplied.
 - These choices define calculation behavior only; they do not approve the workbook's sample rates, bases, amounts, exemptions, or legal applicability. Unconfirmed catalog entries remain draft/disabled pending an authoritative approved source.
+
+
+## Excel assessment rules — initial domain implementation (2026-12-12)
+- Added `domain/excel-assessment-rules.js` with pure functions for: (1) selectable electronic fee components (none/form/attachment/both), (2) per-vehicle fixed fees using caller-supplied approved amounts and vehicle count, (3) nearest whole-AFN rounding from integer pul with half-up ties, and (4) elapsed calendar-day difference for ISO Gregorian dates.
+- Added `tests/excel-assessment-rules.test.js` covering selection behavior, per-vehicle multiplication, nearest-AFN rounding, leap dates, and invalid date/range rejection.
+- The module deliberately does not hardcode workbook sample rates/amounts. In particular, local/foreign soil-fee amounts remain unapproved inputs; electronic form/attachment amounts must come from an approved configuration.
+- Important remaining integration work: connect these helpers to the assessment UI and persisted calculation snapshot; collect vehicle count and selectable electronic components; implement Jalali/Solar-Hijri date normalization because the uploaded workbook uses dates such as 1404/1/1 and 1404/2/30. The calendar helper currently accepts ISO Gregorian YYYY-MM-DD only; do not pass Jalali strings directly. Also confirm the correct vehicle count semantics for each per-vehicle line during UI integration.
+- The new test file has been committed, but a GitHub Actions run has not yet been confirmed for these commits. Do not report these tests as passing until CI completes.

@@ -231,7 +231,9 @@ function searchAllRecords(db, filters = {}) {
   const to=digits(filters.toDate).trim().replaceAll("/","-").slice(0,20);
   if(!query&&!from&&!to)return [];
   const rows=[];
+  const allowedPages=Array.isArray(filters.allowedPages)?new Set(filters.allowedPages):null;
   const add=(type,label,page,record,date,title,summary)=>{
+    if(allowedPages&&!allowedPages.has(page))return;
     const text=JSON.stringify(record||{}).toLocaleLowerCase(),normalizedDate=String(date||"").slice(0,10);
     if(query&&!text.includes(query)&&!String(title||"").toLocaleLowerCase().includes(query)&&!String(summary||"").toLocaleLowerCase().includes(query))return;
     if((from||to)&&(!normalizedDate||(from&&normalizedDate<from)||(to&&normalizedDate>to)))return;

@@ -333,7 +333,7 @@ function collectBrowserSearchResults(query,from,to){
  const found=[];
  const pages=[["pams_companies_v1","company","شرکت"],["pams_declarations_v1","declaration","اظهارنامه"],["pams_assessment_archive_v1","assessment","سنجش"],["pams_violations_v1","violation","تخلف"],["pams_payments_v1","payment","پرداخت"],["pams_employees_v1","employee","کارمند"],["pams_activity_log_v1","activity","تاریخچه"],["pams_duty_comparisons_v1","duty_comparison","مقایسه فیس"]];
  for(const [storageKey,type,label] of pages){
-  let rows=[];try{const parsed=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(parsed))rows=parsed;}catch(e){}
+  let rows=[];try{const parsed=JSON.parse(localStorage.getItem(storageKey)||"[]");if(Array.isArray(parsed))rows=parsed;else if(storageKey==="pams_assessment_archive_v1"&&parsed&&typeof parsed==="object")rows=[parsed];}catch(e){}
   rows.forEach(record=>{
    const text=normalizeSearchText(flattenSearchRecord(record));
    if((!query||text.includes(query))&&globalDateMatches(record,from,to)){
@@ -343,6 +343,8 @@ function collectBrowserSearchResults(query,from,to){
    }
   });
  }
+ const draft=(()=>{try{return JSON.parse(localStorage.getItem("pams_assessment_draft_v1")||"null");}catch(e){return null;}})();
+ if(draft&&Array.isArray(draft.items)){const text=normalizeSearchText(flattenSearchRecord(draft));if((!query||text.includes(query))&&globalDateMatches({updatedAt:draft.savedAt||""},from,to))found.push({type:"assessment",label:"سنجش موقت",title:draft.caseNo||draft.declarationNo||"پیش‌نویس سنجش",summary:flattenSearchRecord(draft).slice(0,260),date:draft.savedAt||"",record:draft,page:"assessment",source:"browser"});}
  return found;
 }
 function renderGlobalSearchResults(rows){

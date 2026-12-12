@@ -554,3 +554,8 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Follow-up inspection found that the canvas trend chart read light/dark CSS variables only when it was first drawn or resized; changing the theme did not redraw the canvas, so its grid/labels/line could retain the previous theme colors.
 - `applyThemeSettings` now redraws the dashboard trend chart after applying the selected theme/palette. Added a regression assertion for this behavior.
 - This is a small UI-only correction. No database, assessment calculation, or packaging behavior changed. No installer build was run.
+
+## Dashboard tablet/mobile layout refinement — 2026-12-12
+- Responsive review identified that the donut chart's fixed diameter could exceed its first grid track on narrow phones, and two analytics panels could be cramped on small tablets.
+- Analytics panels now stack below 900px; the donut and legend stack vertically below 420px with a bounded legend width. Added reduced-motion handling for card and bar transitions.
+- Added regression assertions for the tablet breakpoint, narrow-phone donut layout, and reduced-motion preference. No build or installer job was run.

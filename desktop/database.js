@@ -615,6 +615,32 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
+function createDatabaseBackup(db,targetPath) {
+  if(!db||typeof targetPath!=="string"||!path.isAbsolute(targetPath))throw new Error("INVALID_BACKUP_TARGET");
+  if(fs.existsSync(targetPath))throw new Error("BACKUP_TARGET_ALREADY_EXISTS");
+  const escaped=targetPath.replace(/'/g,"''");
+  db.exec("VACUUM INTO '"+escaped+"'");
+  const validation=validateDatabaseBackup(targetPath);
+  const stat=fs.statSync(targetPath);
+  return {path:targetPath,sizeBytes:stat.size,schemaVersion:validation.schemaVersion};
+}
+function validateDatabaseBackup(filePath) {
+  if(typeof filePath!=="string"||!path.isAbsolute(filePath)||!fs.existsSync(filePath))throw new Error("BACKUP_FILE_NOT_FOUND");
+  const stat=fs.statSync(filePath);
+  if(!stat.isFile()||stat.size<4096||stat.size>5*1024*1024*1024)throw new Error("INVALID_BACKUP_FILE_SIZE");
+  const backup=new DatabaseSync(filePath);
+  try{
+    const integrity=backup.prepare("PRAGMA integrity_check").get();
+    if(!integrity||integrity.integrity_check!=="ok")throw new Error("BACKUP_INTEGRITY_CHECK_FAILED");
+    const required=["schema_migrations","users","pams_assessment_records","companies","declarations"];
+    for(const table of required)if(!backup.prepare("SELECT 1 AS found FROM sqlite_master WHERE type='table' AND name=?").get(table))throw new Error("BACKUP_SCHEMA_INVALID");
+    const row=backup.prepare("SELECT COALESCE(MAX(version),0) AS version FROM schema_migrations").get();
+    const schemaVersion=Number(row.version);
+    if(!Number.isInteger(schemaVersion)||schemaVersion<1||schemaVersion>MIGRATION_VERSION)throw new Error("BACKUP_SCHEMA_VERSION_UNSUPPORTED");
+    return {valid:true,schemaVersion};
+  }finally{backup.close();}
+}
+
 
 function getAppSecret(db,secretName) {
   if(typeof secretName!=="string"||!/^[a-z0-9_]{1,80}$/.test(secretName))throw new Error("INVALID_APP_SECRET_NAME");
@@ -712,4 +738,4 @@ function getMessageAttachment(db,attachmentId,userId) {
 }
 function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
 
-module.exports = { initializeDatabase, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

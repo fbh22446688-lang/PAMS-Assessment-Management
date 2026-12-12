@@ -95,6 +95,8 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(app,/rowspan=/);
   assert.match(app,/registerItems/);
   assert.match(db,/FROM pams_assessment_register_items WHERE assessment_id=\?/);
+  assert.match(db,/if\(!row\.registerItems\.length\)row\.registerItems=legacyItems\.map/);
+  assert.match(db,/if\(!registerItems\.length\)registerItems\.push/);
   assert.match(main,/ASSESSMENT_REGISTER_ITEM_COUNT_MISMATCH/);
   assert.match(main,/INVALID_ASSESSMENT_REGISTER_AMOUNT_/);
   assert.match(html,/id="itemOffenderSelection"/);

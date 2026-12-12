@@ -896,4 +896,41 @@ function markPaymentReported(db,id,actorId) {
   return paymentRow(db.prepare("SELECT id,violation_id AS violationId,company_name AS companyName,violation_title AS violationTitle,amount,payment_date AS date,receipt_reference AS reference,note,created_at AS createdAt,reported_to_center AS reportedToCenter,reported_to_center_at AS reportedToCenterAt FROM pams_payments WHERE id=?").get(id));
 }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+
+function importLegacyEmployeePaymentRecords(db,payload,actorId) {
+  if(!payload||typeof payload!=="object"||Array.isArray(payload))throw new Error("INVALID_LEGACY_IMPORT");
+  const employees=payload.employees===undefined?[]:payload.employees;
+  const payments=payload.payments===undefined?[]:payload.payments;
+  if(!Array.isArray(employees)||!Array.isArray(payments)||employees.length>5000||payments.length>20000)throw new Error("INVALID_LEGACY_IMPORT_SIZE");
+  const run=db.transaction(()=>{
+    let employeesImported=0,employeesSkipped=0,paymentsImported=0,paymentsSkipped=0;
+    const employeeIds=new Set(db.prepare("SELECT id FROM pams_employees").all().map(x=>x.id));
+    const employeeCodes=new Set(db.prepare("SELECT personnel_no AS code FROM pams_employees").all().map(x=>String(x.code).toLowerCase()));
+    for(const item of employees){
+      if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("INVALID_LEGACY_EMPLOYEE");
+      const id=String(item.id||"").trim(),code=String(item.code||"").trim();
+      if(!id||!code)throw new Error("LEGACY_EMPLOYEE_MISSING_ID_OR_CODE");
+      if(employeeIds.has(id)||employeeCodes.has(code.toLowerCase())){employeesSkipped++;continue;}
+      saveEmployee(db,{id,name:item.name,code,unit:item.unit,role:item.role,phone:item.phone,status:item.status||"فعال",permissions:Array.isArray(item.permissions)?item.permissions:[],scope:item.scope||"assigned",customs:item.customs||""},actorId);
+      employeeIds.add(id);employeeCodes.add(code.toLowerCase());employeesImported++;
+    }
+    const paymentIds=new Set(db.prepare("SELECT id FROM pams_payments").all().map(x=>x.id));
+    for(const item of payments){
+      if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("INVALID_LEGACY_PAYMENT");
+      const id=String(item.id||"").trim();
+      if(!id)throw new Error("LEGACY_PAYMENT_MISSING_ID");
+      if(paymentIds.has(id)){paymentsSkipped++;continue;}
+      savePayment(db,{id,violationId:item.violationId,companyName:item.companyName,violationTitle:item.violationTitle,amount:item.amount,date:item.date||"",reference:item.reference||"",note:item.note||""},actorId);
+      if(item.reportedToCenter||item.reportedToCenterAt){
+        const reportedAt=String(item.reportedToCenterAt||item.createdAt||new Date().toISOString());
+        db.prepare("UPDATE pams_payments SET reported_to_center=1,reported_to_center_at=? WHERE id=?").run(reportedAt,id);
+      }
+      if(item.createdAt)db.prepare("UPDATE pams_payments SET created_at=? WHERE id=?").run(String(item.createdAt),id);
+      paymentIds.add(id);paymentsImported++;
+    }
+    return {employeesImported,employeesSkipped,paymentsImported,paymentsSkipped};
+  });
+  return run();
+}
+
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

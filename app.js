@@ -670,7 +670,7 @@ const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;
 let assessmentAttachments=[];let assessmentAttachmentNote="";
-const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","assessmentWireSealFee","assessmentSoilType","assessmentSoilFee","assessmentElectronicFormFee","assessmentElectronicAttachmentFee","assessmentElectronicIncludeForm","assessmentElectronicIncludeAttachment","assessmentT1StartDate","assessmentT1EndDate","assessmentExemptDays","assessmentLandBaseAfn","assessmentLandDailyRate","assessmentT1Count","assessmentT1ServiceFee","assessmentEducationAidFee","assessmentTirePairCount","assessmentTirePairFee"];
+const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","assessmentWireSealFee","assessmentSoilType","assessmentSoilFee","assessmentElectronicFormFee","assessmentElectronicAttachmentFee","assessmentElectronicIncludeForm","assessmentElectronicIncludeAttachment","assessmentT1StartDate","assessmentT1EndDate","assessmentExemptDays","assessmentLandBaseAfn","assessmentLandDailyRate","assessmentT1Count","assessmentT1ServiceFee","assessmentEducationAidFee","assessmentTirePairCount","assessmentTirePairFee","assessmentViolationType","assessmentProcessedTariffCode","assessmentProcessedTc","assessmentProcessedPercentage","assessmentProcessedPrice","assessmentReviewedTariffCode","assessmentReviewedTc","assessmentReviewedPercentage","assessmentReviewedPrice"];
 function normalizeAssessmentDigits(value){return String(value??"").replace(/[۰-۹]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(ch))).replace(/[٠-٩]/g,ch=>String("٠١٢٣٤٥٦٧٨٩".indexOf(ch))).replace(/٫/g,".");}
 function assessmentNumber(id){const raw=normalizeAssessmentDigits($(id)?.value??"").trim();if(raw==="")return 0;const value=Number(raw);if(!Number.isFinite(value)||value<0)throw new Error("مقدار عددی نامعتبر در "+id);return value;}
 function collectAssessmentFeeData(){
@@ -692,21 +692,36 @@ function collectAssessmentFeeData(){
   t1ServiceFeeAfn:assessmentNumber("assessmentT1ServiceFee"),
   educationAidFeeAfn:assessmentNumber("assessmentEducationAidFee"),
   tirePairCount:assessmentNumber("assessmentTirePairCount"),
-  tirePairFeeAfn:assessmentNumber("assessmentTirePairFee")
+  tirePairFeeAfn:assessmentNumber("assessmentTirePairFee"),
+  violationType:$("assessmentViolationType").value,
+  processedTariffCode:$("assessmentProcessedTariffCode").value,
+  processedTc:$("assessmentProcessedTc").value,
+  processedPercentage:$("assessmentProcessedPercentage").value===""?"":assessmentNumber("assessmentProcessedPercentage"),
+  processedPrice:$("assessmentProcessedPrice").value===""?"":assessmentNumber("assessmentProcessedPrice"),
+  reviewedTariffCode:$("assessmentReviewedTariffCode").value,
+  reviewedTc:$("assessmentReviewedTc").value,
+  reviewedPercentage:$("assessmentReviewedPercentage").value===""?"":assessmentNumber("assessmentReviewedPercentage"),
+  reviewedPrice:$("assessmentReviewedPrice").value===""?"":assessmentNumber("assessmentReviewedPrice")
  };
  const rules=window.PAMSExcelAssessmentRules;
  if(!rules||typeof rules.calculateAssessmentFeeData!=="function")throw new Error("موتور محاسبات فیس بارگذاری نشده است.");
  return rules.calculateAssessmentFeeData(raw);
 }
+function renderHscTscComparison(){
+ const type=$("assessmentViolationType")?.value||"none";const fields=$("assessmentHscTscFields");if(!fields)return;fields.hidden=type!=="hsc"&&type!=="tsc";
+ const preview=$("assessmentHscTscPreview");if(!preview)return;if(fields.hidden){preview.textContent="این بخش برای نوع تخلف انتخاب‌شده لازم نیست.";return;}
+ try{const data=collectAssessmentFeeData().hscTscComparison;if(!data.applicable){preview.textContent="مقایسه فعال نیست.";return;}const d=data.differences;preview.textContent="اختلاف فیصدی (بررسی‌شده منهای ثبت‌شده): "+d.percentage.toLocaleString()+" | اختلاف قیمت: "+d.price.toLocaleString()+" | کود تعرفه: "+(d.tariffCodeMatch?"مطابق":"متفاوت")+" | TC: "+(d.tcMatch?"مطابق":"متفاوت");preview.dataset.valid="true";}
+ catch(error){preview.textContent="برای تکمیل مقایسه، تمام خانه‌های دو طرف را پر کنید: "+error.message;preview.dataset.valid="false";}
+}
 function renderAssessmentFeePreview(){
  const root=$("assessmentFeePreview");if(!root)return;
  try{const data=collectAssessmentFeeData();const c=data.calculations;root.textContent="حق‌الوزن: "+(c.scale.totalAmountAfn).toLocaleString()+" | سیم سرغچ: "+c.wireSeal.totalAmountAfn.toLocaleString()+" | خاکپولی: "+c.soil.totalAmountAfn.toLocaleString()+" | فیس خدمات T1: "+c.t1Service.totalAmountAfn.toLocaleString()+" | کمک تعلیمی: "+c.educationAid.totalAmountAfn.toLocaleString()+" | تایر/اکسل: "+c.tirePairs.totalAmountAfn.toLocaleString()+" | فیس الکترونیک: "+(c.electronic.totalAmountPul/100).toLocaleString()+" | روزهای سپری‌شده: "+(data.t1CalendarDays??"—")+" | معاف: "+data.exemptDays+" | قابل محاسبه: "+(data.chargeableDays??"—")+" | رسم‌الارضیه: "+((c.land?.amountAfn)||0).toLocaleString()+" | مجموع: "+c.totalAmountAfn.toLocaleString()+" افغانی";root.dataset.valid="true";}
- catch(error){root.textContent="محاسبه تکمیل نشده: "+error.message;root.dataset.valid="false";}
+ catch(error){root.textContent="محاسبه تکمیل نشده: "+error.message;root.dataset.valid="false";renderHscTscComparison();}
 }
 function restoreAssessmentFeeData(saved){
  if(!saved)return;
  for(const id of assessmentFeeFieldIds){const el=$(id);if(!el||saved[id]===undefined)continue;if(el.type==="checkbox")el.checked=Boolean(saved[id]);else el.value=saved[id];}
- renderAssessmentFeePreview();
+ renderAssessmentFeePreview();renderHscTscComparison();
 }
 function readAssessmentFeeFields(){
  const out={};for(const id of assessmentFeeFieldIds){const el=$(id);if(el)out[id]=el.type==="checkbox"?el.checked:el.value;}return out;
@@ -798,7 +813,7 @@ async function addAssessmentFiles(fileList,input){
 $("assessmentAttachments").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentCamera").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentAttachmentNote").addEventListener("input",()=>{assessmentAttachmentNote=$("assessmentAttachmentNote").value;persistDraft();});
-assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("input",()=>{renderAssessmentFeePreview();persistDraft();}));assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("change",()=>{renderAssessmentFeePreview();persistDraft();}));renderAssessmentFeePreview();
+assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("input",()=>{renderAssessmentFeePreview();persistDraft();}));assessmentFeeFieldIds.forEach(id=>$(id)?.addEventListener("change",()=>{renderAssessmentFeePreview();persistDraft();}));renderAssessmentFeePreview();$("assessmentViolationType")?.addEventListener("change",()=>{renderHscTscComparison();persistDraft();});renderHscTscComparison();
 
 async function loadAssessmentDeclarationPicker(){
  const label=$("assessmentDeclarationPickerLabel"),select=$("assessmentDeclarationPicker");

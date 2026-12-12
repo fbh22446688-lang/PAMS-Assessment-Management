@@ -72,3 +72,10 @@ Added persistent local user administration to the Electron desktop application:
 - Permission enforcement currently covers database IPC handlers implemented so far. Many planned modules (messaging, task management, live activity, sync, reports, employee records, etc.) do not yet have their full persistent IPC services, so their catalog permissions do not mean those modules are implemented.
 - UI permission snapshots can remain stale in an already-open renderer after an administrator changes another user's permissions; main-process checks remain authoritative. A session refresh/relogin UX should be added.
 - Security is not production-certified. Electron runtime/manual multi-account tests and full Windows installer testing remain outstanding.
+
+
+### Follow-up verification — 2026-12-12
+- User permission editor now derives its groups from the same catalog definitions as the persisted permission keys; parity test confirms all catalog permissions appear exactly once.
+- Global search is now filtered in the main process by the caller's permitted module pages. A user with dashboard search permission cannot retrieve companies, declarations, assessments, audit events, employees, violations, or payments unless the corresponding module-view permission is also granted. Administrator sees all indexed categories.
+- GitHub Actions run 48967560263 completed successfully: 87 tests passed, 0 failed. This includes the permission catalog parity test and module-scoped global search test.
+- This is automated Node/SQLite and static-source verification, not a manual Electron UI or multi-device network test.

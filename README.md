@@ -145,7 +145,7 @@
 - SQLite migration 003 adds optional foreign-key links from finalized assessment snapshots to existing declarations and companies.
 - On finalization, the desktop app matches the entered declaration number against the SQLite declaration register. It links the company only when the entered company name matches the company attached to that declaration. If the declaration is missing or the company name differs, the assessment is saved without a guessed link and the archive clearly shows that it is unlinked.
 - The assessment archive now displays whether each record is linked to an existing declaration/company.
-- Important limitation: this does not yet migrate the browser-only declarations or companies into SQLite. Records that exist only in the browser will not be matched until those modules are integrated or migrated. The current assessment entry still accepts typed declaration/company details; it does not yet provide a database-backed declaration picker.
+- At schema v3, browser-only declarations and companies were not yet migrated. Schema v4 now adds a SQLite declaration register and a desktop assessment picker; browser-only records still require manual re-entry or a future reviewed import process.
 
 
 ## SQLite declaration management (schema v4)

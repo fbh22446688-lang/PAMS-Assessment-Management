@@ -74,8 +74,33 @@
         <p class="muted">در موبایل، با انتخاب این گزینه کمره پشت دستگاه باز می‌شود. برای افزودن چند عکس، دوباره عکس بگیرید.</p>
         <div id="assessmentAttachmentList" class="attachment-list"><p class="muted">هنوز ضمیمه‌ای انتخاب نشده است.</p></div>
         <label class="wide-label">یادداشت در صورت نبود ضمایم یا توضیح تکمیلی<textarea id="assessmentAttachmentNote" rows="3" placeholder="اگر ضمیمه موجود نیست، علت نبود آن و توضیحات مربوط به همین سنجش را بنویسید."></textarea></label>
-        <div class="notice">قانون ثبت: سنجش فقط زمانی نهایی می‌شود که حداقل یک ضمیمه داشته باشد یا یادداشت توضیحی ثبت شده باشد. حداکثر ۱۰ فایل و ۵ مگابایت برای هر فایل.</div>
+        <div class="notice">قانون ثبت: سنجش فقط زمانی نهایی می‌شود که حداقل یک ضمیمه داشته باشد یا یادداشت توضیحی ثبت شده باشد. حداکثر ۵ فایل و مجموعاً ۳ مگابایت برای هر سنجش؛ اندازه هر فایل حداکثر ۲ مگابایت است.</div>
         <div class="assessment-actions"><button class="primary-btn" id="finishAssessment" disabled>تکمیل و مرور سنجش</button></div><div id="assessmentSummary" class="summary-box" hidden></div>
+      <div class="panel assessment-panel duty-comparison-panel">
+        <div class="step-head"><div><h3>۵. مقایسه محصول و عوارض وصول‌شده</h3><p>مبالغ قبلاً وصول‌شده را با محاسبه تأییدشده برای هر فیس و هر قلم مقایسه کنید.</p></div><span class="tag warning">نیازمند تأیید مسئول</span></div>
+        <div class="form-grid">
+          <label>سنجش ثبت‌شده<select id="dutyAssessmentSelect"><option value="">انتخاب سنجش</option></select></label>
+          <label>نسخه جدول / منبع مصوب<input id="dutyRuleVersion" maxlength="100" placeholder="مثلاً تعرفه مصوب نسخه ۱۴۰۵"></label>
+        </div>
+        <div class="notice">برای هر قلم، فیس را جداگانه ثبت کنید. مبلغ محاسبه‌شده باید از قاعده مصوب و مبنای درست همان فیس به دست آمده باشد. این بخش خودش نرخ یا مبنای قانونی را حدس نمی‌زند.</div>
+        <div class="form-grid duty-line-entry">
+          <label>شناسه قلم سنجش<select id="dutyItemSelect"><option value="">ابتدا سنجش را انتخاب کنید</option></select></label>
+          <label>کود فیس<input id="dutyFeeCode" maxlength="40" placeholder="مثلاً 11/41"></label>
+          <label>نام فیس<input id="dutyFeeName" maxlength="160" placeholder="مثلاً محصول بر واردات"></label>
+          <label>مبلغ قبلاً وصول‌شده (AFN)<input id="dutyCollected" type="number" min="0" step="0.01" placeholder="0"></label>
+          <label>مبلغ محاسبه‌شده مصوب (AFN)<input id="dutyApproved" type="number" min="0" step="0.01" placeholder="0"></label>
+          <label>مبنای محاسبه<input id="dutyBasis" maxlength="200" placeholder="مثلاً ارزش گمرکی + محصول"></label>
+          <label>نرخ مصوب<input id="dutyRate" maxlength="60" placeholder="مثلاً ۲٪"></label>
+          <label>مرجع / سند تعرفه<input id="dutySource" maxlength="200" placeholder="شماره مکتوب یا جدول مصوب"></label>
+          <label class="wide-label">علت اختلاف / توضیحات<textarea id="dutyReason" rows="2" maxlength="1000"></textarea></label>
+        </div>
+        <div class="assessment-actions"><button type="button" class="outline-btn" id="dutyAddLine">افزودن فیس به فهرست</button></div>
+        <div class="table-scroll"><table><thead><tr><th>قلم</th><th>کود فیس</th><th>نام فیس</th><th>وصول‌شده</th><th>محاسبه مصوب</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="dutyComparisonLines"><tr><td colspan="7" class="empty-cell">هنوز فیس مقایسه‌ای اضافه نشده است.</td></tr></tbody></table></div>
+        <div class="assessment-actions"><button type="button" class="primary-btn" id="dutyRunComparison">محاسبه و ذخیره مقایسه</button></div>
+        <div id="dutyComparisonResult" class="summary-box" hidden></div>
+        <div class="panel-title"><div><h3>سوابق مقایسه همین سنجش</h3></div></div>
+        <div id="dutyComparisonHistory" class="activity-list"><p class="muted">برای نمایش سوابق، سنجش را انتخاب کنید.</p></div>
+      </div>
       <div class="panel table-panel history-panel"><div class="panel-title"><div><h3>تاریخچه سنجش‌های نهایی‌شده</h3><p>سوابق ذخیره‌شده در همین مرورگر و همین دستگاه</p></div></div><div class="table-scroll"><table><thead><tr><th>شناسه آزمایشی</th><th>شماره پرونده</th><th>اظهارنامه</th><th>شرکت</th><th>زمان ثبت</th><th>اقلام</th><th>اختلاف ارزش</th><th>پیوند پرونده</th><th>اسناد</th></tr></thead><tbody id="assessmentHistoryBody"><tr><td colspan="7" class="empty-cell">در حال بارگذاری...</td></tr></tbody></table></div><div id="assessmentEvidenceModal" class="evidence-modal" hidden role="dialog" aria-modal="true" aria-labelledby="evidenceModalTitle">
  <div class="evidence-modal-card"><div class="evidence-modal-head"><h3 id="evidenceModalTitle">ضمایم سنجش</h3><button type="button" id="closeEvidenceModal" class="outline-btn">بستن</button></div><div id="evidenceModalBody"></div></div>
 </div>
@@ -85,5 +110,6 @@
     <footer> PAMS · PCA Assessment Management System <span>نسخه ابتدایی رابط کاربری · ۲۰۲۶</span></footer>
   </main>
 </div>
+<script src="domain/duty-comparison.js"></script>
 <script src="app.js"></script>
 </body></html>

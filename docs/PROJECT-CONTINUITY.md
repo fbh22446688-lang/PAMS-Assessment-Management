@@ -392,3 +392,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - آزمون‌های خودکار جداگانه برای آغاز سال شمسی در چند سال، طول ماه‌ها، اعتبار روز ۳۰ حوت در سال کبیسه، رد تاریخ نامعتبر، رفت‌وبرگشت تبدیل و ارقام فارسی/عربی/انگلیسی افزوده شد.
 - این آزمون‌ها منطق واقعی تبدیل تاریخ در `app.js` را اجرا می‌کنند و به‌جای حدس‌زدن قاعده کبیسه، از تقویم فارسی موتور JavaScript استفاده می‌کنند.
 - این آزمون‌ها صحت منطق تبدیل را بررسی می‌کنند؛ آزمایش بصری پنجره تقویم و نسخه‌های نصب‌شده Electron/Windows همچنان لازم است.
+
+
+## Authentication and network security documentation correction — 2026-12-12
+- Corrected `docs/USER-AUTHENTICATION.md` to match the current Electron implementation: 15-minute idle session timeout, one active session per local account, administrator-managed user accounts/roles/permissions, main-process permission enforcement, customs-office scoping, and session revocation on user disable/password reset.
+- Documented the current password-recovery boundary: requests are stored/reviewed locally and do not notify another computer.
+- Clarified that LAN discovery and signed pairing requests are foundations only. Discovery is unverified; imported pairing requests remain pending; secure peer handshake and cross-device data transport are not active.
+- Retained the production-use warning: no MFA, no completed P2P transport, and no certified encrypted portable backup/key recovery. OS-protected secrets may not be portable to another Windows account or device.
+- No application behavior or permission logic was changed in this documentation correction.

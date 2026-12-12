@@ -47,7 +47,7 @@ test("Solar Hijri calendar difference matches the workbook date format", () => {
   }), 60);
   assert.equal(calculateCalendarDayDifference({
     startDate: "1403/12/29", endDate: "1404/1/1"
-  }), 1);
+  }), 2);
   assert.throws(() => calculateCalendarDayDifference({
     startDate: "1404/13/1", endDate: "1404/13/2"
   }), /invalid Jalali month/);

@@ -323,7 +323,8 @@
           <span id="assessmentModeHint" class="assessment-mode-hint">در این حالت فقط یک قلم ثبت می‌شود.</span>
         </div></div>
         <div class="item-entry"><div class="step-head"><div><h3>۲. ثبت قلم جاری</h3><p id="itemProgress">قلم شماره ۱</p></div><span class="tag info" id="temporaryCount">۰ قلم ذخیره موقت</span></div>
-          <div class="form-grid"><label>شرح قلم<input id="itemName" placeholder="نام / مشخصات قلم"></label><label>کود تعرفه<input id="tariffCode" placeholder="HS Code"></label><label>مقدار / تعداد<input id="quantity" type="number" min="0" step="any" placeholder="0"></label><label>ارزش اظهارشده<input id="declaredValue" type="number" min="0" step="any" placeholder="0"></label><label>ارزش بررسی‌شده<input id="assessedValue" type="number" min="0" step="any" placeholder="0"></label><label>ضریب مصوب (در صورت وجود)<input id="approvedCoefficient" type="number" min="0" step="any" placeholder="از سند رسمی وارد شود"></label></div>
+          <div class="form-grid"><label>شرح قلم<input id="itemName" placeholder="نام / مشخصات قلم"></label>
+            <label class="wide-label">شرح کامل اجناس<input id="itemGoodsDescription" maxlength="1000" placeholder="شرح دقیق جنس، نوع، مدل و مشخصات"></label><label>کود تعرفه<input id="tariffCode" placeholder="HS Code"></label><label>مقدار / تعداد<input id="quantity" type="number" min="0" step="any" placeholder="0"></label><label>ارزش اظهارشده<input id="declaredValue" type="number" min="0" step="any" placeholder="0"></label><label>ارزش بررسی‌شده<input id="assessedValue" type="number" min="0" step="any" placeholder="0"></label><label>ضریب مصوب (در صورت وجود)<input id="approvedCoefficient" type="number" min="0" step="any" placeholder="از سند رسمی وارد شود"></label></div>
           <label class="wide-label">یادداشت ارزیاب<textarea id="itemNote" rows="2" placeholder="توضیحات و مستندات مربوط به این قلم"></textarea></label>
           <div class="form-grid">
             <label>نوعیت تخلف این قلم<input id="itemViolationType" maxlength="160" placeholder="نوع تخلف"></label>
@@ -331,7 +332,8 @@
             <label>مبلغ بیرون‌نویسی به افغانی<input id="itemWriteOffAfn" type="number" min="0" step="0.01"></label>
             <label>تأیید پرداخت‌ها<input id="itemPaymentConfirmation" maxlength="500" placeholder="تأیید / شماره رسید / وضعیت"></label>
           </div>
-          <label class="wide-label">ملاحظات این قلم<textarea id="itemRemarks" rows="2" maxlength="2000"></textarea></label>\n          <div class="item-offender-selection"><h4>کارمندان متخلف مربوط به همین قلم</h4><p class="muted">برای هر قلم، کارمندان مرتبط را جداگانه انتخاب کنید.</p><div id="itemOffenderSelection" class="item-offender-options"></div></div>
+          <label class="wide-label">ملاحظات این قلم<textarea id="itemRemarks" rows="2" maxlength="2000"></textarea></label>
+          <div class="item-offender-selection"><h4>کارمندان متخلف مربوط به همین قلم</h4><p class="muted">برای هر قلم، کارمندان مرتبط را جداگانه انتخاب کنید.</p><div id="itemOffenderSelection" class="item-offender-options"></div></div>
           <div class="notice">محاسبه نهایی عوارض و جریمه تا زمان درج و تأیید فرمول رسمی فعال نیست. تفاوت ارزش صرفاً به‌عنوان اختلاف اطلاعاتی نمایش داده می‌شود و حکم بدهی یا تخلف ندارد.</div>
           <div class="assessment-actions"><button class="outline-btn" id="resetItem">پاک‌کردن قلم</button><button class="primary-btn" id="saveItem">ذخیره موقت قلم و ادامه ←</button></div>
         </div>

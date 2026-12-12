@@ -1,0 +1,243 @@
+{
+  "schemaVersion": 1,
+  "catalogId": "AF-CUSTOMS-FEE-TABLE-DRAFT",
+  "currency": "AFN",
+  "state": "draft_not_for_official_calculation",
+  "description": "Transcribed from the sample customs duty table supplied in the project conversation. No fee is activated for official calculation until an authorized reviewer approves the rule, legal basis, unit, and rounding mode.",
+  "sampleContext": {
+    "customsValueAfn": 1584274,
+    "usdAmount": 22320,
+    "exchangeRate": 70.98,
+    "customsValuePlusProductAfn": 1742701,
+    "productAfn": 158427,
+    "weight": 22320,
+    "unitAmountAfn": 12400,
+    "ratio": 1.8,
+    "displayedTotalAfn": 279561,
+    "note": "Sample figures are retained for cross-checking only; the rounding/truncation method and meaning of ratio 1.8 remain unconfirmed."
+  },
+  "fees": [
+    {
+      "feeId": "import-export-duty",
+      "feeCodes": [
+        "11",
+        "41"
+      ],
+      "name": "محصول بر واردات و صادرات",
+      "ratePercent": 10,
+      "base": "customs_value",
+      "sampleAmountAfn": 158427,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "fixed-tax",
+      "feeCodes": [
+        "12",
+        "42"
+      ],
+      "name": "مالیه ثابت",
+      "ratePercent": 2,
+      "base": "customs_value_plus_product",
+      "sampleAmountAfn": 34854,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "income-tax",
+      "feeCodes": [
+        "47"
+      ],
+      "name": "مالیه انتفاعی",
+      "ratePercent": 4,
+      "base": "customs_value_plus_product",
+      "sampleAmountAfn": 69708,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "red-crescent",
+      "feeCodes": [
+        "13",
+        "43"
+      ],
+      "name": "سره میاشت",
+      "ratePercent": 2,
+      "base": "product_amount",
+      "sampleAmountAfn": 3169,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "municipality",
+      "feeCodes": [
+        "44"
+      ],
+      "name": "شاروالی",
+      "ratePercent": 0.5,
+      "base": "customs_value",
+      "sampleAmountAfn": 7921,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "transport-service",
+      "feeCodes": [
+        "88"
+      ],
+      "name": "تنظیم خدمات ترانسپورت",
+      "ratePercent": 13,
+      "base": "per_unit_amount_12400",
+      "sampleAmountAfn": 1612,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "private-sector",
+      "feeCodes": [
+        "99"
+      ],
+      "name": "سکتور خصوصی",
+      "ratePercent": 5,
+      "base": "per_unit_amount_12400",
+      "sampleAmountAfn": 620,
+      "unit": "percentage",
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "weighing-scale",
+      "feeCodes": [
+        "75"
+      ],
+      "name": "حق الوزن / ترازو",
+      "fixedAmountAfn": 400,
+      "unit": "per_vehicle",
+      "sampleAmountAfn": 400,
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "education-aid",
+      "feeCodes": [
+        "80"
+      ],
+      "name": "اعانه معارف",
+      "fixedAmountAfn": 200,
+      "unit": "per_declaration",
+      "sampleAmountAfn": 200,
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "electronic-service",
+      "feeCodes": [
+        "49"
+      ],
+      "name": "فیس خدمات الکترونیکی واردات و صادرات",
+      "fixedAmountAfn": 250,
+      "unit": "per_form",
+      "additionalAttachmentFeeAfn": 150,
+      "sampleAmountAfn": 250,
+      "state": "needs_approval",
+      "note": "رابطه فیس فورم 250 و ضمیمه 150 باید تأیید شود."
+    },
+    {
+      "feeId": "seal-wire",
+      "feeCodes": [
+        "15"
+      ],
+      "name": "سیم سرغچ",
+      "fixedAmountAfn": 150,
+      "unit": "per_vehicle",
+      "sampleAmountAfn": 150,
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "misc-export",
+      "feeCodes": [
+        "16"
+      ],
+      "name": "سایر متفرقه صادرات",
+      "unit": "unspecified",
+      "sampleAmountAfn": null,
+      "state": "incomplete"
+    },
+    {
+      "feeId": "sukuk-fee",
+      "feeCodes": [
+        "19"
+      ],
+      "name": "فیس صکوک صادرات / واردات و ضمیمه‌ها",
+      "fixedAmountAfn": 250,
+      "unit": "per_unspecified_event",
+      "sampleAmountAfn": 250,
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "soil-fee",
+      "feeCodes": [
+        "40"
+      ],
+      "name": "خاکپولی",
+      "unit": "category_dependent",
+      "localAmountAfn": 2500,
+      "foreignAmountAfn": 5000,
+      "sampleAmountAfn": null,
+      "state": "needs_approval",
+      "note": "مبلغ به داخلی/خارجی بودن وسیله وابسته است؛ واحد و شرط اعمال باید تأیید شود."
+    },
+    {
+      "feeId": "misc-import",
+      "feeCodes": [
+        "45"
+      ],
+      "name": "سایر وصولی‌های متفرقه واردات",
+      "unit": "unspecified",
+      "sampleAmountAfn": null,
+      "state": "incomplete"
+    },
+    {
+      "feeId": "t1-service",
+      "feeCodes": [
+        "48"
+      ],
+      "name": "فیس خدمات T1 در اظهارنامه",
+      "fixedAmountAfn": 1000,
+      "unit": "per_T1",
+      "sampleAmountAfn": 1000,
+      "state": "needs_approval"
+    },
+    {
+      "feeId": "other-excel-tire-pair",
+      "feeCodes": [
+        "45"
+      ],
+      "name": "سایر اکسل (تایر)",
+      "fixedAmountAfn": 250,
+      "unit": "per_pair",
+      "quantity": 8,
+      "sampleAmountAfn": 1000,
+      "state": "conflict_requires_resolution",
+      "expectedAmountAfn": 2000,
+      "note": "8 جوره × 250 افغانی = 2000؛ اما مبلغ جدول 1000 است. تا رفع اختلاف غیرفعال بماند."
+    },
+    {
+      "feeId": "penalty",
+      "feeCodes": [
+        "46"
+      ],
+      "name": "جریمه",
+      "unit": "exempt_in_sample",
+      "sampleAmountAfn": 0,
+      "state": "needs_approval",
+      "note": "صفر بودن در نمونه به معنی معافیت عمومی نیست."
+    }
+  ],
+  "activationPolicy": {
+    "requireAuthorizedApproval": true,
+    "requireSourceReference": true,
+    "requireEffectiveDate": true,
+    "requireTaxBaseDefinition": true,
+    "requireUnitDefinition": true,
+    "requireRoundingMode": true,
+    "blockIncompleteAndConflictingRules": true
+  }
+}

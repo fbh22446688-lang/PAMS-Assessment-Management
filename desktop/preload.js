@@ -34,6 +34,8 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   setUserActive: (input) => ipcRenderer.invoke("pams:users:active", input),
   resetUserPassword: (input) => ipcRenderer.invoke("pams:users:password-reset", input),
   getDatabaseStatus: () => ipcRenderer.invoke("pams:database-status"),
+  exportDatabaseBackup: () => ipcRenderer.invoke("pams:backup:export"),
+  restoreDatabaseBackup: () => ipcRenderer.invoke("pams:backup:restore"),
   listCompanies: (search) => ipcRenderer.invoke("pams:companies:list", search),
   saveCompany: (company) => ipcRenderer.invoke("pams:companies:save", company),
   deleteCompany: (id) => ipcRenderer.invoke("pams:companies:delete", id),

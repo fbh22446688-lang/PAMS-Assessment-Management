@@ -1,7 +1,7 @@
 "use strict";
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const {createDeviceIdentity,createPairingRequest,verifyPairingRequest,deriveConversationKey}=require("../domain/device-pairing");
+const {createDeviceIdentity,createPairingRequest,verifyPairingRequest,deriveConversationKey,serializeDeviceIdentity,restoreDeviceIdentity}=require("../domain/device-pairing");
 test("device pairing requests are signed and fingerprints are stable",()=>{
  const a=createDeviceIdentity("office-A"); const request=createPairingRequest(a);
  assert.equal(verifyPairingRequest(request).deviceId,"office-A");
@@ -24,4 +24,18 @@ test("invalid and self pairing are rejected",()=>{
  const a=createDeviceIdentity("office-A");
  assert.throws(()=>createDeviceIdentity("bad device id"),/INVALID_DEVICE_ID/);
  assert.throws(()=>deriveConversationKey(a,createPairingRequest(a),"c1"),/CANNOT_PAIR_DEVICE_WITH_ITSELF/);
+});
+
+test("device identity survives encrypted-at-rest serialization and preserves its fingerprint and signing ability",()=>{
+ const original=createDeviceIdentity("persistent-office-device");
+ const restored=restoreDeviceIdentity(serializeDeviceIdentity(original));
+ assert.equal(restored.deviceId,original.deviceId);
+ assert.equal(restored.fingerprint,original.fingerprint);
+ const request=createPairingRequest(restored);
+ assert.equal(verifyPairingRequest(request).fingerprint,original.fingerprint);
+ assert.deepEqual(deriveConversationKey(original,createPairingRequest(createDeviceIdentity("peer-device")),"c1"),deriveConversationKey(restored,createPairingRequest(createDeviceIdentity("peer-device")),"c1"));
+});
+test("stored device identity rejects malformed keys and wrong key types",()=>{
+ assert.throws(()=>restoreDeviceIdentity("{"),/INVALID_STORED_DEVICE_IDENTITY/);
+ assert.throws(()=>restoreDeviceIdentity({version:1,deviceId:"device-1",signingPrivateKeyPem:"x",exchangePrivateKeyPem:"y"}),/INVALID_STORED_DEVICE_KEYS/);
 });

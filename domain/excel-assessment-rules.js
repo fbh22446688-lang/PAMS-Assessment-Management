@@ -162,12 +162,76 @@ function calculateLandFee({ basePul, dailyRateBasisPoints, startDate, endDate, c
   };
 }
 
+function calculateAssessmentFeeData(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("assessment fee data is required.");
+  const wholeAfn = (value, field) => {
+    if (!Number.isSafeInteger(value) || value < 0) throw new TypeError(field + " must be a non-negative whole AFN amount.");
+    return value;
+  };
+  const vehicleCount = safeNonNegativeInteger(input.vehicleCount, "vehicleCount");
+  if (vehicleCount < 1 || vehicleCount > 1000) throw new RangeError("vehicleCount must be between 1 and 1000.");
+  const scaleFeeAfn = wholeAfn(input.scaleFeeAfn, "scaleFeeAfn");
+  const wireSealFeeAfn = wholeAfn(input.wireSealFeeAfn, "wireSealFeeAfn");
+  const soilFeeAfn = wholeAfn(input.soilFeeAfn, "soilFeeAfn");
+  const formFeeAfn = wholeAfn(input.formFeeAfn, "formFeeAfn");
+  const attachmentFeeAfn = wholeAfn(input.attachmentFeeAfn, "attachmentFeeAfn");
+  const landBaseAfn = wholeAfn(input.landBaseAfn, "landBaseAfn");
+  const ratePercent = input.landDailyRatePercent;
+  if (typeof ratePercent !== "number" || !Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100) {
+    throw new TypeError("landDailyRatePercent must be between 0 and 100.");
+  }
+  const rateBasisPoints = Math.round(ratePercent * 100);
+  if (Math.abs(rateBasisPoints / 100 - ratePercent) > 1e-8) {
+    throw new RangeError("Daily percentage must be entered in increments of 0.01 percent.");
+  }
+  const soilType = input.soilType;
+  if (!["none", "local", "foreign"].includes(soilType)) throw new TypeError("soilType must be none, local, or foreign.");
+  if (input.electronicSelection && !["none", "form", "attachment", "both"].includes(input.electronicSelection)) {
+    throw new TypeError("Invalid electronic fee selection.");
+  }
+  const electronicSelection = input.electronicSelection || "none";
+  const scale = calculatePerVehicleFee({ unitAmountPul: scaleFeeAfn * 100, vehicleCount });
+  const wireSeal = calculatePerVehicleFee({ unitAmountPul: wireSealFeeAfn * 100, vehicleCount });
+  const soil = calculatePerVehicleFee({ unitAmountPul: (soilType === "none" ? 0 : soilFeeAfn) * 100, vehicleCount });
+  const electronic = calculateSelectableElectronicFee({
+    selection: electronicSelection,
+    formAmountPul: formFeeAfn * 100,
+    attachmentAmountPul: attachmentFeeAfn * 100
+  });
+  let land = null;
+  const startDate = String(input.t1StartDate || "").trim();
+  const endDate = String(input.t1EndDate || "").trim();
+  if (startDate || endDate || landBaseAfn || ratePercent) {
+    if (!startDate || !endDate || !landBaseAfn || !ratePercent) {
+      throw new Error("Both T1 dates, land base and daily rate are required for land fee calculation.");
+    }
+    land = calculateLandFee({
+      basePul: landBaseAfn * 100,
+      dailyRateBasisPoints: rateBasisPoints,
+      startDate,
+      endDate,
+      calendar: "jalali"
+    });
+  }
+  const totalAmountPul = scale.totalAmountPul + wireSeal.totalAmountPul +
+    soil.totalAmountPul + electronic.totalAmountPul + (land ? land.amountPul : 0);
+  if (!Number.isSafeInteger(totalAmountPul)) throw new RangeError("Assessment fee total exceeds the safe integer range.");
+  return {
+    vehicleCount, scaleFeeAfn, wireSealFeeAfn, soilType, soilFeeAfn,
+    formFeeAfn, attachmentFeeAfn, electronicSelection,
+    t1StartDate: startDate, t1EndDate: endDate, landBaseAfn,
+    landDailyRatePercent: ratePercent,
+    calculations: { scale, wireSeal, soil, electronic, land, totalAmountPul, totalAmountAfn: totalAmountPul / 100 }
+  };
+}
+
 const excelAssessmentRules = {
   roundPulToNearestAfn,
   calculatePerVehicleFee,
   calculateSelectableElectronicFee,
   calculateCalendarDayDifference,
-  calculateLandFee
+  calculateLandFee,
+  calculateAssessmentFeeData
 };
 if (typeof module !== "undefined" && module.exports) module.exports = excelAssessmentRules;
 if (typeof window !== "undefined") window.PAMSExcelAssessmentRules = excelAssessmentRules;

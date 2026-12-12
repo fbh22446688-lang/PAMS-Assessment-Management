@@ -213,3 +213,13 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 
 - UI follow-up: comparison preview now validates independently of unrelated fee/T1 inputs. Reset returns the violation selector to none and clears HSC/TSC text and numeric fields. Integration assertions cover the conditional controls and shared comparison rule.
 - CI status: no workflow run was returned for the latest HSC/TSC commits, so these new tests have not yet been confirmed by GitHub Actions. Electron/manual runtime verification remains outstanding.
+
+
+## Administrator tariff versioning foundation (2026-12-12)
+- Added SQLite migration 014 with versioned tariff records: fee code, label, unit, amount in pul, effective date, draft/approved status, version number, creator/approver and timestamps.
+- Added database functions to create admin-only drafts, approve drafts, list all versions and retrieve approved tariffs effective on a given date.
+- Draft creation and approval create audit events. Approved versions are immutable through this API; a later revision is a new version.
+- Exposed the functions through Electron main-process IPC and preload. Draft creation, approval and version listing require an active administrator; authenticated users can read the effective approved tariff list.
+- Added an automated lifecycle test covering admin-only creation, draft invisibility to effective tariff lookup, approval, effective dates, invalid values and repeat-approval rejection.
+- Important limitation: this is a backend foundation only. There is not yet an administrator tariff screen, and approved tariff values are not yet wired into the assessment form's amount inputs. No workbook sample rates were seeded or assumed to be official.
+- CI and Electron runtime verification for migration 014 and the tariff lifecycle test remain pending.

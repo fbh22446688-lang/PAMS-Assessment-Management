@@ -165,3 +165,10 @@
 - SQLite migration 005 adds immutable comparison snapshots linked to a saved assessment, including rule version and audit event. Narrow desktop IPC methods can save and list these snapshots.
 - Results remain informational and pending authorized review; they do not automatically create a confirmed violation, debt, or payment obligation.
 - The comparison engine and persistence APIs are not yet connected to the visible assessment screen. The tariff/TC table still requires validation, including the row 17 quantity/amount discrepancy (8 pairs × AFN 250 versus AFN 1,000 shown).
+
+
+## Generic fee calculator primitives
+- Exact integer-arithmetic functions are available for percentage and per-unit fee calculations.
+- The caller must provide the approved tax base, rate, quantity/unit and rounding mode. The calculator does not infer or approve any of these.
+- Explicit rounding modes are `exact`, `down`, `up`, and `half_up`; amounts are stored as AFN pul.
+- These primitives are not yet connected to the assessment screen and must not be used for official calculations until the tariff/TC rules and all bases are validated and versioned.

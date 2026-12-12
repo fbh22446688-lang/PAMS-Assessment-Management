@@ -76,8 +76,8 @@ test("dashboard charts are theme-aware, responsive and use accurate grouped tota
   assert.doesNotMatch(app.slice(app.indexOf("function dashboardRenderOfficeBreakdown"), app.indexOf("function dashboardRenderTrend")), /dashboardData\.declarations\.forEach/);
   assert.match(css, /\.dashboard-page \.donut-area\{min-height:235px/);
   assert.match(css, /@media\(max-width:650px\)/);
-  assert.ok(css.includes("@media(max-width:900px){\n .dashboard-page>.content-grid{grid-template-columns:1fr}"));
-  assert.ok(css.includes("@media(max-width:420px){\n .dashboard-page .donut-area{grid-template-columns:1fr"));
+  assert.match(css, /@media\\s*\\(max-width:\\s*900px\\)\\s*\\{\\s*\\.dashboard-page>\\.content-grid\\s*\\{\\s*grid-template-columns:\\s*1fr\\s*\\}/);
+  assert.match(css, /@media\\s*\\(max-width:\\s*420px\\)\\s*\\{\\s*\\.dashboard-page\\s+\\.donut-area\\s*\\{\\s*grid-template-columns:\\s*1fr/);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(html, /aria-label="نمودار تعداد سنجش‌های ثبت‌شده/);
 });

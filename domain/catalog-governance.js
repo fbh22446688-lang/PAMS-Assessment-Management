@@ -10,7 +10,7 @@ function validateRuleApproval(rule, approval) {
   for (const [key, code] of [["approverId","APPROVER_ID_REQUIRED"],["approverName","APPROVER_NAME_REQUIRED"],["approvalReference","APPROVAL_REFERENCE_REQUIRED"],["sourceReference","SOURCE_REFERENCE_REQUIRED"],["taxBaseDefinition","TAX_BASE_REQUIRED"],["unitDefinition","UNIT_REQUIRED"]]) {
     if (typeof approval[key] !== "string" || !approval[key].trim()) errors.push(code);
   }
-  if (typeof approval.effectiveFrom !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(approval.effectiveFrom) || Number.isNaN(Date.parse(approval.effectiveFrom + "T00:00:00Z"))) errors.push("EFFECTIVE_DATE_INVALID");
+  if (typeof approval.effectiveFrom !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(approval.effectiveFrom) || Number.isNaN(Date.parse(approval.effectiveFrom + "T00:00:00Z")) || new Date(approval.effectiveFrom + "T00:00:00Z").toISOString().slice(0,10) !== approval.effectiveFrom) errors.push("EFFECTIVE_DATE_INVALID");
   if (!ROUNDING_MODES.has(approval.roundingMode)) errors.push("ROUNDING_MODE_INVALID");
   const hasRate = Number.isFinite(rule.ratePercent) && rule.ratePercent >= 0;
   const hasFixed = Number.isSafeInteger(rule.fixedAmountAfn) && rule.fixedAmountAfn >= 0;

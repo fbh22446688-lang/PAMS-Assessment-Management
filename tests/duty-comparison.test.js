@@ -110,6 +110,6 @@ test("assessment screen exposes per-item duty comparison and persistence workflo
   assert.match(html, /id="dutyRunComparison"/);
   assert.match(app, /compareAssessmentItems/);
   assert.match(app, /saveDutyComparison/);
-  assert.match(app, /informational است/);
+  assert.match(app, /صرفاً اطلاعاتی است/);
   assert.match(html, /domain\/duty-comparison\.js/);
 });

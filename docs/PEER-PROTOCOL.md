@@ -2,7 +2,7 @@
 
 ## Purpose and current boundary
 
-This document and the pure protocol module establish a testable message-envelope contract for later desktop networking. They do **not** create network sockets, discover computers, pair devices, authenticate people, encrypt message content, or deliver messages. PAMS remains a local prototype until those layers are implemented and tested.
+This document and the pure protocol module establish a testable message-envelope contract. A separate UDP LAN discovery service now advertises only minimal unauthenticated device hints and lists nearby PAMS installations. Discovery does **not** create a trusted connection, pair devices, authenticate people, encrypt message content, or deliver messages. PAMS remains local-only until secure peer transport and synchronization are implemented and tested.
 
 ## Envelope
 

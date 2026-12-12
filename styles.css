@@ -460,3 +460,97 @@ footer{font-size:10px;line-height:1.8}
   .dashboard-page>.stats-grid{grid-template-columns:1fr}
   .dashboard-page .stat-card{min-height:116px}
 }
+
+
+/* PAMS reference dashboard layout: left rail, compact command header, executive cards */
+:root{--navy:#082b59;--navy2:#0d3973;--brand-blue:#1768d5;--brand-green:#07985c;--brand-cyan:#078eaa;--brand-border:#dce7f3}
+body{font-family:"Segoe UI","Tahoma","Arial",sans-serif;font-size:14px;background:#f1f6fc}
+.app-shell{direction:ltr}
+.sidebar{right:auto;left:0;width:208px;padding:18px 10px;background:linear-gradient(180deg,#0b2a50,#071d38);box-shadow:4px 0 20px rgba(8,32,61,.12)}
+.brand{direction:ltr;justify-content:flex-start;padding:4px 7px 20px;gap:10px}
+.brand-mark{width:42px;height:42px;border-radius:11px;background:#f4f8ff;color:#123d70}
+.brand strong{font-size:20px;letter-spacing:.5px}
+.brand small{font-size:10px;line-height:1.7}
+.side-caption{text-align:right;padding:19px 12px 9px;color:#9eb6d0}
+.sidebar nav{gap:5px}
+.nav-link{direction:rtl;justify-content:flex-start;text-align:right;min-height:44px;border-radius:8px;padding:10px 11px;font-size:13px;color:#d6e3f2}
+.nav-link span{width:24px;flex:0 0 24px;font-size:18px;color:#c4d8ee}
+.nav-link.active{background:linear-gradient(90deg,#1769d7,#0b56b9);box-shadow:none;color:#fff}
+.nav-link:hover{background:#ffffff18}
+.sidebar-foot{font-size:10px;line-height:1.8}
+.main{margin-right:0;margin-left:208px;padding:0 22px 20px;max-width:none;direction:rtl}
+.topbar{direction:ltr;min-height:104px;margin:0 -22px;padding:14px 22px;background:linear-gradient(105deg,#082b59,#063d7b);border-bottom:3px solid #c8def4;color:#fff;gap:16px}
+.top-brand{direction:rtl;text-align:left;min-width:245px}
+.top-brand-title{font-size:15px;font-weight:800;color:#fff}
+.topbar h1{font-size:18px;color:#fff}
+.topbar .eyebrow{color:#c9d9ed}
+.top-actions{direction:rtl;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.topbar .outline-btn{background:#1768c7;color:#fff;border-color:#3e86d9}
+.topbar .date-filter{color:#e4edf8}
+.topbar .date-filter input{background:#fff;color:#1b3554;border:1px solid #d6e2ef}
+.topbar .avatar{background:#e8f1fb;color:#173d67}
+.page{padding-top:20px}
+.dashboard-page>.welcome-row{margin:0 0 12px;padding:0 2px 13px;border-bottom:1px solid #dce7f2}
+.dashboard-page>.welcome-row h2{font-size:19px;color:#12345b;font-weight:800}
+.dashboard-page>.welcome-row p{font-size:12px}
+.dashboard-page>.welcome-row .primary-btn{min-height:40px;border-radius:8px;font-weight:700}
+.dashboard-page>.stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:15px 0 16px}
+.dashboard-page .stat-card{min-height:126px;padding:15px 16px;border:1px solid #dbe6f1;border-radius:12px;box-shadow:0 4px 13px rgba(17,53,91,.07);position:relative;overflow:hidden}
+.dashboard-page .stat-card::before{content:"";position:absolute;inset:0 0 auto;height:4px;background:var(--card-accent,#1768c7)}
+.dashboard-page .stat-card:nth-child(1){--card-accent:#1768c7}
+.dashboard-page .stat-card:nth-child(2){--card-accent:#07985c}
+.dashboard-page .stat-card:nth-child(3){--card-accent:#2768d5}
+.dashboard-page .stat-card:nth-child(4){--card-accent:#078eaa}
+.dashboard-page .stat-card:nth-child(5){--card-accent:#7a61b8}
+.dashboard-page .stat-card:nth-child(6){--card-accent:#07985c}
+.dashboard-page .stat-card:nth-child(7){--card-accent:#d45d60}
+.dashboard-page .stat-card:nth-child(8){--card-accent:#d18a2c}
+.dashboard-page .stat-head{font-size:12px;line-height:1.8;min-height:39px;color:#50657d;align-items:flex-start;gap:8px}
+.dashboard-page .stat-icon{width:36px;height:36px;flex:0 0 36px;border-radius:10px;font-size:17px}
+.dashboard-page .stat-card>strong{font-size:25px;font-weight:800;color:#12365f;line-height:1.5;margin:6px 0 1px;font-variant-numeric:tabular-nums}
+.dashboard-page .stat-card>small{font-size:10px;color:#8392a4}
+.dashboard-page>.global-search-panel{padding:14px 16px;margin:0 0 16px;border-radius:11px}
+.dashboard-page>.content-grid{grid-template-columns:1.35fr .9fr 1.05fr;gap:13px;margin:0 0 15px}
+.dashboard-page>.content-grid>.panel{min-width:0;border-radius:11px;padding:15px}
+.dashboard-page .panel-title h3{font-size:14px;font-weight:800;color:#15385f}
+.dashboard-page .panel-title p{font-size:11px}
+.dashboard-page .chart-wrap{height:190px}
+.dashboard-page .donut{width:142px;height:142px}
+.dashboard-page .province-bars{gap:10px}
+.dashboard-page .activity{padding:10px 0}
+.dashboard-page #unreportedRevenueCard{border-radius:11px;padding:16px;margin:0 0 15px}
+.dashboard-page .table-panel{border-radius:11px;padding:16px}
+.dashboard-page .table-panel table{min-width:760px}
+.dashboard-page .global-search-results{max-height:240px;overflow:auto}
+.dashboard-page .stat-card,.dashboard-page .panel{background:#fff}
+:root[data-theme="dark"] body{background:#111d2d}
+:root[data-theme="dark"] .sidebar{background:linear-gradient(180deg,#081a30,#050f1e)}
+:root[data-theme="dark"] .topbar{background:linear-gradient(105deg,#071b32,#0c315c)}
+:root[data-theme="dark"] .dashboard-page>.welcome-row h2{color:#e5edf5}
+:root[data-theme="dark"] .dashboard-page .stat-head{color:#b5c4d4}
+:root[data-theme="dark"] .dashboard-page .stat-card>strong{color:#f0f5fb}
+:root[data-theme="dark"] .dashboard-page .panel-title h3{color:#e5edf5}
+@media(max-width:1250px){
+ .sidebar{width:190px}.main{margin-left:190px;padding-left:17px;padding-right:17px}
+ .topbar{margin-left:-17px;margin-right:-17px;padding-left:17px;padding-right:17px}
+ .dashboard-page>.content-grid{grid-template-columns:1fr 1fr}
+ .top-actions{max-width:70%}
+}
+@media(max-width:900px){
+ .sidebar{width:208px;left:auto;right:0;transform:translateX(100%);transition:.25s}
+ .sidebar.open{transform:translateX(0)}
+ .main{margin:0;padding:0 14px 18px}
+ .topbar{margin:0 -14px;padding:13px 14px;flex-wrap:wrap}
+ .top-brand{text-align:right;min-width:0;flex:1}
+ .top-actions{width:100%;max-width:none;justify-content:flex-start}
+ .dashboard-page>.stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .dashboard-page>.content-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:600px){
+ .dashboard-page>.stats-grid{grid-template-columns:1fr 1fr;gap:8px}
+ .dashboard-page .stat-card{min-height:116px;padding:12px}
+ .dashboard-page .stat-card>strong{font-size:20px}
+ .dashboard-page>.content-grid{grid-template-columns:1fr}
+ .top-brand-title{font-size:12px}
+ .top-actions{gap:6px}
+}

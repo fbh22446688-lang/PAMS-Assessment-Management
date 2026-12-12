@@ -562,7 +562,8 @@ function showPage(key){
  const needed=PAGE_PERMISSION[key];if(needed&&!requirePermission(needed,"مشاهده این بخش"))return;
  document.querySelectorAll(".nav-link").forEach(b=>b.classList.toggle("active",b.dataset.page===key));
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- if(key==="users"&&window.pamsDesktop&&desktopUserRole!=="admin"){alert("مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.");return;}\n if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
+ if(key==="users"&&window.pamsDesktop&&desktopUserRole!=="admin"){alert("مدیریت حساب‌ها فقط برای مدیر سیستم مجاز است.");return;}
+ if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
  else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
@@ -956,6 +957,7 @@ async function initializeDesktopAuthentication(){
   setTimeout(()=>$("authUsername").focus(),50);
  }
  function enterApp(user){
+  desktopUserRole=user.role;desktopUserPermissions=new Set(user.permissions||[]);
   gate.hidden=true;shell?.classList.remove("auth-locked");
   const identity=$("authIdentity");identity.hidden=false;
   identity.textContent=(user.displayName||user.username)+" · "+({admin:"مدیر سیستم",manager:"مدیر",user:"کاربر"}[user.role]||user.role);

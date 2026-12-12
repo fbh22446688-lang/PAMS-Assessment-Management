@@ -537,3 +537,15 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added `scripts/create-windows-icon.ps1`, which generates `assets/pams.ico` as a 256px PNG-backed Windows icon from the PAMS navy/teal/gold emblem. `prebuild:win` generates it before Electron Builder runs; `win.icon` now points to that file.
 - Windows build workflow now runs when the icon generator or assets change.
 - Verification pending: run npm tests and Windows installer build after these changes; verify the produced installer and installed shortcut show the icon and that Dari text uses the bundled font offline. The previous installer artifact predates these changes and must not be presented as containing the new font/icon.
+
+
+## 2026-12-12 — Dashboard charts, KPI cards and color refinement (no installer build)
+- User explicitly requested continued design work on charts, graphs and KPI cards, and explicitly instructed not to build the app yet.
+- Updated dashboard KPI cards with a consistent eight-card executive layout, restrained multi-accent palette (blue, green, violet, amber, teal, rose and orange), softer tinted surfaces, stronger numeric hierarchy, consistent icon tiles, hover feedback and responsive breakpoints.
+- Rebalanced dashboard analytics into a two-column desktop grid; improved trend chart spacing, grid, labels, gradient fill, line weight and point markers. Trend chart colors now read CSS theme variables so light/dark mode stay legible.
+- Improved violation donut: top four categories plus an aggregated “سایر موارد” segment now represent the full total rather than leaving an uncolored remainder; legend shows matching totals.
+- Corrected customs-office chart aggregation to count assessments only, matching its heading, instead of adding declaration counts and assessment counts together.
+- Refined office bars, legend, activity rows and unreported-revenue card; added chart accessibility labels and corrected the donut heading so it no longer calls real data a sample.
+- Added dashboard visual regression assertions.
+- Changes are on branch `design/dashboard-polish`. No installer/build command has been run for this dashboard-design task. Do not start a Windows build until the user explicitly asks.
+- Validation still pending: run automated tests only (not `npm run build:win`) and inspect the actual UI at desktop/tablet/mobile widths and both themes.

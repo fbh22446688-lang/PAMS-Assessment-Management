@@ -965,7 +965,7 @@ async function initializeDesktopAuthentication(){
   if(idleTimer)clearTimeout(idleTimer);
   if(gate.hidden){idleTimer=setTimeout(async()=>{try{await window.pamsDesktop.logout();}catch{} $("authIdentity").hidden=true;$("authLogout").hidden=true;showGate(false);errorBox.textContent="به‌دلیل ۱۵ دقیقه عدم فعالیت، به‌صورت خودکار از سیستم خارج شدید.";errorBox.hidden=false;},idleMs);}
  }
- function noteActivity(){if(!gate.hidden){resetIdleTimer();window.pamsDesktop.recordActivity?.().catch(()=>{});}}
+ function noteActivity(){if(gate.hidden){resetIdleTimer();window.pamsDesktop.recordActivity?.().catch(()=>{});}}
  function showGate(setup){
   setupRequired=!!setup;gate.hidden=false;shell?.classList.add("auth-locked");
   title.textContent=setupRequired?"ساخت مدیر نخست PAMS":"ورود به سیستم";

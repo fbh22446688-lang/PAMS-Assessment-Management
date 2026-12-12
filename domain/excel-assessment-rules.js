@@ -191,6 +191,13 @@ function calculateAssessmentFeeData(input) {
   const formFeeAfn = wholeAfn(input.formFeeAfn, "formFeeAfn");
   const attachmentFeeAfn = wholeAfn(input.attachmentFeeAfn, "attachmentFeeAfn");
   const landBaseAfn = wholeAfn(input.landBaseAfn, "landBaseAfn");
+  const t1Count = safeNonNegativeInteger(input.t1Count ?? 0, "t1Count");
+  if (t1Count > 1000) throw new RangeError("t1Count must be between 0 and 1000.");
+  const t1ServiceFeeAfn = wholeAfn(input.t1ServiceFeeAfn ?? 0, "t1ServiceFeeAfn");
+  if (t1ServiceFeeAfn > 0 && t1Count === 0) throw new RangeError("t1Count is required when a T1 service fee is entered.");
+  const educationAidFeeAfn = wholeAfn(input.educationAidFeeAfn ?? 0, "educationAidFeeAfn");
+  const tirePairCount = safeNonNegativeInteger(input.tirePairCount ?? 0, "tirePairCount");
+  const tirePairFeeAfn = wholeAfn(input.tirePairFeeAfn ?? 0, "tirePairFeeAfn");
   const ratePercent = input.landDailyRatePercent;
   if (typeof ratePercent !== "number" || !Number.isFinite(ratePercent) || ratePercent < 0 || ratePercent > 100) {
     throw new TypeError("landDailyRatePercent must be between 0 and 100.");
@@ -208,6 +215,9 @@ function calculateAssessmentFeeData(input) {
   const scale = calculatePerVehicleFee({ amountPerVehiclePul: scaleFeeAfn * 100, vehicleCount });
   const wireSeal = calculatePerVehicleFee({ amountPerVehiclePul: wireSealFeeAfn * 100, vehicleCount });
   const soil = calculatePerVehicleFee({ amountPerVehiclePul: (soilType === "none" ? 0 : soilFeeAfn) * 100, vehicleCount });
+  const t1Service = t1Count === 0
+    ? { amountPerT1Pul: t1ServiceFeeAfn * 100, t1Count: 0, totalAmountPul: 0, totalAmountAfn: 0 }
+    : { ...calculatePerVehicleFee({ amountPerVehiclePul: t1ServiceFeeAfn * 100, vehicleCount: t1Count }), amountPerT1Pul: t1ServiceFeeAfn * 100, t1Count };
   const educationAid = { amountPerDeclarationPul: educationAidFeeAfn * 100, declarationCount: 1, totalAmountPul: educationAidFeeAfn * 100, totalAmountAfn: educationAidFeeAfn };
   const tirePairs = calculatePerUnitFee({ amountPerUnitPul: tirePairFeeAfn * 100, quantity: tirePairCount, field: "tirePairCount" });
   const electronic = calculateSelectableElectronicFee({
@@ -242,15 +252,17 @@ function calculateAssessmentFeeData(input) {
     });
   }
   const totalAmountPul = scale.totalAmountPul + wireSeal.totalAmountPul +
-    soil.totalAmountPul + electronic.totalAmountPul + (land ? land.amountPul : 0);
+    soil.totalAmountPul + t1Service.totalAmountPul + educationAid.totalAmountPul +
+    tirePairs.totalAmountPul + electronic.totalAmountPul + (land ? land.amountPul : 0);
   if (!Number.isSafeInteger(totalAmountPul)) throw new RangeError("Assessment fee total exceeds the safe integer range.");
   return {
     vehicleCount, scaleFeeAfn, wireSealFeeAfn, soilType, soilFeeAfn,
     formFeeAfn, attachmentFeeAfn, electronicSelection,
+    t1Count, t1ServiceFeeAfn, educationAidFeeAfn, tirePairCount, tirePairFeeAfn,
     t1StartDate: startDate, t1EndDate: endDate, t1CalendarDays, exemptDays,
     chargeableDays: t1CalendarDays === null ? null : t1CalendarDays - exemptDays,
     landBaseAfn, landDailyRatePercent: ratePercent,
-    calculations: { scale, wireSeal, soil, electronic, land, totalAmountPul, totalAmountAfn: totalAmountPul / 100 }
+    calculations: { scale, wireSeal, soil, t1Service, educationAid, tirePairs, electronic, land, totalAmountPul, totalAmountAfn: totalAmountPul / 100 }
   };
 }
 

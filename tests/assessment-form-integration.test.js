@@ -128,6 +128,8 @@ test("assessment register history renders header fields once and each item as a 
   assert.match(db,/if\(!registerItems\.length\)registerItems\.push/);
   assert.match(main,/ASSESSMENT_REGISTER_ITEM_COUNT_MISMATCH/);
   assert.match(main,/INVALID_ASSESSMENT_REGISTER_AMOUNT_/);
+  assert.match(main,/ASSESSMENT_REGISTER_OFFENDER_NOT_IN_CASE/);
+  assert.match(main,/DUPLICATE_ASSESSMENT_REGISTER_OFFENDER/);
   assert.match(html,/id="itemOffenderSelection"/);
   assert.match(html,/id="itemGoodsDescription"/);
   assert.match(app,/goodsDescription:\$\("itemGoodsDescription"\)\.value\.trim\(\)/);

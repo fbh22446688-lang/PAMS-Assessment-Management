@@ -17,6 +17,7 @@ const modules = {
  audit:["تاریخچه و نظارت","ثبت رویدادهای مهم، تغییرات اطلاعات، تصمیم‌ها و عملیات مالی؛ سوابق حساس حذف دائمی نمی‌شوند."],
  users:["کاربران و صلاحیت‌ها","مدیریت حساب‌ها، نقش‌ها و دسترسی‌ها بر اساس مسئولیت سازمانی."],
  messaging:["پیام‌رسان داخلی","گفت‌وگوی خصوصی و گروهی میان مدیران و کارمندان؛ پیام‌ها و ضمایم در همین کمپیوتر به شکل رمزگذاری‌شده ذخیره می‌شوند."],
+ network:["شبکه و دستگاه‌ها","کشف کمپیوترهای PAMS در شبکه محلی و مشاهده دستگاه‌های مورد اعتماد."],
  settings:["تنظیمات سیستم","تنظیم زبان، تاریخ، واحد پول، ساختار اداری و پارامترهای مصوب."],
  dashboard:["داشبورد مدیریتی","نمای کلی فعالیت‌ها."]
 };
@@ -576,12 +577,30 @@ let desktopUserRole=null;
 let desktopCurrentUserId=null;
 let desktopUserPermissions=new Set();
 const ACTIVE_OPERATOR_KEY="pams_active_operator_v1";
-const PAGE_PERMISSION={dashboard:"dashboard.view",declarations:"declarations.view",assessment:"assessment.view",companies:"companies.view",violations:"violations.view",payments:"payments.view",employees:"employees.view",reports:"reports.view",tasks:"tasks.view",audit:"audit.view",users:"users.view",messaging:"messaging.view",settings:"settings.view"};
+const PAGE_PERMISSION={dashboard:"dashboard.view",declarations:"declarations.view",assessment:"assessment.view",companies:"companies.view",violations:"violations.view",payments:"payments.view",employees:"employees.view",reports:"reports.view",tasks:"tasks.view",audit:"audit.view",users:"users.view",messaging:"messaging.view",network:"sync.view_peers",settings:"settings.view"};
 function currentOperator(){const id=localStorage.getItem(ACTIVE_OPERATOR_KEY);return id?readEmployees().find(x=>x.id===id)||null:null;}
 function hasPermission(permission){if(window.pamsDesktop){if(desktopUserRole==="admin")return true;return desktopUserPermissions.has(permission);}const user=currentOperator();if(!user)return true;if(user.status!=="فعال")return false;return Array.isArray(user.permissions)&&user.permissions.includes(permission);}
 function requirePermission(permission,actionLabel="این عملیات"){if(hasPermission(permission))return true;const user=currentOperator();alert("دسترسی مجاز نیست. "+(user?"صلاحیت لازم برای "+actionLabel+" به حساب شما داده نشده است.":"کاربر فعال معتبر نیست."));logMaster("تلاش برای عملیات بدون صلاحیت",(user?.code||"unknown")+" / "+permission);return false;}
 function refreshOperatorControl(){const select=$("activeOperator");if(!select)return;const active=localStorage.getItem(ACTIVE_OPERATOR_KEY)||"";const people=readEmployees();select.innerHTML='<option value="">مدیر سیستم (حالت آزمایشی)</option>'+people.map(x=>'<option value="'+escapeHTML(x.id)+'">'+escapeHTML(x.name)+' — '+escapeHTML(x.code)+(x.status==="فعال"?"":" (غیرفعال)")+'</option>').join("");select.value=people.some(x=>x.id===active)?active:"";if(active&&!select.value)localStorage.removeItem(ACTIVE_OPERATOR_KEY);}
 
+
+
+async function renderNetwork(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ if(!window.pamsDesktop?.listDiscoveredPeers){root.className="panel module-placeholder";root.innerHTML="<h2>شبکه و دستگاه‌ها</h2><p>کشف شبکه فقط در نسخه دسکتاپ فعال است.</p>";return;}
+ root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="20px";
+ root.innerHTML='<div class="panel-title"><div><h3>کشف دستگاه‌های PAMS در شبکه محلی</h3><p>این بخش فقط دستگاه‌های دارای PAMS را در شبکه محلی شناسایی می‌کند؛ دستگاه کشف‌شده هنوز تأییدشده یا قابل اعتماد نیست.</p></div><span class="tag warning">کشف محلی · بدون انتقال داده</span></div>'+
+ '<div class="network-toolbar"><div><b>دستگاه‌های نزدیک</b><small>کشف خودکار از طریق شبکه محلی (UDP)</small></div><button type="button" class="primary-btn" id="network-refresh">تازه‌سازی فهرست</button></div><div id="network-discovered" class="network-device-list"><div class="empty-cell">در حال جست‌وجوی دستگاه‌ها...</div></div>'+
+ '<div class="network-divider"></div><div class="network-toolbar"><div><b>دستگاه‌های ثبت‌شده</b><small>دستگاه‌هایی که قبلاً در این نصب ثبت شده‌اند</small></div></div><div id="network-trusted" class="network-device-list"><div class="empty-cell">در حال بارگذاری...</div></div>'+
+ '<div class="notice"><b>نکته امنیتی:</b> کشف شبکه به‌تنهایی هویت دستگاه را ثابت نمی‌کند. هیچ پیام، سند گمرکی یا اطلاعات کارمندان از طریق این مرحله ارسال نمی‌شود. برای اتصال واقعی، تأیید اثرانگشت دستگاه و کانال رمزگذاری‌شده لازم است.</div>';
+ async function refresh(){
+  const [peers,devices]=await Promise.all([window.pamsDesktop.listDiscoveredPeers(),window.pamsDesktop.listTrustedDevices()]);
+  $("network-discovered").innerHTML=peers.map(p=>'<article class="network-device"><div><b>'+escapeHTML(p.deviceName)+'</b><small>نشانی شبکه: '+escapeHTML(p.address)+'</small><small>آخرین مشاهده: '+escapeHTML(new Date(p.lastSeenAt).toLocaleTimeString("fa-AF"))+'</small></div><span class="tag warning">تأییدنشده</span></article>').join("")||'<div class="empty-cell">در حال حاضر دستگاه دیگری از PAMS در شبکه محلی پیدا نشد.</div>';
+  $("network-trusted").innerHTML=devices.map(d=>'<article class="network-device"><div><b>'+escapeHTML(d.displayName)+'</b><small>شناسه: '+escapeHTML(d.deviceId)+'</small><small dir="ltr">Fingerprint: '+escapeHTML(d.fingerprint)+'</small></div><span class="tag '+(d.status==="paired"?"success":d.status==="revoked"?"danger":"warning")+'">'+(d.status==="paired"?"جفت‌شده":d.status==="revoked"?"لغوشده":"در انتظار")+'</span></article>').join("")||'<div class="empty-cell">هنوز دستگاه مورد اعتمادی ثبت نشده است.</div>';
+ }
+ $("network-refresh").addEventListener("click",()=>refresh().catch(e=>alert("دریافت فهرست دستگاه‌ها ناموفق بود: "+String(e.message||e))));
+ try{await refresh();}catch(e){$("network-discovered").textContent="دریافت دستگاه‌ها ناموفق بود: "+String(e.message||e);}
+}
 
 async function renderMessaging(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
@@ -615,7 +634,7 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="messaging")renderMessaging();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="settings")renderSettings();else if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="payments")renderPayments();else if(key==="employees")renderEmployees();else if(key==="users")renderUsers();else if(key==="messaging")renderMessaging();else if(key==="network")renderNetwork();else if(key==="reports")renderReports();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 applyThemeSettings(readThemeSettings());

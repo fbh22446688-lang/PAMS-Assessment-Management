@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   listAssessments: () => ipcRenderer.invoke("pams:assessments:list"),
   getAssessment: (id) => ipcRenderer.invoke("pams:assessments:get", id),
   saveDutyComparison: (snapshot) => ipcRenderer.invoke("pams:duty-comparisons:save", snapshot),
-  listDutyComparisons: (assessmentId) => ipcRenderer.invoke("pams:duty-comparisons:list", assessmentId)
+  listDutyComparisons: (assessmentId) => ipcRenderer.invoke("pams:duty-comparisons:list", assessmentId),
+  searchAllRecords: (filters) => ipcRenderer.invoke("pams:search:all", filters)
 }));

@@ -2,7 +2,7 @@ const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
-const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, listUserPermissions, userHasPermission } = require("./database");
+const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 
 let database;
@@ -45,6 +45,8 @@ function registerDatabaseHandlers() {
     assertLocalMainFrame(event);
     return {...getAuthStatus(database),session:getSession(sessions,event.sender.id)};
   });
+  ipcMain.handle("pams:auth:activity", (event) => { assertLocalMainFrame(event); return Boolean(getSession(sessions,event.sender.id)); });
+  ipcMain.handle("pams:auth:password-recovery:submit", (event,input) => { assertLocalMainFrame(event); if(!input||typeof input!=="object"||Array.isArray(input)) throw new Error("INVALID_RECOVERY_DETAILS"); return createPasswordRecoveryRequest(database,input); });
   ipcMain.handle("pams:auth:setup", (event, input) => {
     assertLocalMainFrame(event);
     if(!input || typeof input!=="object" || Array.isArray(input)) throw new Error("INVALID_SETUP");
@@ -128,6 +130,8 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requirePermission(event,"assessment.edit"); return saveDutyComparisonSnapshot(database, input); });
   ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requirePermission(event,"assessment.history"); return listDutyComparisonSnapshots(database, assessmentId); });
   ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });
+  ipcMain.handle("pams:password-recovery:list", (event) => { requireAdmin(event); return listPasswordRecoveryRequests(database); });
+  ipcMain.handle("pams:password-recovery:update", (event,input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input)) throw new Error("INVALID_RECOVERY_STATUS"); return updatePasswordRecoveryRequest(database,input.requestId,input.status,input.note,actor.id); });
   ipcMain.handle("pams:users:create", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER"); return createUser(database,input,actor.id); });
   ipcMain.handle("pams:users:permissions", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_PERMISSION_LIST"); return updateUserPermissions(database,input.userId,input.permissions,actor.id); });
   ipcMain.handle("pams:users:role", (event, input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_USER_ROLE"); return setUserRole(database,input.userId,input.role,actor.id); });

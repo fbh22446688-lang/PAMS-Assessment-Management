@@ -40,3 +40,9 @@ test("stored device identity rejects malformed keys and wrong key types",()=>{
  assert.throws(()=>restoreDeviceIdentity("{"),/INVALID_STORED_DEVICE_IDENTITY/);
  assert.throws(()=>restoreDeviceIdentity({version:1,deviceId:"device-1",signingPrivateKeyPem:"x",exchangePrivateKeyPem:"y"}),/INVALID_STORED_DEVICE_KEYS/);
 });
+
+test("pairing requests reject unexpected fields and malformed challenge encoding",()=>{
+ const identity=createDeviceIdentity("strict-pair-device"),request=createPairingRequest(identity);
+ assert.throws(()=>verifyPairingRequest({...request,unexpected:"field"}),/INVALID_PAIRING_REQUEST/);
+ assert.throws(()=>verifyPairingRequest({...request,challenge:"short"}),/INVALID_PAIRING_REQUEST/);
+});

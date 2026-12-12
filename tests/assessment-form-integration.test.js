@@ -123,6 +123,8 @@ test("assessment register history renders header fields once and each item as a 
   for(const label of ["شماره سنجش","نام شرکت","TIN","AIN","تاریخ ثبت اظهارنامه","تاریخ ثبت T1","تاریخ خروج","شماره قلم","شرح اجناس","نوع تخلف","مشخصات کارمند متخلف","مبلغ کسرشده USD","مبلغ کسرشده AFN","تأییدیه پرداخت","ملاحظات"]) assert.ok(html.includes(label),"missing register column "+label);
   assert.match(app,/rowspan=/);
   assert.match(app,/registerItems/);
+  assert.match(app,/r\.itemRegisterRows\)\&\&r\.itemRegisterRows\.length/);
+  assert.match(app,/item\.offenderIndexes\?item\.offenderIndexes/);
   assert.match(db,/FROM pams_assessment_register_items WHERE assessment_id=\?/);
   assert.match(db,/if\(!row\.registerItems\.length\)row\.registerItems=legacyItems\.map/);
   assert.match(db,/if\(!registerItems\.length\)registerItems\.push/);

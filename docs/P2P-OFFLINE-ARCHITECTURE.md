@@ -6,6 +6,8 @@ PAMS will target a **serverless local-network peer-to-peer (P2P) architecture** 
 
 This is a design decision, not an implemented feature. The current repository is still a local Electron/browser prototype. Do not use it for real confidential operational data until the networking, authentication, authorization, encryption, storage, backup, and recovery work is implemented and tested.
 
+A first, transport-independent protocol foundation now exists in `domain/peer-protocol.js`, with automated tests in `tests/peer-protocol.test.js`. It validates versioned event envelopes and Ed25519 signatures and requires ciphertext-shaped payloads for messages, attachments, and record changes. It does not yet implement encryption, key protection, pairing, sockets, discovery, replay storage, user authentication, or delivery.
+
 ## Important meaning of "serverless"
 
 Each installed PAMS desktop application will run a small local peer service while the application is open. A peer can initiate and accept authenticated connections from other trusted PAMS peers on the same LAN. No single computer is the permanent source of truth.

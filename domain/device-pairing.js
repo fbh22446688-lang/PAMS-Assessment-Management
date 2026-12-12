@@ -60,4 +60,22 @@ function deriveConversationKey(identity, trustedPeer, conversationId) {
   try { return Buffer.from(crypto.hkdfSync("sha256",shared,salt,info,32)); }
   finally { shared.fill(0); }
 }
-module.exports = { createDeviceIdentity, createPairingRequest, verifyPairingRequest, deriveConversationKey };
+
+function serializeDeviceIdentity(identity) {
+  if(!identity||!identity.signingPrivateKey||!identity.exchangePrivateKey||!identity.deviceId)throw new Error("DEVICE_IDENTITY_REQUIRED");
+  return JSON.stringify({version:1,deviceId:identity.deviceId,
+    signingPrivateKeyPem:identity.signingPrivateKey.export({type:"pkcs8",format:"pem"}),
+    exchangePrivateKeyPem:identity.exchangePrivateKey.export({type:"pkcs8",format:"pem"})});
+}
+function restoreDeviceIdentity(serialized) {
+  let data;try{data=typeof serialized==="string"?JSON.parse(serialized):serialized;}catch{throw new Error("INVALID_STORED_DEVICE_IDENTITY");}
+  if(!data||data.version!==1||typeof data.deviceId!=="string"||!DEVICE_ID.test(data.deviceId)||typeof data.signingPrivateKeyPem!=="string"||typeof data.exchangePrivateKeyPem!=="string")throw new Error("INVALID_STORED_DEVICE_IDENTITY");
+  let signingPrivateKey,exchangePrivateKey;
+  try{signingPrivateKey=crypto.createPrivateKey(data.signingPrivateKeyPem);exchangePrivateKey=crypto.createPrivateKey(data.exchangePrivateKeyPem);}catch{throw new Error("INVALID_STORED_DEVICE_KEYS");}
+  if(signingPrivateKey.asymmetricKeyType!=="ed25519"||exchangePrivateKey.asymmetricKeyType!=="x25519")throw new Error("INVALID_STORED_DEVICE_KEY_TYPES");
+  const signingPublicKey=crypto.createPublicKey(signingPrivateKey).export({type:"spki",format:"der"}).toString("base64");
+  const exchangePublicKey=crypto.createPublicKey(exchangePrivateKey).export({type:"spki",format:"der"}).toString("base64");
+  return Object.freeze({deviceId:data.deviceId,signingPrivateKey,exchangePrivateKey,signingPublicKey,exchangePublicKey,fingerprint:fingerprint(data.deviceId,signingPublicKey,exchangePublicKey)});
+}
+
+module.exports = { createDeviceIdentity, createPairingRequest, verifyPairingRequest, deriveConversationKey, serializeDeviceIdentity, restoreDeviceIdentity };

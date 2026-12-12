@@ -1,11 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const demoRecords = [
- {case:"PCA-1405-0281",decl:"45821",company:"شرکت بازرگانی آریانا",date:"۱۴۰۵/۰۹/۱۸",status:"تأییدشده",amount:"۲۴۵٬۰۰۰"},
- {case:"PCA-1405-0279",decl:"45796",company:"تجارت بین‌المللی پامیر",date:"۱۴۰۵/۰۹/۱۷",status:"تحت بررسی",amount:"۱۸۰٬۰۰۰"},
- {case:"PCA-1405-0276",decl:"45742",company:"شرکت وارداتی سپهر",date:"۱۴۰۵/۰۹/۱۵",status:"تحت بررسی",amount:"—"},
- {case:"PCA-1405-0271",decl:"45688",company:"افغان ترانسپورت",date:"۱۴۰۵/۰۹/۱۳",status:"تأییدشده",amount:"۹۸٬۵۰۰"},
- {case:"PCA-1405-0268",decl:"45631",company:"شرکت تجارتی خراسان",date:"۱۴۰۵/۰۹/۱۱",status:"پرداخت‌شده",amount:"۷۵٬۰۰۰"}
-];
+const demoRecords = [];
 const modules = {
  declarations:["مدیریت اسناد گمرکی","ثبت و پیگیری اظهارنامه‌ها، ضمایم، تاریخچه تغییرات و ارتباط هر سند با پرونده ارزیابی."],
  companies:["شرکت‌ها و واردکنندگان","مدیریت مشخصات شرکت، شماره جواز، سوابق اسناد و ارزیابی‌های مرتبط."],
@@ -482,39 +476,104 @@ function renderAuditModule(){
 }
 
 
+
+let dashboardData={companies:[],declarations:[],assessments:[],violations:[],payments:[],employeeOffenders:[],companyOffenders:[]};
+function dashboardDate(value){
+ const raw=String(value||"");
+ const date=new Date(raw);
+ if(!Number.isNaN(date.getTime()))return date;
+ const digits=raw.replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
+ const match=digits.match(/(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/);
+ if(match){const candidate=new Date(Number(match[1]),Number(match[2])-1,Number(match[3]));if(candidate.getFullYear()===Number(match[1])&&candidate.getMonth()===Number(match[2])-1&&candidate.getDate()===Number(match[3]))return candidate;}
+ return null;
+}
+function dashboardFormatDate(value){
+ const date=dashboardDate(value);
+ return date?new Intl.DateTimeFormat("fa-AF",{year:"numeric",month:"2-digit",day:"2-digit"}).format(date):String(value||"—");
+}
+function dashboardRenderViolationBreakdown(){
+ const entries=dashboardData.assessments.flatMap(a=>(a.registerItems||[]).filter(item=>String(item.violationType||"").trim()).map(item=>({type:String(item.violationType).trim()})));
+ const counts=new Map();entries.forEach(x=>counts.set(x.type,(counts.get(x.type)||0)+1));
+ const total=entries.length,donut=$("dashboardViolationDonut"),number=$("dashboardViolationTotal"),legend=$("dashboardViolationLegend");
+ if(number)number.textContent=total.toLocaleString("fa-AF");
+ if(donut){let offset=0;const colors=["#d45d60","#d18a2c","#1768c7","#07985c","#7a61b8"];const segments=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);const stops=segments.map(([name,count],i)=>{const start=offset;offset+=total?count/total*100:0;return colors[i]+" "+start+"% "+offset+"%";});donut.style.background=total?"conic-gradient("+stops.join(",")+")":"conic-gradient(#e8eef5 0% 100%)";}
+ if(legend)legend.innerHTML=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,count],i)=>'<span><i class="dot" style="background:'+["#d45d60","#d18a2c","#1768c7","#07985c","#7a61b8"][i]+'"></i> '+escapeHTML(name)+' <b>'+count.toLocaleString("fa-AF")+'</b></span>').join("")||'<span>هنوز نوع تخلفی در اقلام سنجش ثبت نشده است.</span>';
+}
+function dashboardRenderOfficeBreakdown(){
+ const root=$("dashboardOfficeBars");if(!root)return;
+ const counts=new Map();
+ dashboardData.declarations.forEach(d=>{const name=String(d.customs||"").trim();if(name)counts.set(name,(counts.get(name)||0)+1);});
+ dashboardData.assessments.forEach(a=>{const name=String(a.customs||a.customsOfficeName||"").trim();if(name)counts.set(name,(counts.get(name)||0)+1);});
+ const rows=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5),max=Math.max(1,...rows.map(x=>x[1]));
+ root.innerHTML=rows.map(([name,count])=>'<div><span>'+escapeHTML(name)+'</span><div class="bar"><i style="width:'+Math.max(4,count/max*100)+'%"></i></div><b>'+count.toLocaleString("fa-AF")+'</b></div>').join("")||'<div class="empty-cell">هنوز سندی با نام گمرک ثبت نشده است.</div>';
+}
+function dashboardRenderTrend(){
+ const canvas=$("trendChart");if(!canvas)return;
+ const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
+ if(!w||!h)return;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+ const months=Number($("chartPeriod")?.value?.includes("۱۲")?12:6),now=new Date(),buckets=[];
+ for(let n=months-1;n>=0;n--){const date=new Date(now.getFullYear(),now.getMonth()-n,1);buckets.push({key:date.getFullYear()+"-"+date.getMonth(),label:new Intl.DateTimeFormat("fa-AF",{month:"short"}).format(date),count:0});}
+ dashboardData.assessments.forEach(a=>{const date=dashboardDate(a.savedAt||a.declarationRegisteredAt||a.savedAtText);if(!date)return;const key=date.getFullYear()+"-"+date.getMonth(),bucket=buckets.find(x=>x.key===key);if(bucket)bucket.count++;});
+ const max=Math.max(1,...buckets.map(x=>x.count)),pad={l:20,r:12,t:16,b:30},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
+ ctx.font="11px Tahoma";ctx.textAlign="center";ctx.strokeStyle="#e8eef5";ctx.fillStyle="#8292a5";
+ for(let i=0;i<4;i++){const y=pad.t+ch*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(Math.ceil(max*(3-i)/3)),pad.l-8,y-4);}
+ const pts=buckets.map((b,i)=>({x:buckets.length===1?w/2:pad.l+i*cw/(buckets.length-1),y:pad.t+ch-(b.count/max)*ch}));
+ const gradient=ctx.createLinearGradient(0,pad.t,0,h-pad.b);gradient.addColorStop(0,"rgba(23,104,213,.2)");gradient.addColorStop(1,"rgba(23,104,213,0)");
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(pts.length){ctx.lineTo(pts.at(-1).x,h-pad.b);ctx.lineTo(pts[0].x,h-pad.b);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();}
+ ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#1768c7";ctx.lineWidth=2.5;ctx.stroke();
+ pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#1768c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8292a5";ctx.fillText(buckets[i].label,p.x,h-8);});
+}
 async function refreshDashboardOverview(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString("fa-AF");};
- let companies=readMaster("companies"),declarations=readMaster("declarations"),assessments=[],violations=readViolations(),payments=readPayments();
  try{
-  if(window.pamsDesktop?.listCompanies)companies=await window.pamsDesktop.listCompanies();
-  if(window.pamsDesktop?.listDeclarations)declarations=await window.pamsDesktop.listDeclarations();
-  if(window.pamsDesktop?.listAssessments)assessments=await window.pamsDesktop.listAssessments();
- }catch(error){console.warn("Dashboard overview could not load SQLite records",error);}
- const confirmed=violations.filter(v=>v.status==="تأییدشده");
- const totalConfirmed=confirmed.reduce((n,v)=>n+Number(v.amount||0),0);
- const paid=payments.reduce((n,p)=>n+Number(p.amount||0),0);
- const unpaid=confirmed.reduce((n,v)=>n+Math.max(0,Number(v.amount||0)-payments.filter(p=>p.violationId===v.id).reduce((s,p)=>s+Number(p.amount||0),0)),0);
- const offenderCompanies=new Set(violations.map(v=>v.companyId).filter(Boolean));
- const offenderEmployees=new Set(violations.flatMap(v=>(Array.isArray(v.offenderEmployees)?v.offenderEmployees:[]).map(e=>e.id||e.personnelNo||e.name).filter(Boolean)));
- set("dashDeclarations",declarations.length);
- set("dashAssessments",assessments.length);
- set("dashCompanies",companies.length);
- set("dashOffenderCompanies",offenderCompanies.size);
- set("dashOffenderEmployees",offenderEmployees.size);
+  if(window.pamsDesktop?.listCompanies)dashboardData.companies=await window.pamsDesktop.listCompanies();
+  if(window.pamsDesktop?.listDeclarations)dashboardData.declarations=await window.pamsDesktop.listDeclarations();
+  if(window.pamsDesktop?.listAssessments)dashboardData.assessments=await window.pamsDesktop.listAssessments();
+  if(window.pamsDesktop?.listAssessmentViolationEntries)dashboardData.violations=await window.pamsDesktop.listAssessmentViolationEntries();
+  if(window.pamsDesktop?.listEmployeeOffenderRecords)dashboardData.employeeOffenders=await window.pamsDesktop.listEmployeeOffenderRecords();
+  if(window.pamsDesktop?.listCompanyOffenderRecords)dashboardData.companyOffenders=await window.pamsDesktop.listCompanyOffenderRecords();
+ }catch(error){console.warn("Dashboard SQLite refresh failed",error);}
+ dashboardData.payments=readPayments();
+ const confirmedEntries=dashboardData.violations.filter(v=>Number(v.amountAfn)>0);
+ const totalConfirmed=confirmedEntries.reduce((sum,v)=>sum+Number(v.amountAfn||0),0);
+ const paid=dashboardData.payments.reduce((sum,p)=>sum+Number(p.amount||0),0);
+ const unpaidFromItems=dashboardData.assessments.reduce((sum,a)=>sum+(a.registerItems||[]).reduce((n,item)=>n+dashboardParseAmount(item.unpaidAmounts),0),0);
+ const uniqueCompanies=new Set(dashboardData.violations.map(v=>v.companyId||v.companyName).filter(Boolean));
+ const uniqueEmployees=new Set(dashboardData.violations.flatMap(v=>(v.offenderEmployees||[]).map(e=>e.personnelNo||[e.name,e.fatherName].filter(Boolean).join("|")).filter(Boolean)));
+ set("dashDeclarations",dashboardData.declarations.length);
+ set("dashAssessments",dashboardData.assessments.length);
+ set("dashCompanies",dashboardData.companies.length);
+ set("dashOffenderCompanies",dashboardData.companyOffenders.length||uniqueCompanies.size);
+ set("dashOffenderEmployees",dashboardData.employeeOffenders.length||uniqueEmployees.size);
  set("dashConfirmedAmount",totalConfirmed);
- set("dashUnpaidAmount",unpaid);
+ set("dashUnpaidAmount",unpaidFromItems);
  set("dashPaidAmount",paid);
- const events=readMaster("events").slice(-5).reverse();
+ const events=dashboardData.assessments.slice(0,5).map(a=>({action:"ثبت سنجش",detail:(a.caseNo||"")+" · "+(a.companyName||"")+" · "+(a.declarationNo||""),at:dashboardFormatDate(a.savedAt||a.savedAtText)}));
  const list=$("dashboardActivityList");
- if(list)list.innerHTML=events.map((event,index)=>'<div class="activity"><i class="activity-icon '+(index%2?"green":"blue")+'">'+(index%2?"✓":"◷")+'</i><div><b>'+escapeHTML(event.action||"فعالیت ثبت‌شده")+'</b><small>'+escapeHTML(event.detail||"")+' · '+escapeHTML(event.at||"")+'</small></div><span class="tag info">ثبت</span></div>').join("")||'<div class="empty-cell">هنوز فعالیتی ثبت نشده است.</div>';
+ if(list)list.innerHTML=events.map((event,index)=>'<div class="activity"><i class="activity-icon '+(index%2?"green":"blue")+'">'+(index%2?"✓":"◷")+'</i><div><b>'+escapeHTML(event.action)+'</b><small>'+escapeHTML(event.detail)+' · '+escapeHTML(event.at)+'</small></div><span class="tag info">ثبت</span></div>').join("")||'<div class="empty-cell">هنوز سنجشی ثبت نشده است.</div>';
+ dashboardRenderViolationBreakdown();dashboardRenderOfficeBreakdown();dashboardRenderTrend();renderRecords();
 }
+function dashboardParseAmount(value){
+ const normalized=String(value??"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[٬،,\s]/g,"").replace(/[٫]/g,".");
+ const amount=Number(normalized);return Number.isFinite(amount)&&amount>0?amount:0;
+}
+
+
 function renderRecords(query=""){
- const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
- body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="تحت بررسی"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
- $("recordCount").textContent=`نمایش ${rows.length} پرونده از داده‌های نمایشی`;
+ const body=$("recordsBody");if(!body)return;
+ const normalized=String(query||"").toLowerCase();
+ const rows=dashboardData.assessments.filter(r=>[r.caseNo,r.declarationNo,r.companyName,r.savedAtText].join(" ").toLowerCase().includes(normalized)).slice(0,50);
+ body.innerHTML=rows.map(r=>{
+  const date=dashboardFormatDate(r.savedAt||r.savedAtText||r.declarationRegisteredAt);
+  const amount=Number(r.difference||0);
+  return '<tr><td class="case-id">'+escapeHTML(r.caseNo||"—")+'</td><td>'+escapeHTML(r.declarationNo||"—")+'</td><td>'+escapeHTML(r.companyName||"—")+'</td><td>'+escapeHTML(date)+'</td><td><span class="tag info">ثبت‌شده</span></td><td>'+ (Number.isFinite(amount)?amount.toLocaleString("fa-AF"):"—")+'</td></tr>';
+ }).join("")||'<tr><td colspan="6" class="empty-cell">سنجشی مطابق جستجو در پایگاه داده موجود نیست.</td></tr>';
+ $("recordCount").textContent="نمایش "+rows.length.toLocaleString("fa-AF")+" سنجش از "+dashboardData.assessments.length.toLocaleString("fa-AF")+" سنجش ثبت‌شده";
 }
+
 renderRecords();
 $("tableSearch").addEventListener("input",e=>renderRecords(e.target.value));
+$("chartPeriod")?.addEventListener("change",dashboardRenderTrend);
 document.querySelectorAll("[data-page]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.page)));
 document.querySelectorAll("[data-go]").forEach(btn=>btn.addEventListener("click",()=>showPage(btn.dataset.go)));
 
@@ -843,7 +902,7 @@ if($("activeOperator")){refreshOperatorControl();$("activeOperator").addEventLis
 $("langToggle").addEventListener("click",()=>{const en=document.documentElement.lang!=="en";document.documentElement.lang=en?"en":"fa";document.documentElement.dir=en?"ltr":"rtl";$("langToggle").textContent=en?"دری":"English";alert(en?"The interface shell is ready for English localization.":"رابط دری فعال است.");});
 $("exportCsv").addEventListener("click",()=>{
  const header=["شماره پرونده","نمبر ثبت اظهارنامه","شرکت","تاریخ","وضعیت","مبلغ تثبیت‌شده"];
- const lines=[header,...demoRecords.map(r=>[r.case,r.decl,r.company,r.date,r.status,r.amount])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
+ const lines=[header,...dashboardData.assessments.map(r=>[r.caseNo||"",r.declarationNo||"",r.companyName||"",dashboardFormatDate(r.savedAt||r.savedAtText), "ثبت‌شده",r.difference||""])].map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");
  const blob=new Blob(["\ufeff"+lines],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="PAMS-demo-records.csv";a.click();URL.revokeObjectURL(url);
 });
 function drawTrend(){
@@ -857,7 +916,7 @@ function drawTrend(){
  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#3978c7";ctx.lineWidth=2.5;ctx.stroke();
  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#3978c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8492a2";ctx.fillText(labels[i],p.x,h-7);});
 }
-window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);refreshDashboardOverview();
+window.addEventListener("resize",()=>{dashboardRenderTrend();});setTimeout(()=>{dashboardRenderTrend();refreshDashboardOverview();},80);
 const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;

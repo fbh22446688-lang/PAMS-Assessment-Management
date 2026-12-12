@@ -17,9 +17,10 @@ test("identifies undercharged, overcharged and equal fee lines separately", () =
     ]
   );
   assert.equal(result.complete, true);
-  assert.equal(result.lines[0].status, "undercharged");
-  assert.equal(result.lines[1].status, "overcharged");
-  assert.equal(result.lines[2].status, "equal");
+  const byId = Object.fromEntries(result.lines.map(line => [line.feeId, line]));
+  assert.equal(byId["product-duty"].status, "undercharged");
+  assert.equal(byId.municipality.status, "overcharged");
+  assert.equal(byId.education.status, "equal");
   assert.equal(result.underchargedPul, 2000);
   assert.equal(result.overchargedPul, 200);
   assert.equal(result.netDifferencePul, 1800);

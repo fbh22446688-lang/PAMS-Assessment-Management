@@ -426,11 +426,12 @@ window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);
 const DRAFT_KEY="pams_assessment_draft_v1";
 const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;let editingIndex=-1;
+let assessmentAttachments=[];let assessmentAttachmentNote="";
 function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
 }
 function persistDraft(){
- try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,itemCount:$("itemCount").value,items:draftItems}));}
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,itemCount:$("itemCount").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote}));}
  catch(err){console.warn("PAMS local draft save failed",err);}
 }
 function restoreDraft(){
@@ -439,7 +440,7 @@ function restoreDraft(){
   if(!saved||!Array.isArray(saved.items))return;
   $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
   $("companyName").value=saved.companyName||"";$("itemCount").value=saved.itemCount||1;
-  draftItems=saved.items;currentItem=draftItems.length+1;
+  draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;currentItem=draftItems.length+1;
   $("itemProgress").textContent="قلم شماره "+currentItem+" از "+Math.max(1,Number($("itemCount").value)||1);
  }catch(err){console.warn("PAMS local draft restore failed",err);}
 }
@@ -465,6 +466,25 @@ $("saveItem").addEventListener("click",()=>{
 });
 $("itemCount").addEventListener("change",()=>{let total=Math.max(1,Math.min(100,Number($("itemCount").value)||1));if(total<draftItems.length){total=draftItems.length;alert("تعداد اقلام نمی‌تواند از اقلام ثبت‌شده کمتر باشد. ابتدا اقلام اضافی را حذف کنید.");}$("itemCount").value=total;$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+total;persistDraft();});
 ["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));
+
+function renderAssessmentAttachments(){
+ const root=$("assessmentAttachmentList");if(!root)return;
+ root.innerHTML=assessmentAttachments.length?assessmentAttachments.map((f,i)=>'<div class="attachment-row"><span>'+escapeHTML(f.name)+' <small>('+Math.ceil(f.size/1024)+' KB)</small></span><button type="button" class="text-btn" data-remove-assessment-attachment="'+i+'">حذف</button></div>').join(""):'<p class="muted">هنوز ضمیمه‌ای انتخاب نشده است.</p>';
+ root.querySelectorAll("[data-remove-assessment-attachment]").forEach(btn=>btn.addEventListener("click",()=>{assessmentAttachments.splice(Number(btn.dataset.removeAssessmentAttachment),1);renderAssessmentAttachments();persistDraft();}));
+}
+$("assessmentAttachments").addEventListener("change",async e=>{
+ const selected=Array.from(e.target.files||[]);
+ for(const file of selected){
+  if(file.size>5*1024*1024){alert("هر ضمیمه باید حداکثر ۵ مگابایت باشد: "+file.name);continue;}
+  if(assessmentAttachments.length>=10){alert("حداکثر ۱۰ ضمیمه برای هر سنجش مجاز است.");break;}
+  if(assessmentAttachments.some(x=>x.name===file.name&&x.size===file.size)){continue;}
+  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=reject;reader.readAsDataURL(file);}).catch(()=>null);
+  if(dataUrl)assessmentAttachments.push({name:file.name,type:file.type||"application/octet-stream",size:file.size,dataUrl});
+ }
+ e.target.value="";renderAssessmentAttachments();persistDraft();
+});
+$("assessmentAttachmentNote").addEventListener("input",()=>{assessmentAttachmentNote=$("assessmentAttachmentNote").value;persistDraft();});
+
 function readArchive(){
  try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}
  catch(err){console.warn("PAMS archive read failed",err);return [];}
@@ -477,17 +497,19 @@ function renderArchive(){
 }
 $("finishAssessment").addEventListener("click",()=>{
  if(!requirePermission("assessment.finalize","نهایی‌سازی سنجش"))return;
+ assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();
+ if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
  const total=Math.max(1,Number($("itemCount").value)||1);
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}
  const diff=draftItems.reduce((s,x)=>s+Number(x.assessed)-Number(x.declared),0);
  const now=new Date();
- const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),difference:diff};
+ const record={id:"PAMS-"+now.getTime(),caseNo:$("caseNo").value.trim(),declarationNo:$("declarationNo").value.trim(),companyName:$("companyName").value.trim(),savedAt:now.toISOString(),savedAtText:now.toLocaleString("fa-AF"),items:draftItems.map(x=>({...x})),attachments:assessmentAttachments.map(x=>({...x})),attachmentNote:assessmentAttachmentNote,difference:diff};
  try{
   const archive=readArchive();archive.push(record);localStorage.setItem(ARCHIVE_KEY,JSON.stringify(archive));
  }catch(err){alert("ذخیره سنجش در حافظه مرورگر انجام نشد. فضای ذخیره‌سازی را بررسی کنید؛ پیش‌نویس فعلی حفظ شده است.");return;}
  $("assessmentSummary").hidden=false;
  $("assessmentSummary").innerHTML=`<b>سنجش در حافظه این مرورگر ثبت شد.</b><br>شناسه آزمایشی: ${escapeHTML(record.id)}<br>پرونده: ${escapeHTML(record.caseNo||"تعیین نشده")}<br>اظهارنامه: ${escapeHTML(record.declarationNo||"تعیین نشده")}<br>شرکت: ${escapeHTML(record.companyName||"تعیین نشده")}<br>تعداد اقلام: ${draftItems.length}<br>مجموع اختلاف ارزش بررسی‌شده و اظهارشده: ${diff.toLocaleString()}<br><small>این ثبت محلی است و پایگاه داده مرکزی، نسخه پشتیبان یا سند رسمی محسوب نمی‌شود. اختلاف ارزش، محاسبه رسمی عوارض یا جریمه نیست.</small><br><button class="outline-btn" id="newAssessment">شروع سنجش جدید</button>`;
- draftItems=[];currentItem=1;clearItem();
+ draftItems=[];assessmentAttachments=[];assessmentAttachmentNote="";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value="";if($("assessmentAttachments"))$("assessmentAttachments").value="";renderAssessmentAttachments();currentItem=1;clearItem();
  ["caseNo","declarationNo","companyName"].forEach(id=>$(id).value="");
  $("itemCount").value="1";localStorage.removeItem(DRAFT_KEY);
  $("itemProgress").textContent="قلم شماره ۱ از ۱";
@@ -498,6 +520,7 @@ $("finishAssessment").addEventListener("click",()=>{
 renderArchive();
 restoreDraft();
 renderItems();
+renderAssessmentAttachments();
 
 // پشتیبان‌گیری و بازیابی آفلاین تمام داده‌های محلی PAMS
 const BACKUP_FORMAT = "PAMS_LOCAL_BACKUP";

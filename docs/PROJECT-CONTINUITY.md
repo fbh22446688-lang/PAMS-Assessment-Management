@@ -185,4 +185,4 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added an explicit exempt-days input to the assessment form. T1 elapsed calendar days, exempt days, and chargeable days are stored separately in the fee snapshot.
 - Land-fee calculation now uses chargeable days = elapsed calendar-day difference (exit minus registration) − exempt days. It rejects an exemption count greater than elapsed days. T1 dates may also be recorded and day-counted without calculating a land fee, provided both dates are supplied.
 - Added an in-memory SQLite test that executes migrations 001, 002 and 013 and confirms the new `assessment_fee_json` column exists with a non-null default. The full migration chain on an existing user database and Electron runtime remain to be manually verified.
-- Latest test run for commit `5f07b2487f609228d5ce470d71fa5271090ae1a2` is still being checked; report its outcome only after GitHub Actions completes.
+- GitHub Actions run 48975414075 for commit `5f07b2487f609228d5ce470d71fa5271090ae1a2` completed successfully: 122 tests passed, zero failed. This includes the exempt-day arithmetic and in-memory SQLite migration check.

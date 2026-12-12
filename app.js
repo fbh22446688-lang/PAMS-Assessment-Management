@@ -1408,6 +1408,7 @@ async function initializeDesktopAuthentication(){
   $("authLogout").hidden=false;
   const demo=$("demoOperatorControl");if(demo)demo.hidden=true;
   refreshDutyAssessmentOptions().catch(()=>{});
+  loadEmployeesFromStore().then(()=>refreshOperatorControl()).catch(error=>console.warn("Employee directory startup load failed",error));
   refreshDashboardOverview();refreshUnreportedRevenueDashboard();
   resetIdleTimer();
  }

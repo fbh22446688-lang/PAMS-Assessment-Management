@@ -255,3 +255,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - GitHub Actions run 48979504926 completed successfully: 127 automated tests passed, zero failed. This run includes the register migration/history tests, Jalali header-date controls, draft recovery assertions, and per-item offender-selection checks. The later legacy-history fallback change still requires its own CI run.
 
 - Follow-up verification: GitHub Actions run 48979598886 completed successfully on the legacy-history compatibility test commit. All 127 automated tests passed, zero failed. This confirms the new register history tests and legacy JSON-to-display fallback at the automated test level; it does not replace Electron runtime or real-user-database migration testing.
+
+## Assessment register follow-up — 2026-12-12
+- Aligned the SQLite persistence layer with the form and Electron IPC: assessments can now contain up to 200 items, matching the user-facing selector (previously the DB layer stopped at 100).
+- Added a separate required “detailed goods description” field for every item. It is retained in drafts, restored when editing, passed into normalized register rows, and shown in history; short item title remains separate.
+- Fixed invalid duplicated closing `</select>` markup in the item-count selector and corrected the item form's line-break markup.
+- After saving a temporary item, the next item's default offender selection is now persisted, avoiding restoration of the previous item's selection as the new current selection.
+- Added a real SQLite integration test that initializes all migrations, saves a 200-item assessment, reads it through both history list and detail APIs, and checks item-level descriptions, offender details, write-off values, remarks, and header fields. The test is awaiting a clean CI run after a test-assertion syntax correction.
+- Main-process validation now ensures each item's selected offenders are a subset of the assessment-level offender roster and prevents duplicate offender associations within an item.
+- Electron interactive runtime and Windows installer testing remain outstanding.

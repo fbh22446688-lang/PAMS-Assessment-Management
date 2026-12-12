@@ -186,3 +186,10 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Land-fee calculation now uses chargeable days = elapsed calendar-day difference (exit minus registration) − exempt days. It rejects an exemption count greater than elapsed days. T1 dates may also be recorded and day-counted without calculating a land fee, provided both dates are supplied.
 - Added an in-memory SQLite test that executes the complete migration chain 001–013, verifies the `assessment_fee_json` column/default, and writes/reads a sample fee snapshot. GitHub Actions run 48975481615 for commit `cdbce40fed79732411939c081d4156c50d76497c` completed successfully: 122 tests passed, zero failed. This is an in-memory migration test; an actual existing user database and Electron runtime still require manual verification.
 - GitHub Actions run 48975414075 for commit `5f07b2487f609228d5ce470d71fa5271090ae1a2` completed successfully: 122 tests passed, zero failed. This includes the exempt-day arithmetic and in-memory SQLite migration check.
+
+
+## T1 service fee calculation (2026-12-12)
+- Added a separate T1 service-fee input and T1 count. The calculation is per T1: operator-entered amount per T1 multiplied by entered T1 count.
+- The workbook sample lists 1,000 AFN per T1. The UI does not prefill this value; operator enters the rate and count. It remains a draft input pending official tariff confirmation.
+- T1 service fee is distinct from land/warehouse fee and contributes separately to the assessment fee total. Main-process recalculation and SQLite snapshot persistence use the shared fee calculation result.
+- Automated unit coverage verifies multiplication, inclusion in total, and invalid count/amount rejection. Electron UI runtime verification remains outstanding.

@@ -298,6 +298,7 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .clock-hand.minute{height:15px;width:2px;background:currentColor}
 .clock-hand.second{height:17px;width:1px;background:#f2c66d}
 .calendar-open-btn{padding:7px 9px!important}
+.calendar-modal[hidden]{display:none!important}
 .calendar-modal{position:fixed;inset:0;z-index:10000;background:#061323a8;display:grid;place-items:center;padding:18px}
 .calendar-card{width:min(560px,100%);background:var(--white,#fff);color:var(--ink,#243447);border:1px solid var(--line,#dce4ec);border-radius:14px;padding:22px;box-shadow:0 20px 65px #0005}
 .calendar-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}

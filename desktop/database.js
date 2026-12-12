@@ -163,7 +163,7 @@ function findDeclarationLink(db, declarationNo, companyName) {
   }
   return { declarationId: found.declarationId, companyId: found.companyId, status: "linked" };
 }
-function saveAssessmentRecord(db, input) {
+function saveAssessmentRecord(db, input, allowedOfficeIds = null) {
   if (!input || typeof input !== "object" || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("INVALID_ASSESSMENT");
   const note = String(input.attachmentNote || "").trim();
   const rawFiles = Array.isArray(input.attachments) ? input.attachments : [];
@@ -186,6 +186,7 @@ function saveAssessmentRecord(db, input) {
   db.exec("BEGIN IMMEDIATE;");
   try {
     const link = findDeclarationLink(db, declarationNo, companyName);
+    if(Array.isArray(allowedOfficeIds)&&(!link.declarationId||!db.prepare("SELECT 1 FROM declarations WHERE id=? AND customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+")").get(link.declarationId,...allowedOfficeIds)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
     db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note,declaration_id,company_id,offender_employee_json) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)")
       .run(id,caseNo,declarationNo,companyName,savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note,link.declarationId,link.companyId,employeeSubjectJson);
     const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
@@ -197,12 +198,16 @@ function saveAssessmentRecord(db, input) {
     db.exec("ROLLBACK;");
     throw error;
   }
-  return getAssessmentRecord(db,id);
+  return getAssessmentRecord(db,id,allowedOfficeIds);
 }
-function listAssessmentRecords(db) {
+function listAssessmentRecords(db, allowedOfficeIds = null) {
+  if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return [];
+  const scopeSql=Array.isArray(allowedOfficeIds)?" AND d.customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+") AND d.customs_office_id IS NOT NULL":"";
   return db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r ORDER BY r.saved_at DESC").all().map(row=>{try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;return row;});
 }
-function getAssessmentRecord(db,id) {
+function getAssessmentRecord(db,id,allowedOfficeIds=null) {
+  if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return null;
+  const scopeSql=Array.isArray(allowedOfficeIds)?" AND d.customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+") AND d.customs_office_id IS NOT NULL":"";
   const row=db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.offender_employee_json AS offenderEmployeeJson,r.declaration_id AS declarationId,r.company_id AS companyId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus FROM pams_assessment_records r WHERE r.id=?").get(id);
   if(!row)return null;
   try{row.offenderEmployees=JSON.parse(row.offenderEmployeeJson||"[]");if(!Array.isArray(row.offenderEmployees))row.offenderEmployees=row.offenderEmployees&&typeof row.offenderEmployees==="object"?[row.offenderEmployees]:[];}catch(e){row.offenderEmployees=[];}delete row.offenderEmployeeJson;
@@ -356,7 +361,7 @@ function requireAdminActor(db,actorId) {
 function listUsers(db) {
   const rows=db.prepare("SELECT id,username,COALESCE(display_name,username) AS displayName,role,is_active AS isActive,last_login_at AS lastLoginAt,created_at AS createdAt FROM users ORDER BY created_at").all();
   const permissions=db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key");
-  return rows.map(user=>({...user,isActive:Number(user.isActive)===1,permissions:permissions.all(user.id).map(x=>x.permission_key)}));
+  return rows.map(user=>({...user,isActive:Number(user.isActive)===1,permissions:permissions.all(user.id).map(x=>x.permission_key),customsOfficeIds:getUserCustomsOfficeIds(db,user.id)}));
 }
 function createUser(db,input,actorId) {
   requireAdminActor(db,actorId);

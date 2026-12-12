@@ -175,6 +175,9 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .auth-error{margin:0;padding:10px 12px;border-radius:9px;background:#fff1f2;color:#be123c;font-size:13px;line-height:1.7}
 .auth-footnote{display:block;margin-top:20px;line-height:1.8}
 .auth-identity{font-size:12px;color:var(--text-muted);white-space:nowrap}
+@media(max-width:900px){
+ .dashboard-page>.content-grid{grid-template-columns:1fr}
+}
 @media(max-width:650px){.auth-card{padding:24px}.auth-gate{padding:14px}}
 
 /* User account administration */
@@ -455,6 +458,10 @@ footer{font-size:10px;line-height:1.8}
   .dashboard-page .stat-icon{width:32px;height:32px;flex-basis:32px;font-size:15px}
   .dashboard-page .stat-card>strong{font-size:20px}
   .dashboard-page .stat-card>small{font-size:10px}
+}
+@media(max-width:420px){
+ .dashboard-page .donut-area{grid-template-columns:1fr;justify-items:center;gap:13px;padding:4px 0}
+ .dashboard-page .legend{width:min(100%,280px)}
 }
 @media(max-width:380px){
   .dashboard-page>.stats-grid{grid-template-columns:1fr}
@@ -934,4 +941,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:380px){
  .dashboard-page>.stats-grid{grid-template-columns:1fr}
  .dashboard-page .stat-card{min-height:112px}
+}
+
+@media(prefers-reduced-motion:reduce){
+ .dashboard-page .stat-card,.dashboard-page .province-bars .bar i{transition:none}
+ .dashboard-page .stat-card:hover{transform:none}
 }

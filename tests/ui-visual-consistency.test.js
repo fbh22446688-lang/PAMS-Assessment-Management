@@ -41,10 +41,10 @@ test("mobile menu and navigation use consistent outline SVG icons", () => {
 test("Dari and English typography is bundled locally for offline desktop use", () => {
   const pkg = JSON.parse(fs.readFileSync(require.resolve("../package.json"), "utf8"));
   assert.equal(pkg.dependencies["@fontsource/vazirmatn"], "5.3.0");
-  assert.match(css, /vazirmatn-arabic-400-normal\\.woff2/);
-  assert.match(css, /vazirmatn-arabic-700-normal\\.woff2/);
-  assert.match(css, /vazirmatn-latin-400-normal\\.woff2/);
-  assert.match(css, /vazirmatn-latin-700-normal\\.woff2/);
+  assert.match(css, /vazirmatn-arabic-400-normal\.woff2/);
+  assert.match(css, /vazirmatn-arabic-700-normal\.woff2/);
+  assert.match(css, /vazirmatn-latin-400-normal\.woff2/);
+  assert.match(css, /vazirmatn-latin-700-normal\.woff2/);
   assert.doesNotMatch(css, /https?:\/\/[^)]*\.(?:woff2?|ttf)/i);
 });
 
@@ -52,7 +52,32 @@ test("Windows installer is configured to generate and use the PAMS ICO emblem", 
   const pkg = JSON.parse(fs.readFileSync(require.resolve("../package.json"), "utf8"));
   const script = fs.readFileSync(require.resolve("../scripts/create-windows-icon.ps1"), "utf8");
   assert.equal(pkg.build.win.icon, "assets/pams.ico");
-  assert.match(pkg.scripts["prebuild:win"], /create-windows-icon\\.ps1/);
-  assert.match(script, /pams\\.ico/);
-  assert.match(script, /ImageFormat\\]::Png/);
+  assert.match(pkg.scripts["prebuild:win"], /create-windows-icon\.ps1/);
+  assert.match(script, /pams\.ico/);
+  assert.match(script, /ImageFormat\]::Png/);
+});
+
+const app = fs.readFileSync(require.resolve("../app.js"), "utf8");
+
+test("dashboard KPI cards use a balanced multi-accent executive layout in light and dark modes", () => {
+  assert.match(css, /\.dashboard-page>\.stats-grid\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+  assert.match(css, /\.dashboard-page \.stat-card:nth-child\(8\)\{--card-accent:#d17b37\}/);
+  assert.match(css, /:root\[data-theme="dark"\] \.dashboard-page \.stat-card/);
+  assert.match(css, /\.dashboard-page \.stat-card:hover/);
+});
+
+test("dashboard charts are theme-aware, responsive and use accurate grouped totals", () => {
+  assert.match(app, /if\(typeof dashboardRenderTrend==="function"\)dashboardRenderTrend\(\)/);
+  assert.match(app, /--chart-grid/);
+  assert.match(app, /--chart-label/);
+  assert.match(app, /--chart-primary/);
+  assert.match(app, /otherCount=ranked\.slice\(4\)/);
+  assert.match(app, /dashboardData\.assessments\.forEach\(a=>\{const name=String\(a\.customs/);
+  assert.doesNotMatch(app.slice(app.indexOf("function dashboardRenderOfficeBreakdown"), app.indexOf("function dashboardRenderTrend")), /dashboardData\.declarations\.forEach/);
+  assert.match(css, /\.dashboard-page \.donut-area\{min-height:235px/);
+  assert.match(css, /@media\(max-width:650px\)/);
+  assert.ok(css.includes("@media(max-width:900px){\n .dashboard-page>.content-grid{grid-template-columns:1fr}"));
+  assert.ok(css.includes("@media(max-width:420px){\n .dashboard-page .donut-area{grid-template-columns:1fr"));
+  assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
+  assert.match(html, /aria-label="نمودار تعداد سنجش‌های ثبت‌شده/);
 });

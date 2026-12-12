@@ -159,6 +159,7 @@ function readThemeSettings(){try{return {...{mode:"light",palette:"navy"},...JSO
 function applyThemeSettings(settings){
  const safe={mode:settings.mode==="dark"?"dark":"light",palette:PAMS_PALETTES[settings.palette]?settings.palette:"navy"};
  document.documentElement.dataset.theme=safe.mode;document.documentElement.dataset.palette=safe.palette;
+ if(typeof dashboardRenderTrend==="function")dashboardRenderTrend();
  const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.content=safe.mode==="dark"?"#111a27":PAMS_PALETTES[safe.palette].deep;
  const quick=$("themeQuickToggle");if(quick){quick.textContent=safe.mode==="dark"?"☀":"☾";quick.title=safe.mode==="dark"?"رفتن به حالت روشن":"رفتن به حالت تاریک";quick.setAttribute("aria-label",quick.title);}
  try{localStorage.setItem(PAMS_THEME_KEY,JSON.stringify(safe));}catch(e){console.warn("Theme preference could not be saved",e);}

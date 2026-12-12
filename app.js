@@ -111,6 +111,17 @@ function renderMasterModule(key){
 }
 
 
+
+function renderGenericModule(key){
+ const root=$("modulePage").querySelector(".module-placeholder");
+ if(!root)return;
+ const data=modules[key]||["ماژول","این بخش در حال آماده‌سازی است."];
+ root.className="panel module-placeholder";
+ root.removeAttribute("style");
+ root.innerHTML='<div class="placeholder-icon">▧</div><h2>'+escapeHTML(data[0])+'</h2><p>'+escapeHTML(data[1])+'</p><div class="notice"><b>یادداشت توسعه:</b> داده‌های فعلی نمایشی‌اند. فرمول‌ها و ضرایب رسمی باید از اسناد مصوب شما وارد شوند؛ سیستم هیچ ضریب یا قاعده قانونی را حدس نمی‌زند.</div><button class="primary-btn" data-go="assessment">رفتن به سنجش چندقلمی</button>';
+ root.querySelector("[data-go]").addEventListener("click",()=>showPage("assessment"));
+}
+
 function renderAuditModule(){
  const root=$("modulePage").querySelector(".module-placeholder");
  if(!root)return;
@@ -137,7 +148,7 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else renderMasterModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));

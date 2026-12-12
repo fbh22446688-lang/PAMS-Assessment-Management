@@ -25,7 +25,8 @@
       "app.js",
       "desktop/**/*",
       "package.json",
-      "database/**/*"
+      "database/**/*",
+      "domain/**/*"
     ],
     "win": {
       "target": [

@@ -283,10 +283,11 @@ function searchAllRecords(db, filters = {}) {
 }
 
 
-function registerPendingDevice(db, request, displayName) {
+function registerPendingDevice(db, request, displayName, actorId=null) {
   const verified = verifyPairingRequest(request);
   const label = String(displayName || "").trim();
   if (!label || label.length > 120) throw new Error("INVALID_DEVICE_DISPLAY_NAME");
+  if(actorId!==null&&!db.prepare("SELECT 1 FROM users WHERE id=? AND is_active=1").get(actorId))throw new Error("ACTIVE_PAIRING_ACTOR_REQUIRED");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + 5 * 60 * 1000).toISOString();
   const challengeHash = crypto.createHash("sha256").update(verified.challenge).digest("hex");
@@ -299,8 +300,8 @@ function registerPendingDevice(db, request, displayName) {
       .run(verified.deviceId,label,verified.fingerprint,verified.signingPublicKey,verified.exchangePublicKey);
     db.prepare("INSERT INTO device_pairing_challenges (device_id,challenge_hash,expires_at) VALUES (?,?,?)")
       .run(verified.deviceId,challengeHash,expiresAt);
-    db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,'device.pairing.request','device',?,'success',?)")
-      .run(crypto.randomUUID(),verified.deviceId,JSON.stringify({fingerprint:verified.fingerprint,expiresAt}));
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'device.pairing.request','device',?,'success',?)")
+      .run(crypto.randomUUID(),actorId,verified.deviceId,JSON.stringify({fingerprint:verified.fingerprint,expiresAt}));
     db.exec("COMMIT;");
   } catch (error) { db.exec("ROLLBACK;"); throw error; }
   return {deviceId:verified.deviceId,fingerprint:verified.fingerprint,status:"pending",challengeExpiresAt:expiresAt};

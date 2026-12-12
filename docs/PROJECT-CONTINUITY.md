@@ -202,3 +202,11 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Automated tests cover quantity multiplication, bounds, and inclusion in the assessment total. Electron runtime verification remains outstanding.
 
 - Verification note: workflow run 48976632164 (on an earlier intermediate commit) failed because the calculation bundle did not yet return/include the new fee objects. The shared calculation function was subsequently rewritten to include T1 service, education-aid and tire-pair amounts in its returned calculation snapshot and total. A fresh CI result for the corrected head commit is still pending; do not treat this milestone as CI-passed yet.
+
+
+## Conditional HSC/TSC comparison section (2026-12-12)
+- Added violation type selection: none, other, HSC, TSC.
+- HSC/TSC selection reveals two comparison panels: processed/declared and reviewed. Each captures tariff code, TC, percentage and price, based on the workbook example.
+- Shared domain validation requires all eight comparison values for HSC/TSC. It records tariff-code and TC match flags and numeric percentage/price differences (reviewed minus processed).
+- No tax, penalty or debt is inferred from these differences. Official tariff/legal formulas are still required before any such calculation.
+- Comparison data is included in the assessment fee data snapshot and therefore follows existing main-process recalculation and SQLite persistence. Automated tests were added; current CI status and Electron runtime testing remain unverified.

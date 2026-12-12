@@ -30,6 +30,7 @@ test("SQLite applies migration 005 and persists immutable comparison snapshots l
     });
     assert.equal(assessment.id,"PAMS-TEST-ASSESSMENT-001");
     assert.equal(assessment.linkStatus,"linked");
+    assert.deepEqual(assessment.offenderEmployee,{name:"کارمند آزمایشی",fatherName:"ولد آزمایشی",personnelNo:"P-001",management:"مدیریت آزمایشی",department:"بخش آزمایشی"});
 
     const comparison = {
       status:"pending_authorized_review",

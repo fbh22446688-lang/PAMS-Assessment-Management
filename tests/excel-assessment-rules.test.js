@@ -40,17 +40,32 @@ test("electronic fee 49 includes only the operator-selected components", () => {
   }), /selection/);
 });
 
-test("calendar date difference counts elapsed days and validates dates", () => {
+test("Solar Hijri calendar difference matches the workbook date format", () => {
   assert.equal(calculateCalendarDayDifference({
-    startDate: "2025-03-21", endDate: "2025-05-20"
+    startDate: "1404/1/1", endDate: "1404/2/30"
   }), 60);
   assert.equal(calculateCalendarDayDifference({
-    startDate: "2024-02-28", endDate: "2024-03-01"
+    startDate: "1403/12/29", endDate: "1404/1/1"
+  }), 1);
+  assert.throws(() => calculateCalendarDayDifference({
+    startDate: "1404/13/1", endDate: "1404/13/2"
+  }), /invalid Jalali month/);
+  assert.throws(() => calculateCalendarDayDifference({
+    startDate: "1404/2/31", endDate: "1404/3/1"
+  }), /invalid Jalali day/);
+});
+
+test("Gregorian calendar mode remains explicit and validated", () => {
+  assert.equal(calculateCalendarDayDifference({
+    startDate: "2024-02-28", endDate: "2024-03-01", calendar: "gregorian"
   }), 2);
   assert.throws(() => calculateCalendarDayDifference({
-    startDate: "2025-02-30", endDate: "2025-03-01"
+    startDate: "2025-02-30", endDate: "2025-03-01", calendar: "gregorian"
   }), /valid calendar date/);
   assert.throws(() => calculateCalendarDayDifference({
-    startDate: "2025-03-22", endDate: "2025-03-21"
-  }), /on or after/);
+    startDate: "1404/1/1", endDate: "1404/2/30", calendar: "gregorian"
+  }), /YYYY-MM-DD/);
+  assert.throws(() => calculateCalendarDayDifference({
+    startDate: "1404/1/1", endDate: "1404/2/30", calendar: "unknown"
+  }), /calendar must be/);
 });

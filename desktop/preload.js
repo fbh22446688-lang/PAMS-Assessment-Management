@@ -1,5 +1,9 @@
 const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
+  getAuthStatus: () => ipcRenderer.invoke("pams:auth:status"),
+  setupAdmin: (credentials) => ipcRenderer.invoke("pams:auth:setup", credentials),
+  login: (credentials) => ipcRenderer.invoke("pams:auth:login", credentials),
+  logout: () => ipcRenderer.invoke("pams:auth:logout"),
   getDatabaseStatus: () => ipcRenderer.invoke("pams:database-status"),
   listCompanies: (search) => ipcRenderer.invoke("pams:companies:list", search),
   saveCompany: (company) => ipcRenderer.invoke("pams:companies:save", company),

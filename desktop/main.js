@@ -1,9 +1,10 @@
-const { app, BrowserWindow, shell, ipcMain } = require("electron");
+const { app, BrowserWindow, shell, ipcMain, safeStorage } = require("electron");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
+const { encryptMessage, decryptMessage } = require("../domain/message-crypto");
 
 let database;
 const sessions = new Map();
@@ -39,6 +40,29 @@ function requireAdmin(event) {
   if(session.role==="admin") return session;
   auditDenied(session,"admin.required");
   throw new Error("ADMIN_REQUIRED");
+}
+
+
+function getLocalMessagingKey() {
+  if(!safeStorage.isEncryptionAvailable())throw new Error("OS_ENCRYPTION_UNAVAILABLE");
+  const saved=getMessagingSecret(database);
+  if(saved){const keyText=safeStorage.decryptString(Buffer.from(saved,"base64"));const key=Buffer.from(keyText,"base64");if(key.length!==32)throw new Error("MESSAGING_KEY_INVALID");return key;}
+  const key=crypto.randomBytes(32);
+  setMessagingSecret(database,safeStorage.encryptString(key.toString("base64")));
+  return key;
+}
+function encryptAttachment(data,key,conversationId,attachmentId) {
+  const nonce=crypto.randomBytes(12),cipher=crypto.createCipheriv("aes-256-gcm",key,nonce);
+  cipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
+  const encrypted=Buffer.concat([cipher.update(data),cipher.final()]);
+  return Buffer.concat([nonce,cipher.getAuthTag(),encrypted]);
+}
+function decryptAttachment(data,key,conversationId,attachmentId) {
+  const packed=Buffer.from(data);if(packed.length<29||packed.length>5242908)throw new Error("INVALID_ATTACHMENT_CIPHERTEXT");
+  const decipher=crypto.createDecipheriv("aes-256-gcm",key,packed.subarray(0,12));
+  decipher.setAAD(Buffer.from("PAMS-ATTACHMENT-v1:"+conversationId+":"+attachmentId,"utf8"));
+  decipher.setAuthTag(packed.subarray(12,28));
+  return Buffer.concat([decipher.update(packed.subarray(28)),decipher.final()]);
 }
 
 function registerDatabaseHandlers() {
@@ -153,6 +177,72 @@ function registerDatabaseHandlers() {
   });
   ipcMain.handle("pams:duty-comparisons:save", (event,input) => { const session=requirePermission(event,"assessment.edit"); const scope=officeScope(session); const assessment=getAssessmentRecord(database,input?.assessmentId,scope); if(!assessment)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return saveDutyComparisonSnapshot(database,input); });
   ipcMain.handle("pams:duty-comparisons:list", (event,assessmentId) => { const session=requirePermission(event,"assessment.history"); if(!getAssessmentRecord(database,assessmentId,officeScope(session)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return listDutyComparisonSnapshots(database,assessmentId); });
+
+  ipcMain.handle("pams:messaging:users", (event) => {
+    const session=requirePermission(event,"messaging.view");
+    return listMessagingUsers(database,session.id);
+  });
+  ipcMain.handle("pams:messaging:conversations", (event) => {
+    const session=requirePermission(event,"messaging.view");
+    return listConversations(database,session.id);
+  });
+  ipcMain.handle("pams:messaging:direct:create", (event,targetUserId) => {
+    const session=requirePermission(event,"messaging.send_private");
+    return createDirectConversation(database,targetUserId,session.id);
+  });
+  ipcMain.handle("pams:messaging:group:create", (event,input) => {
+    const session=requirePermission(event,"messaging.create_group");
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_GROUP_DETAILS");
+    const kind=input.kind==="announcement"?"announcement":"group";
+    requirePermission(event,kind==="announcement"?"messaging.send_announcement":"messaging.send_group");
+    return createGroupConversation(database,input.title,input.memberIds,session.id,kind);
+  });
+  ipcMain.handle("pams:messaging:messages", (event,conversationId) => {
+    const session=requirePermission(event,"messaging.view");
+    const rows=listConversationMessages(database,conversationId,session.id,200);
+    const key=getLocalMessagingKey();
+    return rows.map(row=>({...row,body:row.bodyCiphertext?decryptMessage(row.bodyCiphertext,key,row.conversationId):"",bodyCiphertext:undefined}));
+  });
+  ipcMain.handle("pams:messaging:read", (event,conversationId) => {
+    const session=requirePermission(event,"messaging.view");
+    return markConversationRead(database,conversationId,session.id);
+  });
+  ipcMain.handle("pams:messaging:send", (event,input) => {
+    const session=requireSession(event);
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_MESSAGE");
+    if(typeof input.conversationId!=="string"||input.conversationId.length>80)throw new Error("INVALID_MESSAGE");
+    const conversation=getConversationKind(database,input.conversationId,session.id);
+    requirePermission(event,conversation.kind==="direct"?"messaging.send_private":"messaging.send_group");
+    const body=String(input.body||"").trim();
+    if(body.length>180*1024)throw new Error("MESSAGE_TOO_LARGE");
+    const incoming=Array.isArray(input.attachments)?input.attachments:[];
+    if(incoming.length>5)throw new Error("TOO_MANY_ATTACHMENTS");
+    if(incoming.length)requirePermission(event,"messaging.send_attachment");
+    const key=getLocalMessagingKey();
+    const bodyCiphertext=body?encryptMessage(body,key,conversation.id):"";
+    let total=0;
+    const attachments=incoming.map(file=>{
+      if(!file||typeof file!=="object"||typeof file.fileName!=="string"||typeof file.mimeType!=="string"||typeof file.dataBase64!=="string")throw new Error("INVALID_MESSAGE_ATTACHMENT");
+      const fileName=path.basename(file.fileName).replace(/[\\/\\0-\\r\\n]/g,"_").slice(0,180);
+      const allowed=new Set(["application/pdf","image/jpeg","image/png","image/webp","text/plain","application/msword","application/vnd.openxmlformats-officedocument.wordprocessingml.document","application/vnd.ms-excel","application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]);
+      if(!fileName||!allowed.has(file.mimeType))throw new Error("ATTACHMENT_TYPE_NOT_ALLOWED");
+      if(!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.dataBase64))throw new Error("INVALID_ATTACHMENT_ENCODING");
+      const data=Buffer.from(file.dataBase64,"base64");total+=data.length;
+      if(!data.length||data.length>5*1024*1024||total>10*1024*1024)throw new Error("ATTACHMENT_SIZE_LIMIT");
+      const id=crypto.randomUUID();
+      return {id,fileName,mimeType:file.mimeType,sizeBytes:data.length,sha256:crypto.createHash("sha256").update(data).digest("hex"),encryptedData:encryptAttachment(data,key,conversation.id,id)};
+    });
+    if(!body&&!attachments.length)throw new Error("EMPTY_MESSAGE");
+    return saveMessage(database,{conversationId:conversation.id,bodyCiphertext,attachments},session.id);
+  });
+  ipcMain.handle("pams:messaging:attachment:download", (event,attachmentId) => {
+    const session=requirePermission(event,"messaging.download_attachment");
+    const file=getMessageAttachment(database,attachmentId,session.id);
+    const data=decryptAttachment(file.encryptedData,getLocalMessagingKey(),file.conversationId,file.id);
+    if(crypto.createHash("sha256").update(data).digest("hex")!==file.sha256)throw new Error("ATTACHMENT_INTEGRITY_FAILED");
+    return {fileName:file.fileName,mimeType:file.mimeType,dataBase64:data.toString("base64")};
+  });
+
   ipcMain.handle("pams:users:list", (event) => { requireAdmin(event); return listUsers(database); });
   ipcMain.handle("pams:password-recovery:list", (event) => { requireAdmin(event); return listPasswordRecoveryRequests(database); });
   ipcMain.handle("pams:password-recovery:update", (event,input) => { const actor=requireAdmin(event); if(!input||typeof input!=="object"||Array.isArray(input)) throw new Error("INVALID_RECOVERY_STATUS"); return updatePasswordRecoveryRequest(database,input.requestId,input.status,input.note,actor.id); });

@@ -49,5 +49,6 @@ This file is the durable project handover record. Update it when requirements or
 - Global search was implemented; confirm source-record navigation in runtime.
 - P2P protocol and signed-envelope foundation exist.
 - AES-256-GCM message encryption helper exists and its Actions run passed.
-- Device pairing and X25519/HKDF key agreement helper plus tests/docs were added. An Actions failure exposed numeric canonical-serialization bug; fix committed as 0b3edfcb5412b3ad14171152ffb7dc6fc132a844. Re-check CI before declaring success.
-- Operational peer transport, secure key persistence, trusted-device registry, real user authentication, secure authorization, and working messenger UI are not yet implemented.
+- Device pairing and X25519/HKDF key agreement helper plus tests/docs were added; the canonical numeric serialization fix passed CI.
+- SQLite trusted-device registry added in migration 007: signed request registration as pending, public-key/fingerprint persistence, five-minute hashed one-time challenge, replay prevention, approval only after challenge consumption and exact full fingerprint, revocation with reason, and append-only audit events. GitHub Actions run 48965457523 completed successfully (68 tests passed).
+- The trusted-device registry is not connected to Electron IPC/UI. Operational peer transport, OS-protected private-key persistence, real user authentication, secure main-process authorization, and working messenger UI are still not implemented.

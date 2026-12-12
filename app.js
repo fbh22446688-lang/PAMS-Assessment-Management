@@ -200,14 +200,23 @@ async function renderUsers(){
  '<div class="assessment-actions"><button class="primary-btn" type="submit" id="u-create">ایجاد حساب کاربری</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست حساب‌ها</h3><p id="u-count">در حال بارگذاری...</p></div><input id="u-search" class="search-input" placeholder="جستجوی نام یا نام کاربری"></div>'+
  '<div class="table-scroll"><table><thead><tr><th>نام کاربر</th><th>نام کاربری</th><th>نقش</th><th>صلاحیت‌ها</th><th>وضعیت</th><th>آخرین ورود</th><th>عملیات</th></tr></thead><tbody id="u-rows"></tbody></table></div>'+
+ '<div class="panel-title"><div><h3>درخواست‌های فراموشی رمز عبور</h3><p>مدیر سیستم هویت کارمند را بررسی می‌کند؛ رمز موقت باید جداگانه از بخش حساب‌ها تعیین و حضوری تحویل شود.</p></div></div><div class="table-scroll"><table><thead><tr><th>کارمند / نام کاربری</th><th>اسم ولد</th><th>شماره سوانح</th><th>مدیریت</th><th>گمرک</th><th>وضعیت</th><th>تاریخ</th><th>اقدام</th></tr></thead><tbody id="recovery-rows"><tr><td colspan="8">در حال بارگذاری...</td></tr></tbody></table></div>'+
  '<div class="notice">حساب مدیر اصلی قابل غیرفعال‌سازی یا تنزل نقش نیست. کاربران جدید با نقش «کاربر» یا «مدیر» ساخته می‌شوند؛ اعطای صلاحیت‌ها به‌صورت جداگانه ثبت می‌گردد.</div>';
  let users=[];
  const tbody=$("u-rows");
  const messageFor=error=>({INVALID_USERNAME:"نام کاربری نامعتبر است.",PASSWORD_MUST_BE_12_TO_128_CHARACTERS:"رمز عبور باید ۱۲ تا ۱۲۸ نویسه باشد.",INVALID_DISPLAY_NAME:"نام کامل باید ۲ تا ۱۲۰ نویسه باشد.",INVALID_NEW_USER_ROLE:"نقش انتخاب‌شده مجاز نیست.",INVALID_PERMISSION_LIST:"فهرست صلاحیت‌ها نامعتبر است.",ACTIVE_ADMIN_REQUIRED:"این عملیات فقط با حساب فعال مدیر سیستم ممکن است.",ADMIN_REQUIRED:"فقط مدیر سیستم می‌تواند حساب‌ها را مدیریت کند.",USER_NOT_FOUND:"حساب کاربر پیدا نشد.",CANNOT_DEACTIVATE_SELF:"مدیر نمی‌تواند حساب خودش را غیرفعال کند.",ADMIN_ROLE_IMMUTABLE:"نقش مدیر اصلی قابل تغییر نیست."}[error.message]||"عملیات انجام نشد: "+(error.message||"خطای نامشخص"));
+ async function drawRecoveryRequests(){
+  const body=$("recovery-rows");if(!body)return;
+  try{
+   const requests=await window.pamsDesktop.listPasswordRecoveryRequests();
+   body.innerHTML=requests.map(r=>'<tr><td>'+escapeHTML(r.fullName)+'<br><small>'+escapeHTML(r.username)+'</small></td><td>'+escapeHTML(r.fatherName)+'</td><td>'+escapeHTML(r.personnelNo)+'</td><td>'+escapeHTML(r.management)+'</td><td>'+escapeHTML(r.customsOffice)+'</td><td>'+({pending:"در انتظار بررسی",reviewed:"بررسی‌شده",issued:"رمز حضوری تحویل شد",rejected:"ردشده"}[r.status]||r.status)+'</td><td>'+escapeHTML(r.createdAt)+'</td><td>'+(["issued","rejected"].includes(r.status)?"بسته":'<div class="user-actions"><button type="button" class="text-btn" data-recovery-reviewed="'+escapeHTML(r.id)+'">ثبت بررسی</button><button type="button" class="text-btn" data-recovery-issued="'+escapeHTML(r.id)+'">ثبت تحویل حضوری</button><button type="button" class="text-btn" data-recovery-rejected="'+escapeHTML(r.id)+'">رد درخواست</button></div>')+'</td></tr>').join("")||'<tr><td colspan="8" class="empty-cell">درخواستی ثبت نشده است.</td></tr>';
+  }catch(error){body.innerHTML='<tr><td colspan="8">خواندن درخواست‌ها ناموفق بود.</td></tr>';}
+ }
  async function draw(){
   try{users=await window.pamsDesktop.listUsers();const q=$("u-search").value.trim().toLowerCase();const filtered=users.filter(x=>(x.displayName+" "+x.username).toLowerCase().includes(q));$("u-count").textContent="تعداد حساب‌ها: "+users.length;
    tbody.innerHTML=filtered.map(x=>'<tr><td>'+escapeHTML(x.displayName)+'</td><td dir="ltr">'+escapeHTML(x.username)+'</td><td>'+ (x.role==="admin"?"مدیر اصلی":x.role==="manager"?"مدیر":"کاربر") +'</td><td>'+x.permissions.length+' مورد</td><td><span class="tag '+(x.isActive?"success":"warning")+'">'+(x.isActive?"فعال":"غیرفعال")+'</span></td><td>'+escapeHTML(x.lastLoginAt||"هرگز")+'</td><td>'+(x.role==="admin"?"حساب اصلی":'<div class="user-actions"><button type="button" class="text-btn" data-u-permissions="'+escapeHTML(x.id)+'">صلاحیت‌ها</button><select data-u-role="'+escapeHTML(x.id)+'"><option value="user" '+(x.role==="user"?"selected":"")+'>کاربر</option><option value="manager" '+(x.role==="manager"?"selected":"")+'>مدیر</option></select><button type="button" class="text-btn" data-u-role-save="'+escapeHTML(x.id)+'">ثبت نقش</button><button type="button" class="text-btn" data-u-active="'+escapeHTML(x.id)+'">'+(x.isActive?"غیرفعال‌سازی":"فعال‌سازی")+'</button><button type="button" class="text-btn" data-u-reset="'+escapeHTML(x.id)+'">رمز جدید</button></div>')+'</td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">حسابی پیدا نشد.</td></tr>';
   }catch(error){$("u-count").textContent=messageFor(error);tbody.innerHTML='<tr><td colspan="7" class="empty-cell">خواندن حساب‌ها ناموفق بود.</td></tr>';}
+  await drawRecoveryRequests();
  }
  const selected=()=>Array.from(root.querySelectorAll(".u-permission:checked")).map(x=>x.value);
  $("u-all").addEventListener("click",()=>root.querySelectorAll(".u-permission").forEach(x=>x.checked=true));
@@ -232,6 +241,14 @@ async function renderUsers(){
   if(activeBtn){const user=users.find(x=>x.id===activeBtn.dataset.uActive);if(!user)return;try{await window.pamsDesktop.setUserActive({userId:user.id,isActive:!user.isActive});await draw();}catch(error){alert(messageFor(error));}}
   if(roleBtn){const user=users.find(x=>x.id===roleBtn.dataset.uRoleSave);const role=tbody.querySelector('[data-u-role="'+roleBtn.dataset.uRoleSave+'"]')?.value;if(!user||!role)return;try{await window.pamsDesktop.setUserRole({userId:user.id,role});await draw();}catch(error){alert(messageFor(error));}}
   if(resetBtn){const user=users.find(x=>x.id===resetBtn.dataset.uReset);if(!user)return;const password=prompt("رمز عبور جدید (حداقل ۱۲ نویسه):");if(password===null)return;try{await window.pamsDesktop.resetUserPassword({userId:user.id,password});alert("رمز عبور جدید ثبت شد. آن را از راه امن به کاربر برسانید.");}catch(error){alert(messageFor(error));}}
+ });
+ root.querySelector("#recovery-rows").addEventListener("click",async e=>{
+  const button=e.target.closest("[data-recovery-reviewed],[data-recovery-issued],[data-recovery-rejected]");if(!button)return;
+  const status=button.hasAttribute("data-recovery-reviewed")?"reviewed":button.hasAttribute("data-recovery-issued")?"issued":"rejected";
+  if(status==="issued"&&!confirm("آیا رمز موقت را از بخش حساب‌ها تعیین کرده و به‌صورت حضوری به کارمند تحویل داده‌اید؟"))return;
+  const requestId=button.dataset.recoveryReviewed||button.dataset.recoveryIssued||button.dataset.recoveryRejected;
+  const note=prompt("یادداشت مدیر (اختیاری):")||"";
+  try{await window.pamsDesktop.updatePasswordRecoveryRequest({requestId,status,note});await drawRecoveryRequests();}catch(error){alert(messageFor(error));}
  });
  await draw();
 }

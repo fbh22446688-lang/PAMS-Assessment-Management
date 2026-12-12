@@ -129,3 +129,11 @@ Added persistent local user administration to the Electron desktop application:
 - The public pairing request contains public keys, fingerprint, random challenge and signature only. Private keys are not included.
 - Important: importing a request does not approve the device. The registry leaves it pending; secure challenge-response over an authenticated transport, out-of-band fingerprint verification and explicit administrator approval are still required. No approve action is exposed yet.
 - Current discovery and pairing-request exchange are separate from actual peer connectivity. No TCP/TLS or encrypted peer data transport is enabled.
+
+ 
+## Single active account session policy (2026-12-12)
+- User requirement: one account may be signed in from only one place at a time; a second simultaneous login must be denied.
+- Implemented in the Electron main-process session manager: one active window/session per user ID within a single running PAMS installation. A second window/login receives USER_ALREADY_ACTIVE; logout, window destruction/navigation, and 15-minute idle expiry release the lock. The main process remains authoritative for guarded IPC.
+- Automated unit tests cover concurrent login denial, logout release, idle-expiry release, window destruction, and replacement of a session in the same window.
+- Important architecture boundary: each computer currently has its own local SQLite database and there is no operational peer-to-peer authentication/lease transport. Therefore this local implementation cannot yet guarantee one active login across separate computers/offices. Global enforcement requires a reachable coordination authority or a secure P2P session-lease protocol with authenticated user identity, signed leases, expiry/renewal, replay protection, and fail-closed behavior when connectivity/lease authority is unavailable. Until then, do not claim cross-computer single-login enforcement.
+- Browser preview remains a demo and is not covered by this control. Multi-window Electron runtime and cross-device tests remain outstanding.

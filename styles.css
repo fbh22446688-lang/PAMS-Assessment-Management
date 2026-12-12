@@ -220,3 +220,13 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .messenger-compose-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .msg-file-label{display:inline-flex;align-items:center}
 @media(max-width:900px){.messenger-layout{grid-template-columns:1fr}.messenger-chat{min-height:500px}.messenger-sidebar{order:2}.messenger-chat{order:1}.messenger-messages{max-height:360px}}
+
+.network-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:16px 0 10px}
+.network-toolbar>div{display:grid;gap:4px}
+.network-toolbar small{font-size:10px;color:var(--muted)}
+.network-device-list{display:grid;gap:8px}
+.network-device{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);border-radius:9px;background:var(--white)}
+.network-device>div{display:grid;gap:5px;min-width:0}
+.network-device small{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.network-divider{height:1px;background:var(--line);margin:22px 0}
+@media(max-width:650px){.network-toolbar{align-items:stretch;flex-direction:column}.network-device{align-items:flex-start;flex-direction:column}}

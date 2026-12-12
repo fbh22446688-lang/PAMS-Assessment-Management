@@ -122,6 +122,59 @@ function renderGenericModule(key){
  root.querySelector("[data-go]").addEventListener("click",()=>showPage("assessment"));
 }
 
+
+const VIOLATION_KEY="pams_violations_v1";
+function readViolations(){try{const v=JSON.parse(localStorage.getItem(VIOLATION_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+function renderViolations(){
+ const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;
+ const companies=readMaster("companies"),declarations=readMaster("declarations");
+ const rows=readViolations();
+ root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
+ root.innerHTML='<div class="panel-title"><div><h3>ثبت و مدیریت تخلفات</h3><p>هر مورد با شرکت، اظهارنامه، نوع و وضعیت مستقل ثبت می‌شود.</p></div><span class="tag warning">ثبت محلی</span></div>'+
+ '<form id="violationForm"><div class="form-grid">'+
+ '<label>شرکت / واردکننده<select id="v-company"><option value="">انتخاب شرکت</option>'+companies.map(c=>'<option value="'+escapeHTML(c.id)+'">'+escapeHTML(c.name)+'</option>').join("")+'</select></label>'+
+ '<label>اظهارنامه مرتبط<select id="v-declaration"><option value="">بدون انتخاب</option>'+declarations.map(d=>'<option value="'+escapeHTML(d.id)+'">'+escapeHTML(d.number)+' — '+escapeHTML(d.companyName||"")+'</option>').join("")+'</select></label>'+
+ '<label>نوع / عنوان مورد<input id="v-type" required placeholder="عنوان مورد یا تخلف"></label>'+
+ '<label>وضعیت<select id="v-status"><option>تحت بررسی</option><option>مشکوک</option><option>تأییدشده</option></select></label>'+
+ '<label>مبلغ مرتبط (در صورت تثبیت)<input id="v-amount" type="number" min="0" step="any" placeholder="فقط مبلغ تأییدشده"></label>'+
+ '<label>تاریخ ثبت<input id="v-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label></div>'+
+ '<label class="wide-label">شرح و مستندات<textarea id="v-note" rows="2" placeholder="شرح واقعه، اسناد و دلیل وضعیت"></textarea></label>'+
+ '<div class="assessment-actions"><button class="primary-btn" type="submit">ثبت مورد</button></div></form>'+
+ '<div class="panel-title"><div><h3>فهرست موارد ثبت‌شده</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="v-search" placeholder="جستجو..."></div>'+
+ '<div class="table-scroll"><table><thead><tr><th>شرکت</th><th>اظهارنامه</th><th>عنوان</th><th>وضعیت</th><th>مبلغ</th><th>تاریخ</th><th>عملیات</th></tr></thead><tbody id="v-rows"></tbody></table></div>'+
+ '<div class="notice">مورد مشکوک یا تحت بررسی به‌عنوان تخلف قطعی یا بدهی ثبت نمی‌شود. مبلغ فقط برای موارد تأییدشده قابل درج است. این نسخه هنوز پایگاه داده مرکزی ندارد.</div>';
+ const form=$("violationForm");
+ function draw(q=""){
+  const data=readViolations().filter(v=>JSON.stringify(v).toLowerCase().includes(q.toLowerCase()));
+  $("v-rows").innerHTML=data.map(v=>'<tr><td>'+escapeHTML(v.companyName||"—")+'</td><td>'+escapeHTML(v.declarationNo||"—")+'</td><td>'+escapeHTML(v.type)+'</td><td><span class="tag '+(v.status==="تأییدشده"?"success":v.status==="مشکوک"?"warning":"info")+'">'+escapeHTML(v.status)+'</span></td><td>'+escapeHTML(v.status==="تأییدشده"?(v.amount||"—"):"—")+'</td><td>'+escapeHTML(v.date||"—")+'</td><td><button class="text-btn" data-v-status="'+escapeHTML(v.id)+'">تغییر وضعیت</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">موردی ثبت نشده است.</td></tr>';
+ }
+ form.addEventListener("submit",e=>{
+  e.preventDefault();
+  const companyId=$("v-company").value,declId=$("v-declaration").value;
+  const company=companies.find(c=>c.id===companyId),decl=declarations.find(d=>d.id===declId);
+  const status=$("v-status").value,amount=$("v-amount").value.trim();
+  if(!company){alert("انتخاب شرکت الزامی است.");return;}
+  if(decl&&decl.companyId!==companyId){alert("اظهارنامه انتخاب‌شده مربوط به این شرکت نیست.");return;}
+  if(status!=="تأییدشده"&&amount){alert("مبلغ را تنها پس از تأیید مورد وارد کنید.");return;}
+  const rec={id:"VIO-"+Date.now(),companyId,companyName:company.name,declarationId:declId,declarationNo:decl?.number||"",type:$("v-type").value.trim(),status,amount,date:$("v-date").value.trim(),note:$("v-note").value.trim(),createdAt:new Date().toISOString()};
+  const all=readViolations();all.push(rec);
+  try{localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("ثبت مورد تخلف",rec.type+" / "+rec.companyName);form.reset();draw($("v-search").value);}
+  catch(err){alert("ذخیره انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+ });
+ $("v-search").addEventListener("input",e=>draw(e.target.value));
+ $("v-rows").addEventListener("click",e=>{
+  const b=e.target.closest("[data-v-status]");if(!b)return;
+  const all=readViolations(),v=all.find(x=>x.id===b.dataset.vStatus);if(!v)return;
+  const next=prompt("وضعیت جدید را دقیقاً وارد کنید: تحت بررسی / مشکوک / تأییدشده",v.status);
+  if(!next)return;
+  if(!["تحت بررسی","مشکوک","تأییدشده"].includes(next)){alert("وضعیت واردشده معتبر نیست.");return;}
+  if(next!=="تأییدشده")v.amount="";
+  v.status=next;v.updatedAt=new Date().toISOString();
+  localStorage.setItem(VIOLATION_KEY,JSON.stringify(all));logMaster("تغییر وضعیت مورد",v.id+" → "+next);draw($("v-search").value);
+ });
+ draw();
+}
+
 function renderAuditModule(){
  const root=$("modulePage").querySelector(".module-placeholder");
  if(!root)return;
@@ -148,7 +201,7 @@ function showPage(key){
  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
  if(key==="dashboard"){$("dashboardPage").classList.add("active");$("pageTitle").textContent="داشبورد مدیریتی";}
  else if(key==="assessment"){$("assessmentPage").classList.add("active");$("pageTitle").textContent="سنجش و ارزیابی چندقلمی";}
- else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
+ else{$("modulePage").classList.add("active");const data=modules[key]||["ماژول",""]; $("moduleTitle").textContent=data[0];$("moduleDescription").textContent=data[1];$("pageTitle").textContent=data[0];if(key==="audit")renderAuditModule();else if(key==="violations")renderViolations();else if(key==="companies"||key==="declarations")renderMasterModule(key);else renderGenericModule(key);}
  $("sidebar").classList.remove("open");window.scrollTo({top:0,behavior:"smooth"});
 }
 $("menuToggle").addEventListener("click",()=>$("sidebar").classList.toggle("open"));

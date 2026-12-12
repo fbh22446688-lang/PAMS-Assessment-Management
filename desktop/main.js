@@ -158,7 +158,7 @@ function registerDatabaseHandlers() {
     if(input.id&&scope!==null&&!existing)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
     requirePermission(event,existing?"assessment.edit":"assessment.create");
     if(typeof input.id!=="string"||input.id.length>80)throw new Error("Invalid assessment id");
-    if(!Array.isArray(input.items)||input.items.length<1||input.items.length>100)throw new Error("Invalid assessment items");
+    if(!Array.isArray(input.items)||input.items.length<1||input.items.length>200)throw new Error("Invalid assessment items");
     if(input.attachments!==undefined&&(!Array.isArray(input.attachments)||input.attachments.length>5))throw new Error("Invalid assessment attachments");
     if(input.attachmentNote!==undefined&&(typeof input.attachmentNote!=="string"||input.attachmentNote.length>5000))throw new Error("Invalid assessment note");
     if(!Array.isArray(input.offenderEmployees) || input.offenderEmployees.length < 1 || input.offenderEmployees.length > 20)throw new Error("حداقل یک و حداکثر بیست کارمند متخلف باید ثبت شود.");

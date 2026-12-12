@@ -172,3 +172,12 @@
 - The caller must provide the approved tax base, rate, quantity/unit and rounding mode. The calculator does not infer or approve any of these.
 - Explicit rounding modes are `exact`, `down`, `up`, and `half_up`; amounts are stored as AFN pul.
 - These primitives are not yet connected to the assessment screen and must not be used for official calculations until the tariff/TC rules and all bases are validated and versioned.
+
+
+## Assessment duty comparison screen
+- The assessment page now includes a comparison workspace for saved assessments and each saved item.
+- Users can enter fee code/name, previously collected amount, approved recalculated amount, approved basis, rate, source reference, and explanation for each fee.
+- The comparison engine groups fee rows by assessment item and calculates undercharged, overcharged, equal, and net differences using integer AFN pul.
+- In Electron, comparison snapshots are stored in SQLite and linked to the saved assessment; in browser mode they are stored locally in browser storage.
+- The result is clearly marked as informational and pending authorized review. It does not create a violation, debt, or payment record.
+- This interface accepts the approved recalculated fee amount as an input; it does not yet auto-derive it from a validated tariff/TC rules database. The approved fee rules and their legal bases must be entered/validated separately before automatic official calculation.

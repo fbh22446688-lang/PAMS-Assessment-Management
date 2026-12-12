@@ -28,6 +28,7 @@ test("login verifies password, records audit, and locks after five failures",()=
   assert.throws(()=>authenticateUser(db,"supervisor","Wrong-PAMS-Password"),/INVALID_CREDENTIALS/);
   const logged=authenticateUser(db,"SUPERVISOR","Correct-PAMS-Password-2026");
   assert.equal(logged.id,user.id);assert.equal(logged.role,"admin");
+  assert.equal(db.prepare("SELECT failed_login_count FROM users WHERE id=?").get(user.id).failed_login_count,0,"successful login resets consecutive failures");
   for(let i=0;i<5;i++) assert.throws(()=>authenticateUser(db,"supervisor","Wrong-PAMS-Password"),i===4?/ACCOUNT_TEMPORARILY_LOCKED/:/INVALID_CREDENTIALS/);
   assert.throws(()=>authenticateUser(db,"supervisor","Correct-PAMS-Password-2026"),/ACCOUNT_TEMPORARILY_LOCKED/);
   const row=db.prepare("SELECT failed_login_count,locked_until FROM users WHERE id=?").get(user.id);

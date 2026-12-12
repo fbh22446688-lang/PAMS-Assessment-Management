@@ -171,8 +171,9 @@ function registerDatabaseHandlers() {
       const row=registerRows[index];
       if(!row||typeof row!=="object"||Array.isArray(row))throw new Error("INVALID_ASSESSMENT_REGISTER_ITEM_"+(index+1));
       for(const [field,max] of [["itemName",250],["goodsDescription",1000],["violationType",160],["paymentConfirmation",500],["remarks",2000]])if(row[field]!==undefined&&(typeof row[field]!=="string"||row[field].length>max))throw new Error("INVALID_ASSESSMENT_REGISTER_ITEM_"+(index+1)+"_"+field.toUpperCase());
-      for(const field of ["writeOffUsd","writeOffAfn"])if(row[field]!==undefined&&row[field]!==""&&(typeof row[field]!=="string"||!/^\\d{1,18}(?:\\.\\d{1,6})?$/.test(row[field])))throw new Error("INVALID_ASSESSMENT_REGISTER_AMOUNT_"+field.toUpperCase());
+      for(const field of ["writeOffUsd","writeOffAfn"])if(row[field]!==undefined&&row[field]!==""&&(typeof row[field]!=="string"||!/^\d{1,18}(?:\.\d{1,6})?$/.test(row[field])))throw new Error("INVALID_ASSESSMENT_REGISTER_AMOUNT_"+field.toUpperCase());
       if(!Array.isArray(row.offenderEmployees)||row.offenderEmployees.length<1||row.offenderEmployees.length>20)throw new Error("INVALID_ASSESSMENT_REGISTER_OFFENDERS");
+      for(const person of row.offenderEmployees){if(!person||typeof person!=="object"||Array.isArray(person))throw new Error("INVALID_ASSESSMENT_REGISTER_OFFENDER");for(const field of ["name","fatherName","personnelNo","management","department"])if(typeof person[field]!=="string"||!person[field].trim()||person[field].length>200)throw new Error("INVALID_ASSESSMENT_REGISTER_OFFENDER");}
     }
     if(!input.assessmentFeeData||typeof input.assessmentFeeData!=="object"||Array.isArray(input.assessmentFeeData))throw new Error("اطلاعات فیس‌ها الزامی است.");
     input.assessmentFeeData=calculateAssessmentFeeData(input.assessmentFeeData);

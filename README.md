@@ -123,3 +123,11 @@
 - A narrow context-isolated preload bridge exposes database readiness/schema status only. The renderer does not receive raw SQL or direct database access.
 - The migration folder is included in the packaged desktop build.
 - **Current scope:** startup, schema migration, and a read-only database status IPC endpoint. Existing browser modules still use their current localStorage paths; their records have not yet been migrated to SQLite. Password hashing, database encryption/key management, and multi-device sync are not yet implemented. This stage must be runtime-tested on the target Electron/Windows build before operational use.
+
+
+## مدیریت شرکت‌ها با SQLite در نسخه دسکتاپ
+- در نسخه Electron، فهرست شرکت‌ها اکنون از جدول `companies` در پایگاه داده محلی SQLite خوانده می‌شود و عملیات ثبت، جستجو، ویرایش و حذف از طریق API محدود preload/IPC انجام می‌گیرد.
+- شماره جواز و TIN دارای محدودیت یکتایی در SQLite هستند؛ حذف شرکتی که اظهارنامه مرتبط در پایگاه داده داشته باشد رد می‌شود.
+- عملیات ثبت، ویرایش و حذف شرکت در جدول رویدادهای حسابرسی محلی ثبت می‌شوند.
+- نسخه مرورگر مستقل همچنان مسیر localStorage قبلی را حفظ می‌کند. اطلاعات شرکت‌های قدیمی مرورگر هنوز به SQLite انتقال خودکار نشده‌اند؛ اظهارنامه‌ها نیز هنوز به SQLite متصل نیستند.
+- گردش کار ساخت ویندوز اکنون پیش از ساخت installer دستور `npm test` را اجرا می‌کند. اجرای واقعی تست‌ها و بسته دسکتاپ باید از GitHub Actions تأیید شود.

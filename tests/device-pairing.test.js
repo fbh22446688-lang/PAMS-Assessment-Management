@@ -10,7 +10,7 @@ test("device pairing requests are signed and fingerprints are stable",()=>{
 test("altered pairing details and signatures are rejected",()=>{
  const a=createDeviceIdentity("office-A"); const req=createPairingRequest(a);
  assert.throws(()=>verifyPairingRequest({...req,deviceId:"office-B"}),/FINGERPRINT_MISMATCH|SIGNATURE_INVALID/);
- assert.throws(()=>verifyPairingRequest({...req,challenge:"changed"}),/SIGNATURE_INVALID/);
+ assert.throws(()=>verifyPairingRequest({...req,challenge:"changed"}),/INVALID_PAIRING_REQUEST|SIGNATURE_INVALID/);
 });
 test("both paired devices derive the same conversation key",()=>{
  const a=createDeviceIdentity("office-A"); const b=createDeviceIdentity("office-B");

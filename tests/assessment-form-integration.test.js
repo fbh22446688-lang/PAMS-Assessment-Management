@@ -88,7 +88,7 @@ test("complete SQLite migration chain adds and persists assessment fee snapshots
   }
 });
 
-test("existing schema version 14 database upgrades to 15 and retains prior assessments",()=>{
+test("existing schema version 14 database upgrades to 17 and retains prior assessments",()=>{
   const folder=fs.mkdtempSync(path.join(os.tmpdir(),"pams-v14-upgrade-"));
   const dbPath=path.join(folder,"pams.sqlite");
   let legacy,upgraded;
@@ -124,7 +124,7 @@ test("existing schema version 14 database upgrades to 15 and retains prior asses
     legacy.close();legacy=null;
     upgraded=databaseApi.initializeDatabase(folder);
     const version=upgraded.prepare("SELECT MAX(version) AS version FROM schema_migrations").get().version;
-    assert.equal(version,16);
+    assert.equal(version,17);
     const oldRecord=upgraded.prepare("SELECT id,items_json,tin FROM pams_assessment_records WHERE id=?").get("legacy-v14-assessment");
     assert.equal(oldRecord.id,"legacy-v14-assessment");
     assert.equal(JSON.parse(oldRecord.items_json)[0].name,"قلم قدیمی");

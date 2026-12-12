@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 9;
+const MIGRATION_VERSION = 10;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -50,6 +50,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 7, "007_device_trust_registry", "007_device_trust_registry.sql");
     applyMigration(db, 8, "008_user_authentication", "008_user_authentication.sql");
     applyMigration(db, 9, "009_user_display_name", "009_user_display_name.sql");
+    applyMigration(db, 10, "010_password_recovery_requests", "010_password_recovery_requests.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -426,6 +427,43 @@ function resetUserPassword(db,targetId,newPassword,actorId) {
     .run(crypto.randomUUID(),actorId,targetId);
   return {userId:targetId,passwordResetAt:now};
 }
+function createPasswordRecoveryRequest(db,input) {
+  const username=String(input?.username||"").trim();
+  try { validateUsername(username); } catch { throw new Error("INVALID_RECOVERY_USERNAME"); }
+  const fields=["fullName","fatherName","personnelNo","management","customsOffice"];
+  const values={};
+  for(const field of fields){
+    const value=String(input?.[field]||"").trim();
+    if(value.length<2||value.length>160) throw new Error("INVALID_RECOVERY_DETAILS");
+    values[field]=value;
+  }
+  const open=db.prepare("SELECT id FROM password_recovery_requests WHERE username=? COLLATE NOCASE AND status IN ('pending','reviewed') LIMIT 1").get(username);
+  if(open) return {id:open.id,alreadyPending:true};
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  db.prepare("INSERT INTO password_recovery_requests (id,username,full_name,father_name,personnel_no,management,customs_office,status,created_at) VALUES (?,?,?,?,?,?,?,'pending',?)")
+    .run(id,username,values.fullName,values.fatherName,values.personnelNo,values.management,values.customsOffice,now);
+  db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,'auth.password_recovery.requested','password_recovery_request',?,'success',?)")
+    .run(crypto.randomUUID(),id,JSON.stringify({username}));
+  return {id,alreadyPending:false};
+}
+function listPasswordRecoveryRequests(db) {
+  return db.prepare("SELECT id,username,full_name AS fullName,father_name AS fatherName,personnel_no AS personnelNo,management,customs_office AS customsOffice,status,created_at AS createdAt,reviewed_at AS reviewedAt,admin_note AS adminNote FROM password_recovery_requests ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'reviewed' THEN 1 ELSE 2 END,created_at DESC").all();
+}
+function updatePasswordRecoveryRequest(db,requestId,status,note,actorId) {
+  requireAdminActor(db,actorId);
+  if(typeof requestId!=="string"||!requestId||!["reviewed","issued","rejected"].includes(status)) throw new Error("INVALID_RECOVERY_STATUS");
+  const current=db.prepare("SELECT id,status FROM password_recovery_requests WHERE id=?").get(requestId);
+  if(!current) throw new Error("RECOVERY_REQUEST_NOT_FOUND");
+  if(current.status==="issued"||current.status==="rejected") throw new Error("RECOVERY_REQUEST_CLOSED");
+  const cleanNote=String(note||"").trim();
+  if(cleanNote.length>500) throw new Error("INVALID_RECOVERY_NOTE");
+  const now=new Date().toISOString();
+  db.prepare("UPDATE password_recovery_requests SET status=?,reviewed_at=?,reviewed_by=?,admin_note=? WHERE id=?")
+    .run(status,now,actorId,cleanNote||null,requestId);
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,?,?,?,'success',?)")
+    .run(crypto.randomUUID(),actorId,"auth.password_recovery."+status,"password_recovery_request",requestId,JSON.stringify({note:cleanNote}));
+  return {id:requestId,status,reviewedAt:now};
+}
 function listUserPermissions(db,userId) {
   return db.prepare("SELECT permission_key FROM user_permissions WHERE user_id=? ORDER BY permission_key").all(userId).map(x=>x.permission_key);
 }
@@ -486,4 +524,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

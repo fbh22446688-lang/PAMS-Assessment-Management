@@ -352,7 +352,7 @@ function createInitialAdmin(db,input) {
 function authenticateUser(db,rawUsername,password) {
   let username;
   try { username=validateUsername(rawUsername); } catch { verifyPassword(typeof password==="string"?password:"",null); throw new Error("INVALID_CREDENTIALS"); }
-  if(typeof password!=="string" || password.length>128 || password.includes("\\u0000")) { verifyPassword("",null); throw new Error("INVALID_CREDENTIALS"); }
+  if(typeof password!=="string" || password.length>128 || password.includes("\u0000")) { verifyPassword("",null); throw new Error("INVALID_CREDENTIALS"); }
   const user=db.prepare("SELECT id,username,password_hash,is_active,role,failed_login_count,locked_until FROM users WHERE username=? COLLATE NOCASE").get(username);
   if(!user) { verifyPassword(password,null); throw new Error("INVALID_CREDENTIALS"); }
   const now=Date.now();

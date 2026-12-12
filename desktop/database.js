@@ -770,4 +770,49 @@ function getMessageAttachment(db,attachmentId,userId) {
 }
 function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+
+function listAssessmentViolationEntries(db, allowedOfficeIds = null) {
+  const assessments = listAssessmentRecords(db, allowedOfficeIds);
+  const toAmount = value => {
+    const normalized = String(value ?? "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d))
+      .replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d))
+      .replace(/[٬،,\s]/g, "").replace(/[٫]/g, ".");
+    const amount = Number(normalized);
+    return Number.isFinite(amount) && amount > 0 ? amount : 0;
+  };
+  const entries = [];
+  for (const assessment of assessments) {
+    const items = Array.isArray(assessment.registerItems) ? assessment.registerItems : [];
+    for (const item of items) {
+      const people = Array.isArray(item.offenderEmployees) && item.offenderEmployees.length
+        ? item.offenderEmployees : (Array.isArray(assessment.offenderEmployees) ? assessment.offenderEmployees : []);
+      const amountAfn = toAmount(item.writeOffAfn);
+      const hasViolation = Boolean(String(item.violationType || "").trim() || people.length || amountAfn > 0);
+      if (!hasViolation) continue;
+      entries.push({
+        assessmentId: assessment.id,
+        caseNo: assessment.caseNo || "",
+        declarationNo: assessment.declarationNo || "",
+        date: assessment.savedAtText || assessment.declarationRegisteredAt || assessment.savedAt || "",
+        companyId: assessment.companyId || "",
+        companyName: assessment.companyName || "",
+        tin: assessment.tin || "",
+        ain: assessment.ain || "",
+        itemNumber: item.itemNumber || 0,
+        itemName: item.itemName || "",
+        violationType: item.violationType || "",
+        amountAfn,
+        offenderEmployees: people.map(person => ({
+          name: String(person.name || ""),
+          fatherName: String(person.fatherName || ""),
+          personnelNo: String(person.personnelNo || ""),
+          management: String(person.management || ""),
+          department: String(person.department || "")
+        }))
+      });
+    }
+  }
+  return entries;
+}
+
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

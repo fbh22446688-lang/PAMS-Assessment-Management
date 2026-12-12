@@ -109,6 +109,7 @@ test("assessment save, history list and detail preserve 200 per-item register ro
     assert.equal(reopened.registerItems[199].remarks,"یادداشت 200");
     assert.equal(reopened.tin,"TIN-1");
     assert.equal(reopened.exitDate,"");
+    assert.equal(Object.hasOwn(reopened,"itemsJson"),false);
   } finally {
     if(db)db.close();
     fs.rmSync(folder,{recursive:true,force:true});

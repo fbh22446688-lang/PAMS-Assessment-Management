@@ -408,9 +408,33 @@ function renderViolations(){
 
 
 const PAYMENT_KEY="pams_payments_v1";
-function readPayments(){try{const v=JSON.parse(localStorage.getItem(PAYMENT_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
+let paymentCache=null,employeeCache=null;
+function readPayments(){if(Array.isArray(paymentCache))return paymentCache;try{const v=JSON.parse(localStorage.getItem(PAYMENT_KEY)||"[]");return Array.isArray(v)?v:[];}catch(e){return [];}}
 function unreportedPayments(){return readPayments().filter(p=>!p.reportedToCenter&&!p.reportedToCenterAt);}
-function refreshUnreportedRevenueDashboard(){
+async function loadPaymentsFromStore(){
+ if(!window.pamsDesktop?.listPayments){paymentCache=readPayments();return paymentCache;}
+ try{
+  if(window.pamsDesktop.importLegacyEmployeePaymentRecords){
+   const legacy=readPayments();
+   if(legacy.length&&desktopUserRole==="admin")await window.pamsDesktop.importLegacyEmployeePaymentRecords({employees:[],payments:legacy});
+  }
+  paymentCache=await window.pamsDesktop.listPayments("all");
+ }catch(error){console.error("SQLite payments load failed",error);throw error;}
+ return paymentCache;
+}
+async function loadEmployeesFromStore(){
+ if(!window.pamsDesktop?.listEmployees){employeeCache=readEmployees();return employeeCache;}
+ try{
+  if(window.pamsDesktop.importLegacyEmployeePaymentRecords){
+   const legacy=readEmployees();
+   if(legacy.length&&desktopUserRole==="admin")await window.pamsDesktop.importLegacyEmployeePaymentRecords({employees:legacy,payments:[]});
+  }
+  employeeCache=await window.pamsDesktop.listEmployees();
+ }catch(error){console.error("SQLite employees load failed",error);throw error;}
+ return employeeCache;
+}
+async function refreshUnreportedRevenueDashboard(){
+ try{await loadPaymentsFromStore();}catch(error){console.warn("Using cached payment list",error);}
  const card=$("unreportedRevenueCard"),amountNode=$("unreportedRevenueAmount"),countNode=$("unreportedRevenueCount"),rowsNode=$("unreportedRevenueRows");
  if(!card||!amountNode||!countNode||!rowsNode)return;
  const rows=unreportedPayments(),total=rows.reduce((sum,p)=>sum+Number(p.amount||0),0);
@@ -418,13 +442,14 @@ function refreshUnreportedRevenueDashboard(){
  countNode.textContent="تعداد پرداخت‌های راپور‌نشده: "+rows.length.toLocaleString("fa-AF");
  rowsNode.innerHTML=rows.slice().reverse().map(p=>'<tr><td>'+escapeHTML(p.companyName||"—")+'</td><td>'+escapeHTML(p.violationTitle||"—")+'</td><td>'+Number(p.amount||0).toLocaleString("fa-AF")+'</td><td>'+escapeHTML(p.date||"—")+'</td><td>'+escapeHTML(p.reference||"—")+'</td></tr>').join("")||'<tr><td colspan="5" class="empty-cell">پرداخت راپور‌نشده‌ای موجود نیست.</td></tr>';
 }
-function renderPayments(){
+async function renderPayments(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="payments";
+ try{await loadPaymentsFromStore();}catch(error){root.innerHTML="<div class=\"notice\">خواندن دفتر پرداخت‌ها از دیتابیس ناموفق بود. لطفاً دوباره وارد سیستم شوید یا با مدیر سیستم تماس بگیرید.</div>";return;}
  const violations=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
  const payments=readPayments();
  const paidFor=id=>payments.filter(p=>p.violationId===id).reduce((n,p)=>n+Number(p.amount),0);
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>ثبت و پیگیری پرداخت‌ها</h3><p>پرداخت‌ها فقط به موارد تأییدشده وصل می‌شوند. راپور‌شدن به مرکز، پرداخت را حذف نمی‌کند و سابقه آن محفوظ می‌ماند.</p></div><span class="tag warning">ثبت محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>ثبت و پیگیری پرداخت‌ها</h3><p>پرداخت‌ها فقط به موارد تأییدشده وصل می‌شوند. راپور‌شدن به مرکز، پرداخت را حذف نمی‌کند و سابقه آن محفوظ می‌ماند.</p></div><span class="tag success">ذخیره در دیتابیس SQLite</span></div>'+
  '<form id="paymentForm"><div class="form-grid"><label>مورد تأییدشده<select id="p-violation"><option value="">انتخاب مورد</option>'+violations.map(v=>'<option value="'+escapeHTML(v.id)+'">'+escapeHTML(v.companyName+' — '+v.type+' — '+v.amount)+'</option>').join("")+'</select></label>'+
  '<label>مبلغ پرداخت<input id="p-amount" type="number" min="0.01" step="any" required placeholder="مبلغ"></label>'+
  '<label>تاریخ پرداخت<input id="p-date" placeholder="مثلاً ۱۴۰۵/۰۹/۲۵"></label><label>مرجع رسید / سند<input id="p-ref" placeholder="شماره رسید یا حواله"></label></div>'+
@@ -432,26 +457,24 @@ function renderPayments(){
  '<div class="panel-title"><div><h3>وضعیت حساب موارد تأییدشده</h3></div></div><div class="table-scroll"><table><thead><tr><th>شرکت</th><th>عنوان مورد</th><th>مبلغ تثبیت‌شده</th><th>پرداخت‌شده</th><th>باقی‌مانده</th><th>وضعیت</th></tr></thead><tbody id="p-balances"></tbody></table></div>'+
  '<div class="panel-title"><div><h3>پرداخت‌های در انتظار راپور به مرکز</h3><p id="p-history-count"></p></div></div><div class="table-scroll"><table><thead><tr><th>شناسه پرداخت</th><th>مورد</th><th>مبلغ</th><th>تاریخ</th><th>مرجع رسید</th><th>عملیات</th></tr></thead><tbody id="p-history"></tbody></table></div>'+
  '<div class="notice">با انتخاب «به مرکز راپور داده شد»، پرداخت از این فهرست خارج می‌شود؛ اما در سوابق محفوظ می‌ماند. مجموع پرداخت‌های راپور‌نشده در کارت داشبورد نمایش داده می‌شود. پرداخت راپور‌شده همچنان در محاسبه مجموع پرداخت‌شده و باقی‌مانده حساب می‌شود.</div>';
- $("paymentForm").addEventListener("submit",e=>{
+ $("paymentForm").addEventListener("submit",async e=>{
   e.preventDefault();if(!requirePermission("payments.create","ثبت پرداخت"))return;const id=$("p-violation").value,v=violations.find(x=>x.id===id),amount=Number($("p-amount").value);
   if(!v){alert("یک مورد تأییدشده را انتخاب کنید.");return;}
   if(!Number.isFinite(amount)||amount<=0){alert("مبلغ پرداخت باید بیشتر از صفر باشد.");return;}
   const remaining=Number(v.amount)-paidFor(id);
   if(amount>remaining){alert("مبلغ پرداخت از باقی‌مانده بیشتر است. باقی‌مانده: "+remaining.toLocaleString());return;}
   const record={id:"PAY-"+Date.now(),violationId:id,companyName:v.companyName,violationTitle:v.type,amount,date:$("p-date").value.trim(),reference:$("p-ref").value.trim(),note:$("p-note").value.trim(),createdAt:new Date().toISOString(),reportedToCenter:false,reportedToCenterAt:null};
-  const all=readPayments();all.push(record);
-  try{localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));logMaster("ثبت پرداخت",record.id+" / "+record.amount);$("paymentForm").reset();draw();refreshUnreportedRevenueDashboard();}
-  catch(err){alert("ذخیره پرداخت انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+  try{if(window.pamsDesktop?.savePayment){await window.pamsDesktop.savePayment(record);paymentCache=await window.pamsDesktop.listPayments("all");}else{const all=readPayments();all.push(record);localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));paymentCache=all;}logMaster("ثبت پرداخت",record.id+" / "+record.amount);$("paymentForm").reset();draw();refreshUnreportedRevenueDashboard();}
+  catch(err){alert("ذخیره پرداخت در دیتابیس انجام نشد: "+(err.message||"خطای نامشخص"));}
  });
- $("p-history").addEventListener("click",e=>{
+ $("p-history").addEventListener("click",async e=>{
   const button=e.target.closest("[data-report-payment]");if(!button)return;
   if(!requirePermission("payments.create","ثبت راپور پرداخت به مرکز"))return;
-  const id=button.dataset.reportPayment,all=readPayments(),record=all.find(p=>p.id===id);
+  const id=button.dataset.reportPayment,record=readPayments().find(p=>p.id===id);
   if(!record||record.reportedToCenter||record.reportedToCenterAt)return;
   if(!confirm("آیا این پرداخت به مرکز راپور داده شده است؟ پس از تأیید، از فهرست پرداخت‌های در انتظار راپور خارج می‌شود؛ سابقه آن حذف نمی‌گردد."))return;
-  record.reportedToCenter=true;record.reportedToCenterAt=new Date().toISOString();
-  try{localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));logMaster("راپور پرداخت به مرکز",record.id+" / "+record.amount);draw();refreshUnreportedRevenueDashboard();}
-  catch(err){alert("ثبت وضعیت راپور انجام نشد؛ معلومات تغییری نکرد.");}
+  try{if(window.pamsDesktop?.reportPaymentToCenter){await window.pamsDesktop.reportPaymentToCenter(id);paymentCache=await window.pamsDesktop.listPayments("all");}else{const all=readPayments().map(p=>p.id===id?{...p,reportedToCenter:true,reportedToCenterAt:new Date().toISOString()}:p);localStorage.setItem(PAYMENT_KEY,JSON.stringify(all));paymentCache=all;}logMaster("راپور پرداخت به مرکز",record.id+" / "+record.amount);draw();refreshUnreportedRevenueDashboard();}
+  catch(err){alert("ثبت وضعیت راپور انجام نشد: "+(err.message||"خطای نامشخص"));}
  });
  function draw(){
   const current=readViolations().filter(v=>v.status==="تأییدشده"&&Number(v.amount)>0);
@@ -670,7 +693,7 @@ initializeGlobalSearch();
 
 
 const EMPLOYEE_KEY="pams_employees_v1";
-function readEmployees(){try{const x=JSON.parse(localStorage.getItem(EMPLOYEE_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return [];}}
+function readEmployees(){if(Array.isArray(employeeCache))return employeeCache;try{const x=JSON.parse(localStorage.getItem(EMPLOYEE_KEY)||"[]");return Array.isArray(x)?x:[];}catch(e){return [];}}
 const EMPLOYEE_PERMISSION_GROUPS=[
  {id:"dashboard",name:"داشبورد",items:[["view","مشاهده داشبورد"],["stats","مشاهده آمار مدیریتی"]]},
  {id:"declarations",name:"اسناد و اظهارنامه‌ها",items:[["view","مشاهده"],["create","ثبت جدید"],["edit","ویرایش"],["delete","حذف"],["approve","تأیید"]]},
@@ -688,11 +711,12 @@ const EMPLOYEE_PERMISSION_GROUPS=[
  {id:"sync",name:"شبکه و همگام‌سازی",items:[["view_peers","مشاهده دستگاه‌های متصل"],["pair_device","جفت‌سازی دستگاه جدید"],["approve_device","تأیید اتصال دستگاه"],["sync_receive","دریافت تغییرات همگام‌شده"],["sync_send","ارسال تغییرات همگام‌شده"],["resolve_conflict","حل تعارض اطلاعات"],["manage_backup","مدیریت نسخه‌های پشتیبان"]]},
  {id:"settings",name:"تنظیمات سیستم",items:[["view","مشاهده تنظیمات"],["general","تغییر تنظیمات عمومی"],["units","مدیریت واحدها و گمرک‌ها"],["formulas","تغییر ضرایب و فرمول‌های مصوب"]]}
 ];
-function renderEmployees(){
+async function renderEmployees(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="employees";
+ try{await loadEmployeesFromStore();}catch(error){root.innerHTML="<div class=\"notice\">خواندن دفتر کارمندان از دیتابیس ناموفق بود. لطفاً دوباره وارد سیستم شوید یا با مدیر سیستم تماس بگیرید.</div>";return;}
  const rows=readEmployees();
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
- root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag warning">ذخیره محلی</span></div>'+
+ root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag success">ذخیره در دیتابیس SQLite</span></div>'+
  '<form id="employeeForm"><div class="form-grid">'+
  '<label>نام و تخلص<input id="e-name" required placeholder="نام کامل کارمند"></label>'+
  '<label>شماره پرسونل / ID<input id="e-code" required placeholder="شماره یکتای کارمند"></label>'+
@@ -709,7 +733,7 @@ function renderEmployees(){
  '<div class="assessment-actions"><button class="primary-btn" type="submit" id="e-save">ثبت کارمند</button><button class="outline-btn" type="button" id="e-cancel" hidden>لغو ویرایش</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست کارمندان</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="e-search" placeholder="جستجو بر اساس نام، شماره یا واحد"></div>'+
  '<div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>شماره پرسونل</th><th>واحد کاری</th><th>وظیفه</th><th>صلاحیت‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="e-rows"></tbody></table></div>'+
- '<div class="notice">صلاحیت‌ها در این نسخه در حافظه همین مرورگر ذخیره می‌شوند و فعلاً فقط برای مدیریت و نمایش تنظیمات‌اند. برای جلوگیری واقعی از دسترسی غیرمجاز، باید ورود کاربران و کنترول صلاحیت‌ها در سرور و پایگاه داده مرکزی پیاده‌سازی شود.</div>';
+ '<div class="notice">مشخصات و تنظیمات صلاحیت این دفتر در دیتابیس محلی SQLite ذخیره می‌شود. صلاحیت‌های این فهرست هنوز به حساب‌های ورود کاربران متصل نشده‌اند؛ کنترول واقعی ورود از طریق حساب‌ها و مجوزهای امنیتی برنامه انجام می‌شود.</div>';
  let editing=null;
  const form=$("employeeForm");
  const selectedPermissions=()=>Array.from(root.querySelectorAll(".e-permission:checked")).map(x=>x.value);
@@ -723,22 +747,22 @@ function renderEmployees(){
   const list=readEmployees().filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
   $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+((x.permissions||[]).length)+' مورد</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش / صلاحیت‌ها</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
   root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-scope").value=x.scope||"assigned";$("e-customs").value=x.customs||"";setPermissions(x.permissions||[]);$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
-  root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",()=>{if(!requirePermission("employees.deactivate","تغییر وضعیت کارمند"))return;const all=readEmployees(),x=all.find(v=>v.id===b.dataset.eToggle);if(!x)return;x.status=x.status==="فعال"?"غیرفعال":"فعال";localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster("تغییر وضعیت کارمند",x.code+" / "+x.status);draw($("e-search").value);}));
+  root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",async()=>{if(!requirePermission("employees.deactivate","تغییر وضعیت کارمند"))return;const x=readEmployees().find(v=>v.id===b.dataset.eToggle);if(!x)return;const isActive=x.status!=="فعال";try{if(window.pamsDesktop?.setEmployeeActive){await window.pamsDesktop.setEmployeeActive({id:x.id,isActive});employeeCache=await window.pamsDesktop.listEmployees();}else{employeeCache=readEmployees().map(v=>v.id===x.id?{...v,status:isActive?"فعال":"غیرفعال"}:v);localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(employeeCache));}logMaster("تغییر وضعیت کارمند",x.code+" / "+(isActive?"فعال":"غیرفعال"));draw($("e-search").value);refreshOperatorControl();}catch(err){alert("تغییر وضعیت کارمند انجام نشد: "+(err.message||"خطای نامشخص"));}}));
  }
  function reset(){form.reset();editing=null;setPermissions([]);$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
  $("e-cancel").addEventListener("click",reset);
- form.addEventListener("submit",e=>{
+ form.addEventListener("submit",async e=>{
   e.preventDefault();
   if(!requirePermission(editing?"employees.edit":"employees.create",editing?"ویرایش کارمند":"ثبت کارمند"))return;
   const all=readEmployees(),code=$("e-code").value.trim();
-  if(all.some(x=>x.code.toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}
+  if(all.some(x=>String(x.code).toLowerCase()===code.toLowerCase()&&x.id!==editing)){alert("این شماره پرسونل قبلاً ثبت شده است.");return;}
   const previous=editing?all.find(x=>x.id===editing):null;
   const nextPermissions=selectedPermissions();
   if(JSON.stringify(nextPermissions.slice().sort())!==JSON.stringify((previous?.permissions||[]).slice().sort())&&!requirePermission("employees.permissions","تغییر صلاحیت‌های کارمند"))return;
-  const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:selectedPermissions(),scope:$("e-scope").value,customs:$("e-customs").value.trim(),updatedAt:new Date().toISOString()};
-  if(editing){const i=all.findIndex(x=>x.id===editing);if(i>=0)all[i]=item;}else{item.createdAt=item.updatedAt;all.push(item);}
-  try{localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(all));logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);refreshOperatorControl();}
-  catch(err){alert("ذخیره کارمند انجام نشد؛ فضای مرورگر را بررسی کنید.");}
+  const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:nextPermissions,scope:$("e-scope").value,customs:$("e-customs").value.trim(),updatedAt:new Date().toISOString()};
+  if(!editing)item.createdAt=item.updatedAt;
+  try{if(window.pamsDesktop?.saveEmployee){await window.pamsDesktop.saveEmployee(item);employeeCache=await window.pamsDesktop.listEmployees();}else{const next=editing?all.map(x=>x.id===editing?item:x):[...all,item];localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(next));employeeCache=next;}logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);refreshOperatorControl();}
+  catch(err){alert("ذخیره کارمند در دیتابیس انجام نشد: "+(err.message||"خطای نامشخص"));}
  });
  $("e-search").addEventListener("input",e=>draw(e.target.value));draw();syncGroupChecks();
  renderEmployeeOffenderReport();

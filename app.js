@@ -714,6 +714,8 @@ async function renderEmployees(){
  const root=$("modulePage").querySelector(".module-placeholder");if(!root)return;root.dataset.module="employees";
  try{await loadEmployeesFromStore();}catch(error){root.innerHTML="<div class=\"notice\">خواندن دفتر کارمندان از دیتابیس ناموفق بود. لطفاً دوباره وارد سیستم شوید یا با مدیر سیستم تماس بگیرید.</div>";return;}
  const rows=readEmployees();
+ let linkedAccounts=[];
+ if(desktopUserRole==="admin"&&window.pamsDesktop?.listUsers){try{linkedAccounts=(await window.pamsDesktop.listUsers()).filter(user=>user.role!=="admin"&&user.isActive);}catch(error){console.warn("Login accounts could not be loaded for employee linking",error);}}
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag success">ذخیره در دیتابیس SQLite</span></div>'+
  '<form id="employeeForm"><div class="form-grid">'+
@@ -724,6 +726,7 @@ async function renderEmployees(){
  '<label>شماره تماس<input id="e-phone" type="tel" placeholder="اختیاری"></label>'+
  '<label>وضعیت فعالیت<select id="e-status"><option>فعال</option><option>غیرفعال</option></select></label>'+
  '<label>محدوده دسترسی<select id="e-scope"><option value="assigned">فقط پرونده‌های تخصیص‌یافته</option><option value="one">یک گمرک مشخص</option><option value="selected">چند گمرک انتخابی</option><option value="all">تمام گمرک‌ها</option></select></label>'+
+ (desktopUserRole==="admin" ? '<label>اتصال به حساب ورود کارمند<select id="e-linked-user"><option value="">بدون اتصال به حساب ورود</option>'+linkedAccounts.map(user=>'<option value="'+escapeHTML(user.id)+'">'+escapeHTML(user.displayName+" ("+user.username+")")+'</option>').join("")+'</select></label>' : '')+
  '<label>نام گمرک / گمرک‌های مجاز<input id="e-customs" placeholder="برای یک یا چند گمرک، نام‌ها را با ویرگول جدا کنید"></label>'+
  '</div>'+
  '<div class="permission-toolbar"><h3>تعیین صلاحیت‌ها</h3><button type="button" class="outline-btn" id="e-all-perms">دادن تمام صلاحیت‌ها</button><button type="button" class="text-btn" id="e-no-perms">حذف تمام صلاحیت‌ها</button></div>'+
@@ -732,7 +735,7 @@ async function renderEmployees(){
  '<div class="assessment-actions"><button class="primary-btn" type="submit" id="e-save">ثبت کارمند</button><button class="outline-btn" type="button" id="e-cancel" hidden>لغو ویرایش</button></div></form>'+
  '<div class="panel-title"><div><h3>فهرست کارمندان</h3><p>تعداد: '+rows.length+'</p></div><input class="search-input" id="e-search" placeholder="جستجو بر اساس نام، شماره یا واحد"></div>'+
  '<div class="table-scroll"><table><thead><tr><th>نام کارمند</th><th>شماره پرسونل</th><th>واحد کاری</th><th>وظیفه</th><th>صلاحیت‌ها</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="e-rows"></tbody></table></div>'+
- '<div class="notice">مشخصات و تنظیمات صلاحیت این دفتر در دیتابیس محلی SQLite ذخیره می‌شود. صلاحیت‌های این فهرست هنوز به حساب‌های ورود کاربران متصل نشده‌اند؛ کنترول واقعی ورود از طریق حساب‌ها و مجوزهای امنیتی برنامه انجام می‌شود.</div>';
+ '<div class="notice">مشخصات و تنظیمات در SQLite ذخیره می‌شود. با اتصال کارمند به حساب ورود، همین صلاحیت‌ها به شکل واقعی روی حساب کاربری اعمال می‌شوند. قطع اتصال، صلاحیت‌های قبلی حساب را خودکار حذف نمی‌کند؛ آن‌ها را در مدیریت کاربران بررسی کنید.</div>';
  let editing=null;
  const form=$("employeeForm");
  const selectedPermissions=()=>Array.from(root.querySelectorAll(".e-permission:checked")).map(x=>x.value);
@@ -741,11 +744,12 @@ async function renderEmployees(){
  root.querySelectorAll(".e-permission").forEach(x=>x.addEventListener("change",syncGroupChecks));
  root.querySelectorAll("[data-perm-select-group]").forEach(x=>x.addEventListener("change",()=>{root.querySelectorAll('[data-perm-group="'+x.dataset.permSelectGroup+'"] .e-permission').forEach(b=>b.checked=x.checked);syncGroupChecks();}));
  $("e-all-perms").addEventListener("click",()=>{root.querySelectorAll(".e-permission").forEach(x=>x.checked=true);syncGroupChecks();});
+ if($("e-linked-user"))$("e-linked-user").addEventListener("change",()=>{const user=linkedAccounts.find(item=>item.id===$("e-linked-user").value);if(user)setPermissions(user.permissions||[]);});
  $("e-no-perms").addEventListener("click",()=>setPermissions([]));
  function draw(q=""){
   const list=readEmployees().filter(x=>JSON.stringify(x).toLowerCase().includes(q.toLowerCase()));
   $("e-rows").innerHTML=list.map(x=>'<tr><td>'+escapeHTML(x.name)+'</td><td>'+escapeHTML(x.code)+'</td><td>'+escapeHTML(x.unit)+'</td><td>'+escapeHTML(x.role||"—")+'</td><td>'+((x.permissions||[]).length)+' مورد</td><td><span class="tag '+(x.status==="فعال"?"success":"info")+'">'+escapeHTML(x.status)+'</span></td><td><button class="text-btn" data-e-edit="'+escapeHTML(x.id)+'">ویرایش / صلاحیت‌ها</button><button class="text-btn" data-e-toggle="'+escapeHTML(x.id)+'">'+(x.status==="فعال"?"غیرفعال‌سازی":"فعال‌سازی")+'</button></td></tr>').join("")||'<tr><td colspan="7" class="empty-cell">کارمندی ثبت نشده است.</td></tr>';
-  root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-scope").value=x.scope||"assigned";$("e-customs").value=x.customs||"";setPermissions(x.permissions||[]);$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
+  root.querySelectorAll("[data-e-edit]").forEach(b=>b.addEventListener("click",()=>{const x=readEmployees().find(v=>v.id===b.dataset.eEdit);if(!x)return;editing=x.id;$("e-name").value=x.name;$("e-code").value=x.code;$("e-unit").value=x.unit;$("e-role").value=x.role||"";$("e-phone").value=x.phone||"";$("e-status").value=x.status;$("e-scope").value=x.scope||"assigned";$("e-customs").value=x.customs||"";if($("e-linked-user"))$("e-linked-user").value=x.linkedUserId||"";setPermissions(x.permissions||[]);$("e-save").textContent="ذخیره تغییرات";$("e-cancel").hidden=false;form.scrollIntoView({behavior:"smooth",block:"start"});}));
   root.querySelectorAll("[data-e-toggle]").forEach(b=>b.addEventListener("click",async()=>{if(!requirePermission("employees.deactivate","تغییر وضعیت کارمند"))return;const x=readEmployees().find(v=>v.id===b.dataset.eToggle);if(!x)return;const isActive=x.status!=="فعال";try{if(window.pamsDesktop?.setEmployeeActive){await window.pamsDesktop.setEmployeeActive({id:x.id,isActive});employeeCache=await window.pamsDesktop.listEmployees();}else{employeeCache=readEmployees().map(v=>v.id===x.id?{...v,status:isActive?"فعال":"غیرفعال"}:v);localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(employeeCache));}logMaster("تغییر وضعیت کارمند",x.code+" / "+(isActive?"فعال":"غیرفعال"));draw($("e-search").value);refreshOperatorControl();}catch(err){alert("تغییر وضعیت کارمند انجام نشد: "+(err.message||"خطای نامشخص"));}}));
  }
  function reset(){form.reset();editing=null;setPermissions([]);$("e-save").textContent="ثبت کارمند";$("e-cancel").hidden=true;}
@@ -758,7 +762,7 @@ async function renderEmployees(){
   const previous=editing?all.find(x=>x.id===editing):null;
   const nextPermissions=selectedPermissions();
   if(JSON.stringify(nextPermissions.slice().sort())!==JSON.stringify((previous?.permissions||[]).slice().sort())&&!requirePermission("employees.permissions","تغییر صلاحیت‌های کارمند"))return;
-  const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:nextPermissions,scope:$("e-scope").value,customs:$("e-customs").value.trim(),updatedAt:new Date().toISOString()};
+  const item={...(previous||{}),id:editing||"EMP-"+Date.now(),name:$("e-name").value.trim(),code,unit:$("e-unit").value.trim(),role:$("e-role").value.trim(),phone:$("e-phone").value.trim(),status:$("e-status").value,permissions:nextPermissions,scope:$("e-scope").value,customs:$("e-customs").value.trim(),linkedUserId:$("e-linked-user")?($("e-linked-user").value||null):(previous?.linkedUserId||null),updatedAt:new Date().toISOString()};
   if(!editing)item.createdAt=item.updatedAt;
   try{if(window.pamsDesktop?.saveEmployee){await window.pamsDesktop.saveEmployee(item);employeeCache=await window.pamsDesktop.listEmployees();}else{const next=editing?all.map(x=>x.id===editing?item:x):[...all,item];localStorage.setItem(EMPLOYEE_KEY,JSON.stringify(next));employeeCache=next;}logMaster(editing?"ویرایش کارمند و صلاحیت‌ها":"ثبت کارمند و صلاحیت‌ها",item.code+" / "+item.name+" / "+item.permissions.length+" صلاحیت");reset();draw($("e-search").value);refreshOperatorControl();}
   catch(err){alert("ذخیره کارمند در دیتابیس انجام نشد: "+(err.message||"خطای نامشخص"));}

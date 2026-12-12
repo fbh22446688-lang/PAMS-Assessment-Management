@@ -869,7 +869,10 @@ async function renderArchive(){
  catch(err){body.innerHTML='<tr><td colspan="16" class="empty-cell">خواندن تاریخچه سنجش از پایگاه داده انجام نشد.</td></tr>';console.error(err);return;}
  const renderOffenders=people=>(Array.isArray(people)?people:[]).map(p=>[p.name,p.fatherName,p.personnelNo,p.management,p.department].filter(Boolean).join("، ")).join(" | ")||"—";
  body.innerHTML=records.length?records.map(r=>{
-  const items=Array.isArray(r.registerItems)&&r.registerItems.length?r.registerItems:(Array.isArray(r.itemRegisterRows)&&r.itemRegisterRows.length?r.itemRegisterRows:(Array.isArray(r.items)?r.items:[]).map((item,index)=>({itemNumber:index+1,itemName:item.name,goodsDescription:item.goodsDescription||item.name,violationType:item.violationType,offenderEmployees:(Array.isArray(item.offenderIndexes)?item.offenderIndexes:r.offenderEmployees?.map((_,i)=>i)||[]).map(i=>r.offenderEmployees?.[i]).filter(Boolean),writeOffUsd:item.writeOffUsd,writeOffAfn:item.writeOffAfn,paymentConfirmation:item.paymentConfirmation,remarks:item.remarks||item.note}))));
+  const legacyItems=Array.isArray(r.items)?r.items:[];
+  const items=Array.isArray(r.registerItems)&&r.registerItems.length?r.registerItems:
+   Array.isArray(r.itemRegisterRows)&&r.itemRegisterRows.length?r.itemRegisterRows:
+   legacyItems.map((item,index)=>({itemNumber:index+1,itemName:item.name,goodsDescription:item.goodsDescription||item.name,violationType:item.violationType,offenderEmployees:(Array.isArray(item.offenderIndexes)?item.offenderIndexes:(r.offenderEmployees||[]).map((_,i)=>i)).map(i=>(r.offenderEmployees||[])[i]).filter(Boolean),writeOffUsd:item.writeOffUsd,writeOffAfn:item.writeOffAfn,paymentConfirmation:item.paymentConfirmation,remarks:item.remarks||item.note}));
   const rows=items.length?items:[{}];
   return rows.map((item,index)=>{
    const parent=index===0?'<td rowspan="'+rows.length+'">'+escapeHTML(r.caseNo||r.id||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.companyName||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.tin||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.ain||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.declarationRegisteredAt||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.t1RegisteredAt||"—")+'</td><td rowspan="'+rows.length+'">'+escapeHTML(r.exitDate||"—")+'</td>':"";

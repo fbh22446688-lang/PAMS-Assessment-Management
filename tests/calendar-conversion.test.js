@@ -9,7 +9,7 @@ const end = appSource.indexOf("function pamsDateInputValue", start);
 assert.ok(start >= 0 && end > start, "calendar conversion functions must remain available");
 
 const calendarSource = appSource.slice(start, end) + "\nthis.calendar = { pamsDateParts, pamsJalaliToGregorian, pamsToAsciiDigits };";
-const context = { Intl, Date, Number, String };
+const context = { Intl, Date, Number, String, localStorage: { getItem: () => null } };
 vm.createContext(context);
 vm.runInContext(calendarSource, context);
 const { pamsDateParts, pamsJalaliToGregorian, pamsToAsciiDigits } = context.calendar;

@@ -70,8 +70,8 @@ test("assessment records can link to existing declarations and companies without
  assert.match(database,/declaration_id/);
  assert.match(migration,/REFERENCES declarations\(id\)/);
  assert.match(migration,/REFERENCES companies\(id\)/);
- assert.match(app,/مرتبط به اظهارنامه و شرکت/);
- assert.match(app,/بدون پیوند/);
+ assert.match(database,/CASE WHEN r\.declaration_id IS NOT NULL THEN 'linked'/);
+ assert.match(database,/linkStatus/);
 });
 
 test("desktop declarations are managed in SQLite with protected references",()=>{

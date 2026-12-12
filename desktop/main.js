@@ -1,16 +1,28 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, getAuthStatus, createInitialAdmin, authenticateUser } = require("./database");
+const { createSession, getSession, destroySession } = require("../domain/auth-session");
 
 let database;
+const sessions = new Map();
+function assertLocalMainFrame(event) {
+  const url=event?.senderFrame?.url||"";
+  if(!url.startsWith("file://") || !url.includes("index.html")) throw new Error("UNTRUSTED_RENDERER");
+}
+function requireSession(event) {
+  assertLocalMainFrame(event);
+  const session=getSession(sessions,event.sender.id);
+  if(!session) throw new Error("AUTHENTICATION_REQUIRED");
+  return session;
+}
 
 function registerDatabaseHandlers() {
   ipcMain.handle("pams:database-status", () => getDatabaseStatus(database));
-  ipcMain.handle("pams:companies:list", (_event, search) => {
+  ipcMain.handle("pams:companies:list", (event, search) => {\n    requireSession(event);
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listCompanies(database, search);
   });
-  ipcMain.handle("pams:companies:save", (_event, input) => {
+  ipcMain.handle("pams:companies:save", (event, input) => {\n    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid company");
     for (const field of ["name","license","tin","phone","address"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 250)) throw new Error("Invalid company field");
@@ -20,16 +32,16 @@ function registerDatabaseHandlers() {
     if(!company.name) throw new Error("نام شرکت الزامی است.");
     return saveCompany(database,company);
   });
-  ipcMain.handle("pams:companies:delete", (_event,id) => {
+  ipcMain.handle("pams:companies:delete", (event,id) => {\n    requireSession(event);
     if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
     return deleteCompany(database,id);
   });
 
-  ipcMain.handle("pams:declarations:list", (_event, search) => {
+  ipcMain.handle("pams:declarations:list", (event, search) => {\n    requireSession(event);
     if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
     return listDeclarations(database, search);
   });
-  ipcMain.handle("pams:declarations:save", (_event, input) => {
+  ipcMain.handle("pams:declarations:save", (event, input) => {\n    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid declaration");
     for (const field of ["number","companyId","customs","date","status","note"]) {
       if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 500)) throw new Error("Invalid declaration field");
@@ -45,11 +57,11 @@ function registerDatabaseHandlers() {
     if (!declaration.companyId) throw new Error("انتخاب شرکت الزامی است.");
     return saveDeclaration(database, declaration);
   });
-  ipcMain.handle("pams:declarations:delete", (_event, id) => {
+  ipcMain.handle("pams:declarations:delete", (event, id) => {\n    requireSession(event);
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid declaration id");
     return deleteDeclaration(database, id);
   });
-  ipcMain.handle("pams:assessments:save", (_event, input) => {
+  ipcMain.handle("pams:assessments:save", (event, input) => {\n    requireSession(event);
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid assessment");
     if (typeof input.id !== "string" || input.id.length > 80) throw new Error("Invalid assessment id");
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("Invalid assessment items");
@@ -59,11 +71,11 @@ function registerDatabaseHandlers() {
     for (const employee of input.offenderEmployees) { if (!employee || typeof employee !== "object" || Array.isArray(employee)) throw new Error("مشخصات کارمند متخلف نامعتبر است."); for (const field of ["name","fatherName","personnelNo","management","department"]) if (typeof employee[field] !== "string" || !employee[field].trim() || employee[field].length > 200) throw new Error("مشخصات کارمند متخلف ناقص یا نامعتبر است."); }
     return saveAssessmentRecord(database, input);
   });
-  ipcMain.handle("pams:assessments:list", () => listAssessmentRecords(database));
-  ipcMain.handle("pams:search:all", (_event, filters) => { if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
-  ipcMain.handle("pams:duty-comparisons:save", (_event, input) => saveDutyComparisonSnapshot(database, input));
-  ipcMain.handle("pams:duty-comparisons:list", (_event, assessmentId) => listDutyComparisonSnapshots(database, assessmentId));
-  ipcMain.handle("pams:assessments:get", (_event, id) => {
+  ipcMain.handle("pams:assessments:list", (event) => { requireSession(event); return listAssessmentRecords(database); });
+  ipcMain.handle("pams:search:all", (event, filters) => { requireSession(event); if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
+  ipcMain.handle("pams:duty-comparisons:save", (event, input) => { requireSession(event); return saveDutyComparisonSnapshot(database, input); });
+  ipcMain.handle("pams:duty-comparisons:list", (event, assessmentId) => { requireSession(event); return listDutyComparisonSnapshots(database, assessmentId); });
+  ipcMain.handle("pams:assessments:get", (event, id) => {\n    requireSession(event);
     if (typeof id !== "string" || id.length > 80) throw new Error("Invalid assessment id");
     return getAssessmentRecord(database, id);
   });
@@ -89,6 +101,9 @@ function createWindow() {
 
   win.once("ready-to-show", () => win.show());
   win.loadFile(path.join(__dirname, "..", "index.html"));
+
+  win.webContents.on("did-start-navigation", (_event, _url, _isInPlace, isMainFrame) => { if(isMainFrame) destroySession(sessions,win.webContents.id); });
+  win.webContents.on("destroyed", () => destroySession(sessions,win.webContents.id));
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("https://") || url.startsWith("http://")) {

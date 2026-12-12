@@ -80,7 +80,7 @@ function registerDatabaseHandlers() {
     let destination=path.resolve(choice.filePath);
     if(path.extname(destination).toLowerCase()!==".sqlite")destination+=".sqlite";
     const activeDatabasePath=path.join(app.getPath("userData"),"pams.sqlite");
-    const canonicalDestination=path.join(fs.realpathSync(path.dirname(destination)),path.basename(destination));
+    const canonicalDestination=fs.existsSync(destination)?fs.realpathSync(destination):path.join(fs.realpathSync(path.dirname(destination)),path.basename(destination));
     const canonicalActive=fs.realpathSync(activeDatabasePath);
     const destinationKey=process.platform==="win32"?canonicalDestination.toLowerCase():canonicalDestination;
     const activeKey=process.platform==="win32"?canonicalActive.toLowerCase():canonicalActive;

@@ -186,3 +186,9 @@ body.dark .assessment-employee-section{background:#2a261c;border-color:#66512a}
 .user-permission-card{width:min(100%,1000px);max-height:90vh;overflow:auto;padding:22px;border-radius:16px;background:var(--surface);color:var(--text);box-shadow:0 20px 70px rgba(0,0,0,.28)}
 .user-permission-card>.panel-title{position:sticky;top:-22px;background:var(--surface);padding:8px 0;z-index:1}
 .user-permission-card .permission-groups{max-height:65vh;overflow:auto}
+
+.auth-forgot{display:block;margin:12px auto 0;color:#0f766e;text-align:center}
+#forgotPasswordForm{margin-top:14px}
+#forgotPasswordForm h2{margin:0;font-size:18px}
+#forgotPasswordForm .auth-hint{line-height:1.8}
+#forgotPasswordBack{justify-self:center}

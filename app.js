@@ -715,7 +715,7 @@ async function renderEmployees(){
  try{await loadEmployeesFromStore();}catch(error){root.innerHTML="<div class=\"notice\">خواندن دفتر کارمندان از دیتابیس ناموفق بود. لطفاً دوباره وارد سیستم شوید یا با مدیر سیستم تماس بگیرید.</div>";return;}
  const rows=readEmployees();
  let linkedAccounts=[];
- if(desktopUserRole==="admin"&&window.pamsDesktop?.listUsers){try{linkedAccounts=(await window.pamsDesktop.listUsers()).filter(user=>user.role!=="admin"&&user.isActive);}catch(error){console.warn("Login accounts could not be loaded for employee linking",error);}}
+ if(desktopUserRole==="admin"&&window.pamsDesktop?.listUsers){try{linkedAccounts=(await window.pamsDesktop.listUsers()).filter(user=>user.role!=="admin");}catch(error){console.warn("Login accounts could not be loaded for employee linking",error);}}
  root.className="panel module-placeholder master-module";root.style.maxWidth="none";root.style.textAlign="right";root.style.padding="22px";
  root.innerHTML='<div class="panel-title"><div><h3>مدیریت کارمندان و صلاحیت‌ها</h3><p>برای هر کارمند می‌توان یک، چند یا تمام صلاحیت‌ها را جداگانه فعال یا غیرفعال کرد.</p></div><span class="tag success">ذخیره در دیتابیس SQLite</span></div>'+
  '<form id="employeeForm"><div class="form-grid">'+
@@ -726,7 +726,7 @@ async function renderEmployees(){
  '<label>شماره تماس<input id="e-phone" type="tel" placeholder="اختیاری"></label>'+
  '<label>وضعیت فعالیت<select id="e-status"><option>فعال</option><option>غیرفعال</option></select></label>'+
  '<label>محدوده دسترسی<select id="e-scope"><option value="assigned">فقط پرونده‌های تخصیص‌یافته</option><option value="one">یک گمرک مشخص</option><option value="selected">چند گمرک انتخابی</option><option value="all">تمام گمرک‌ها</option></select></label>'+
- (desktopUserRole==="admin" ? '<label>اتصال به حساب ورود کارمند<select id="e-linked-user"><option value="">بدون اتصال به حساب ورود</option>'+linkedAccounts.map(user=>'<option value="'+escapeHTML(user.id)+'">'+escapeHTML(user.displayName+" ("+user.username+")")+'</option>').join("")+'</select></label>' : '')+
+ (desktopUserRole==="admin" ? '<label>اتصال به حساب ورود کارمند<select id="e-linked-user"><option value="">بدون اتصال به حساب ورود</option>'+linkedAccounts.map(user=>'<option value="'+escapeHTML(user.id)+'">'+escapeHTML(user.displayName+" ("+user.username+")"+(user.isActive?"":" — غیرفعال"))+'</option>').join("")+'</select></label>' : '')+
  '<label>نام گمرک / گمرک‌های مجاز<input id="e-customs" placeholder="برای یک یا چند گمرک، نام‌ها را با ویرگول جدا کنید"></label>'+
  '</div>'+
  '<div class="permission-toolbar"><h3>تعیین صلاحیت‌ها</h3><button type="button" class="outline-btn" id="e-all-perms">دادن تمام صلاحیت‌ها</button><button type="button" class="text-btn" id="e-no-perms">حذف تمام صلاحیت‌ها</button></div>'+

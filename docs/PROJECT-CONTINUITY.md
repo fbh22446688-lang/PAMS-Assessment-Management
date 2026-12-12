@@ -363,3 +363,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - The assessment form, finalized assessment register, company offender report search, and report data now use the single field «نمبر ثبت اظهارنامه» (the existing declaration number) wherever the old AIN identifier was previously shown.
 - TIN remains a separate tax-identification field and is not renamed.
 - The legacy SQLite `ain` column from migration 015 is retained only for backward compatibility with existing database files; the current UI, save flow, report queries, and new assessment records no longer capture, display, or use it.
+
+
+## رابط گفتگو با همکاران
+- نام ماژول و عنوان ناوبری به «گفتگو با همکاران» تغییر کرد.
+- نوار بالایی شامل انتخاب حالت حضور چهاررنگ (آماده/سبز، مشغول/سرخ، در جلسه/زرد، بیرون از دفتر/فولادی)، کلید بی‌صدا/فعال‌سازی صدا و خروج از صفحه گفتگو است.
+- سه زبانه «گفتگوها»، «آنلاین» و «اطلاعیه» افزوده شد. تنظیم حالت حضور و بی‌صدا بودن فعلاً در همین دستگاه ذخیره می‌شود؛ وضعیت آنلاین زنده همکاران و توزیع اطلاعیه‌ها تا تکمیل همگام‌سازی شبکه‌ای فعال نیست.

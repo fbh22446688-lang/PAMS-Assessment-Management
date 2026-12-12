@@ -512,6 +512,25 @@ $("assessmentAttachments").addEventListener("change",e=>addAssessmentFiles(e.tar
 $("assessmentCamera").addEventListener("change",e=>addAssessmentFiles(e.target.files,e.target));
 $("assessmentAttachmentNote").addEventListener("input",()=>{assessmentAttachmentNote=$("assessmentAttachmentNote").value;persistDraft();});
 
+async function loadAssessmentDeclarationPicker(){
+ const label=$("assessmentDeclarationPickerLabel"),select=$("assessmentDeclarationPicker");
+ if(!label||!select||!window.pamsDesktop?.listDeclarations)return;
+ label.hidden=false;$("declarationNo").readOnly=true;$("companyName").readOnly=true;
+ try{
+  const rows=await window.pamsDesktop.listDeclarations("");
+  select.innerHTML='<option value="">انتخاب اظهارنامه از فهرست</option>'+rows.map(d=>'<option value="'+escapeHTML(d.id)+'">'+escapeHTML(d.number)+' — '+escapeHTML(d.companyName)+'</option>').join("");
+  const prior=rows.find(d=>d.number=== $("declarationNo").value.trim());
+  if(prior){select.value=prior.id;$("declarationNo").value=prior.number;$("companyName").value=prior.companyName;}
+  else{$("declarationNo").value="";$("companyName").value="";}
+  select.addEventListener("change",()=>{
+   const chosen=rows.find(d=>d.id===select.value);
+   $("declarationNo").value=chosen?.number||"";$("companyName").value=chosen?.companyName||"";
+   persistDraft();
+  });
+  if(!rows.length)select.innerHTML='<option value="">ابتدا در بخش اظهارنامه‌ها یک اظهارنامه ثبت کنید</option>';
+ }catch(error){select.innerHTML='<option value="">بارگذاری اظهارنامه‌ها ناموفق بود</option>';console.error(error);}
+}
+
 function readArchive(){
  try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}
  catch(err){console.warn("PAMS archive read failed",err);return [];}
@@ -550,6 +569,7 @@ $("assessmentEvidenceModal")?.addEventListener("click",e=>{if(e.target.id==="ass
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("assessmentEvidenceModal"))$("assessmentEvidenceModal").hidden=true;});
 $("finishAssessment").addEventListener("click",async()=>{
  if(!requirePermission("assessment.finalize","نهایی‌سازی سنجش"))return;
+ if(window.pamsDesktop?.listDeclarations&&(!$("assessmentDeclarationPicker")?.value||!$("declarationNo").value.trim())){alert("در نسخه دسکتاپ، ابتدا یک اظهارنامه ثبت‌شده را از فهرست انتخاب کنید.");$("assessmentDeclarationPicker")?.focus();return;}
  assessmentAttachmentNote=$("assessmentAttachmentNote").value.trim();
  if(assessmentAttachments.length===0&&!assessmentAttachmentNote){alert("برای ثبت سنجش، حداقل یک ضمیمه بارگذاری کنید یا در بخش یادداشت علت نبود ضمایم را بنویسید.");$("assessmentAttachmentNote").focus();return;}
  const total=Math.max(1,Number($("itemCount").value)||1);
@@ -576,6 +596,7 @@ $("finishAssessment").addEventListener("click",async()=>{
 });
 renderArchive();
 restoreDraft();
+loadAssessmentDeclarationPicker();
 renderItems();
 renderAssessmentAttachments();
 

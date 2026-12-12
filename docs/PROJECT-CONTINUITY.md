@@ -210,3 +210,6 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Shared domain validation requires all eight comparison values for HSC/TSC. It records tariff-code and TC match flags and numeric percentage/price differences (reviewed minus processed).
 - No tax, penalty or debt is inferred from these differences. Official tariff/legal formulas are still required before any such calculation.
 - Comparison data is included in the assessment fee data snapshot and therefore follows existing main-process recalculation and SQLite persistence. Automated tests were added; current CI status and Electron runtime testing remain unverified.
+
+- UI follow-up: comparison preview now validates independently of unrelated fee/T1 inputs. Reset returns the violation selector to none and clears HSC/TSC text and numeric fields. Integration assertions cover the conditional controls and shared comparison rule.
+- CI status: no workflow run was returned for the latest HSC/TSC commits, so these new tests have not yet been confirmed by GitHub Actions. Electron/manual runtime verification remains outstanding.

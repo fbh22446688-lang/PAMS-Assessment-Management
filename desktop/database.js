@@ -542,4 +542,96 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+
+function getMessagingSecret(db) {
+  const row=db.prepare("SELECT encrypted_value FROM app_secrets WHERE secret_name='messaging_master_key'").get();
+  return row?Buffer.from(row.encrypted_value).toString("base64"):null;
+}
+function setMessagingSecret(db,encryptedValue) {
+  if(!Buffer.isBuffer(encryptedValue)||encryptedValue.length<16||encryptedValue.length>4096)throw new Error("INVALID_MESSAGING_SECRET");
+  db.prepare("INSERT INTO app_secrets (secret_name,encrypted_value,updated_at) VALUES ('messaging_master_key',?,?) ON CONFLICT(secret_name) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at").run(encryptedValue,new Date().toISOString());
+}
+function listMessagingUsers(db,actorId) {
+  return db.prepare("SELECT id,username,COALESCE(display_name,username) AS displayName,role FROM users WHERE is_active=1 AND id<>? ORDER BY display_name COLLATE NOCASE,username").all(actorId);
+}
+function assertConversationMember(db,conversationId,userId) {
+  const row=db.prepare("SELECT c.id,c.kind,c.title FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id WHERE c.id=? AND m.user_id=?").get(conversationId,userId);
+  if(!row)throw new Error("CONVERSATION_ACCESS_DENIED");
+  return row;
+}
+function createDirectConversation(db,targetUserId,actorId) {
+  if(typeof targetUserId!=="string"||!targetUserId||targetUserId===actorId)throw new Error("INVALID_DIRECT_RECIPIENT");
+  const target=db.prepare("SELECT id FROM users WHERE id=? AND is_active=1").get(targetUserId);if(!target)throw new Error("RECIPIENT_NOT_AVAILABLE");
+  const existing=db.prepare("SELECT c.id FROM conversations c JOIN conversation_members a ON a.conversation_id=c.id AND a.user_id=? JOIN conversation_members b ON b.conversation_id=c.id AND b.user_id=? WHERE c.kind='direct' AND (SELECT COUNT(*) FROM conversation_members m WHERE m.conversation_id=c.id)=2 LIMIT 1").get(actorId,targetUserId);
+  if(existing)return {id:existing.id,kind:"direct",existing:true};
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    db.prepare("INSERT INTO conversations (id,kind,title,created_by,created_at,updated_at) VALUES (?,'direct',NULL,?,?,?)").run(id,actorId,now,now);
+    const add=db.prepare("INSERT INTO conversation_members (conversation_id,user_id,member_role,added_by,joined_at) VALUES (?,?,?, ?,?)");
+    add.run(id,actorId,"owner",actorId,now);add.run(id,targetUserId,"member",actorId,now);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'messaging.conversation.created','conversation',?,'success',?)").run(crypto.randomUUID(),actorId,id,JSON.stringify({kind:"direct",recipientId:targetUserId}));
+    db.exec("COMMIT;");
+  }catch(error){db.exec("ROLLBACK;");throw error;}
+  return {id,kind:"direct",existing:false};
+}
+function createGroupConversation(db,title,memberIds,actorId,kind="group") {
+  const cleanTitle=String(title||"").trim();
+  if(cleanTitle.length<2||cleanTitle.length>120||!Array.isArray(memberIds)||memberIds.length<1||memberIds.length>99||memberIds.some(x=>typeof x!=="string"||!x))throw new Error("INVALID_GROUP_DETAILS");
+  if(!["group","announcement"].includes(kind))throw new Error("INVALID_CONVERSATION_KIND");
+  const ids=[...new Set([actorId,...memberIds])];if(ids.length<2||ids.length>100||ids.length!==memberIds.length+1)throw new Error("INVALID_GROUP_MEMBERS");
+  const active=db.prepare("SELECT id FROM users WHERE is_active=1 AND id IN ("+ids.map(()=>"?").join(",")+")").all(...ids).map(x=>x.id);
+  if(active.length!==ids.length)throw new Error("GROUP_MEMBER_NOT_AVAILABLE");
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    db.prepare("INSERT INTO conversations (id,kind,title,created_by,created_at,updated_at) VALUES (?,?,?,?,?,?)").run(id,kind,cleanTitle,actorId,now,now);
+    const add=db.prepare("INSERT INTO conversation_members (conversation_id,user_id,member_role,added_by,joined_at) VALUES (?,?,?,?,?)");
+    for(const uid of ids)add.run(id,uid,uid===actorId?"owner":"member",actorId,now);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'messaging.conversation.created','conversation',?,'success',?)").run(crypto.randomUUID(),actorId,id,JSON.stringify({kind,title:cleanTitle,memberCount:ids.length}));
+    db.exec("COMMIT;");
+  }catch(error){db.exec("ROLLBACK;");throw error;}
+  return {id,kind,title:cleanTitle};
+}
+function listConversations(db,userId) {
+  return db.prepare("SELECT c.id,c.kind,c.title,c.created_at AS createdAt,c.updated_at AS updatedAt,(SELECT COUNT(*) FROM conversation_members m WHERE m.conversation_id=c.id) AS memberCount,(SELECT MAX(x.created_at) FROM messages x WHERE x.conversation_id=c.id AND x.deleted_at IS NULL) AS lastMessageAt,(SELECT COUNT(*) FROM messages x WHERE x.conversation_id=c.id AND x.sender_id<>? AND x.deleted_at IS NULL AND (m.last_read_at IS NULL OR x.created_at>m.last_read_at)) AS unreadCount,(SELECT COALESCE(u.display_name,u.username) FROM messages x JOIN users u ON u.id=x.sender_id WHERE x.conversation_id=c.id AND x.deleted_at IS NULL ORDER BY x.created_at DESC LIMIT 1) AS lastSender FROM conversations c JOIN conversation_members m ON m.conversation_id=c.id AND m.user_id=? WHERE 1=1 ORDER BY COALESCE(lastMessageAt,c.updated_at) DESC").all(userId,userId);
+}
+function listConversationMessages(db,conversationId,userId,limit=200) {
+  assertConversationMember(db,conversationId,userId);
+  const safeLimit=Math.max(1,Math.min(500,Number.isInteger(limit)?limit:200));
+  const rows=db.prepare("SELECT m.id,m.conversation_id AS conversationId,m.sender_id AS senderId,COALESCE(u.display_name,u.username) AS senderName,m.body_ciphertext AS bodyCiphertext,m.created_at AS createdAt,m.edited_at AS editedAt FROM messages m JOIN users u ON u.id=m.sender_id WHERE m.conversation_id=? AND m.deleted_at IS NULL ORDER BY m.created_at DESC,m.id DESC LIMIT ?").all(conversationId,safeLimit).reverse();
+  const attachments=db.prepare("SELECT id,message_id AS messageId,file_name AS fileName,mime_type AS mimeType,size_bytes AS sizeBytes,sha256 FROM message_attachments WHERE message_id=? ORDER BY created_at,id");
+  return rows.map(row=>({...row,attachments:attachments.all(row.id)}));
+}
+function markConversationRead(db,conversationId,userId) {
+  assertConversationMember(db,conversationId,userId);
+  const now=new Date().toISOString();
+  db.prepare("UPDATE conversation_members SET last_read_at=? WHERE conversation_id=? AND user_id=?").run(now,conversationId,userId);
+  return {conversationId,lastReadAt:now};
+}
+function saveMessage(db,input,actorId) {
+  const conversation=assertConversationMember(db,input?.conversationId,actorId);
+  const bodyCiphertext=String(input?.bodyCiphertext||"");
+  const attachments=Array.isArray(input?.attachments)?input.attachments:[];
+  if(bodyCiphertext.length>300000||attachments.length>5||(!bodyCiphertext&&attachments.length===0))throw new Error("INVALID_MESSAGE_CONTENT");
+  if(attachments.some(a=>!a||typeof a!=="object"||typeof a.id!=="string"||typeof a.fileName!=="string"||a.fileName.length<1||a.fileName.length>180||typeof a.mimeType!=="string"||a.mimeType.length>100||!Number.isInteger(a.sizeBytes)||a.sizeBytes<1||a.sizeBytes>5242880||typeof a.sha256!=="string"||!/^[a-f0-9]{64}$/i.test(a.sha256)||!Buffer.isBuffer(a.encryptedData)||a.encryptedData.length<29||a.encryptedData.length>5242908))throw new Error("INVALID_MESSAGE_ATTACHMENT");
+  const id=crypto.randomUUID(),now=new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    db.prepare("INSERT INTO messages (id,conversation_id,sender_id,body_ciphertext,created_at) VALUES (?,?,?,?,?)").run(id,conversation.id,actorId,bodyCiphertext,now);
+    const add=db.prepare("INSERT INTO message_attachments (id,message_id,file_name,mime_type,size_bytes,sha256,encrypted_data,created_at) VALUES (?,?,?,?,?,?,?,?)");
+    for(const a of attachments)add.run(a.id,id,a.fileName,a.mimeType,a.sizeBytes,a.sha256,a.encryptedData,now);
+    db.prepare("UPDATE conversations SET updated_at=? WHERE id=?").run(now,conversation.id);
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'messaging.message.sent','message',?,'success',?)").run(crypto.randomUUID(),actorId,id,JSON.stringify({conversationId:conversation.id,attachmentCount:attachments.length}));
+    db.exec("COMMIT;");
+  }catch(error){db.exec("ROLLBACK;");throw error;}
+  return {id,conversationId:conversation.id,senderId:actorId,createdAt:now,attachmentCount:attachments.length};
+}
+function getMessageAttachment(db,attachmentId,userId) {
+  const row=db.prepare("SELECT a.id,a.message_id AS messageId,a.file_name AS fileName,a.mime_type AS mimeType,a.size_bytes AS sizeBytes,a.sha256,a.encrypted_data AS encryptedData,m.conversation_id AS conversationId FROM message_attachments a JOIN messages m ON m.id=a.message_id JOIN conversation_members cm ON cm.conversation_id=m.conversation_id AND cm.user_id=? WHERE a.id=? AND m.deleted_at IS NULL").get(userId,attachmentId);
+  if(!row)throw new Error("ATTACHMENT_ACCESS_DENIED");
+  return row;
+}
+function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
+
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

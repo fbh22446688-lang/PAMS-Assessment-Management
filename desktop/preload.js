@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld("pamsDesktop", Object.freeze({
   listMessagingUsers: () => ipcRenderer.invoke("pams:messaging:users"),
   listDiscoveredPeers: () => ipcRenderer.invoke("pams:sync:discovered"),
   listTrustedDevices: () => ipcRenderer.invoke("pams:sync:trusted:list"),
+  createLocalPairingRequest: () => ipcRenderer.invoke("pams:sync:pairing:local-request"),
+  importPeerPairingRequest: (input) => ipcRenderer.invoke("pams:sync:pairing:import-request", input),
   listConversations: () => ipcRenderer.invoke("pams:messaging:conversations"),
   createDirectConversation: (userId) => ipcRenderer.invoke("pams:messaging:direct:create", userId),
   createGroupConversation: (input) => ipcRenderer.invoke("pams:messaging:group:create", input),

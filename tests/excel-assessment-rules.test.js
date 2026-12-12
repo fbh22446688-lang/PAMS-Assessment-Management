@@ -105,17 +105,20 @@ test("assessment fee bundle calculates vehicle, selectable electronic and land f
     t1EndDate: "1404/2/30",
     landBaseAfn: 1000,
     landDailyRatePercent: 0.5,
+    t1Count: 2,
+    t1ServiceFeeAfn: 1000,
     exemptDays: 10
   });
   assert.equal(result.calculations.scale.totalAmountAfn, 800);
   assert.equal(result.calculations.wireSeal.totalAmountAfn, 300);
   assert.equal(result.calculations.soil.totalAmountAfn, 5000);
   assert.equal(result.calculations.electronic.totalAmountPul, 15000);
+  assert.equal(result.calculations.t1Service.totalAmountAfn, 2000);
   assert.equal(result.calculations.land.calendarDays, 60);
   assert.equal(result.calculations.land.exemptDays, 10);
   assert.equal(result.calculations.land.chargeableDays, 50);
   assert.equal(result.calculations.land.amountAfn, 250);
-  assert.equal(result.calculations.totalAmountAfn, 6500);
+  assert.equal(result.calculations.totalAmountAfn, 8500);
 });
 
 test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete T1 data", () => {
@@ -136,4 +139,6 @@ test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete
   assert.equal(datesOnly.chargeableDays, 60);
   assert.equal(datesOnly.calculations.land, null);
   assert.equal(calculateAssessmentFeeData(base).calculations.totalAmountAfn, 0);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, t1Count: 1001 }), /t1Count/);
+  assert.throws(() => calculateAssessmentFeeData({ ...base, t1ServiceFeeAfn: 1.5 }), /t1ServiceFeeAfn/);
 });

@@ -6,7 +6,7 @@ const { verifyPairingRequest } = require("../domain/device-pairing");
 const { validateUsername, validatePassword, hashPassword, verifyPassword } = require("../domain/password-auth");
 const { PERMISSIONS, PERMISSION_KEYS } = require("../domain/permission-catalog");
 
-const MIGRATION_VERSION = 18;
+const MIGRATION_VERSION = 19;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -59,6 +59,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 16, "016_assessment_unpaid_amounts", "016_assessment_unpaid_amounts.sql");
     applyMigration(db, 17, "017_employee_payment_records", "017_employee_payment_records.sql");
     applyMigration(db, 18, "018_employee_user_link", "018_employee_user_link.sql");
+    applyMigration(db, 19, "019_violation_records", "019_violation_records.sql");
     seedPermissionCatalog(db);
   } catch (error) {
     db.close();
@@ -900,6 +901,82 @@ function setEmployeeActive(db,id,isActive,actorId) {
   }catch(error){db.exec("ROLLBACK;");throw error;}
   return getEmployee(db,id);
 }
+function violationRow(row) {
+  if(!row)return null;
+  return {...row,amount:row.amount===""? "":Number(row.amount)};
+}
+function getViolationRecord(db,id,allowedOfficeIds=null) {
+  if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return null;
+  const row=db.prepare("SELECT id,company_id AS companyId,company_name AS companyName,declaration_id AS declarationId,declaration_no AS declarationNo,violation_type AS type,status,amount,record_date AS date,note,customs_office_id AS customsOfficeId,created_at AS createdAt,updated_at AS updatedAt FROM pams_violation_records WHERE id=?").get(id);
+  if(!row)return null;
+  if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.includes(row.customsOfficeId))return null;
+  return violationRow(row);
+}
+function listViolationRecords(db,allowedOfficeIds=null) {
+  if(Array.isArray(allowedOfficeIds)&&!allowedOfficeIds.length)return [];
+  const where=Array.isArray(allowedOfficeIds)?"WHERE customs_office_id IN ("+allowedOfficeIds.map(()=>"?").join(",")+")":"";
+  return db.prepare("SELECT id,company_id AS companyId,company_name AS companyName,declaration_id AS declarationId,declaration_no AS declarationNo,violation_type AS type,status,amount,record_date AS date,note,customs_office_id AS customsOfficeId,created_at AS createdAt,updated_at AS updatedAt FROM pams_violation_records "+where+" ORDER BY created_at DESC").all(...(Array.isArray(allowedOfficeIds)?allowedOfficeIds:[])).map(violationRow);
+}
+function saveViolationRecord(db,input,actorId,allowedOfficeIds=null) {
+  if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_VIOLATION");
+  const id=String(input.id||"").trim(),companyId=String(input.companyId||"").trim(),companyName=String(input.companyName||"").trim();
+  const declarationId=String(input.declarationId||"").trim(),declarationNo=String(input.declarationNo||"").trim(),type=String(input.type||"").trim();
+  const status=String(input.status||"تحت بررسی"),amount=String(input.amount??"").trim(),date=String(input.date||"").trim(),note=String(input.note||"").trim();
+  if(!id||id.length>100||!companyId||companyId.length>100||!companyName||companyName.length>250||declarationId.length>100||declarationNo.length>120||type.length<2||type.length>250||!["تحت بررسی","تأییدشده"].includes(status)||amount.length>40||date.length>40||note.length>5000)throw new Error("INVALID_VIOLATION");
+  if(status!=="تأییدشده"&&amount)throw new Error("AMOUNT_REQUIRES_CONFIRMED_VIOLATION");
+  if(amount&&(!Number.isFinite(Number(amount))||Number(amount)<0))throw new Error("INVALID_VIOLATION_AMOUNT");
+  const company=db.prepare("SELECT id,name FROM companies WHERE id=?").get(companyId);
+  if(!company)throw new Error("VIOLATION_COMPANY_NOT_FOUND");
+  let declaration=null;
+  if(declarationId){
+    declaration=db.prepare("SELECT d.id,d.declaration_number AS number,d.company_id AS companyId,d.customs_office_id AS customsOfficeId FROM declarations d WHERE d.id=?").get(declarationId);
+    if(!declaration||declaration.companyId!==companyId)throw new Error("VIOLATION_DECLARATION_COMPANY_MISMATCH");
+    if(declarationNo&&declarationNo!==declaration.number)throw new Error("VIOLATION_DECLARATION_NUMBER_MISMATCH");
+  }
+  if(Array.isArray(allowedOfficeIds)&&(!declaration||!allowedOfficeIds.includes(declaration.customsOfficeId)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+  const existing=db.prepare("SELECT id,created_at AS createdAt FROM pams_violation_records WHERE id=?").get(id);
+  const now=new Date().toISOString(),officeId=declaration?.customsOfficeId||null;
+  if(existing){
+    const visible=getViolationRecord(db,id,allowedOfficeIds);if(!visible)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+    db.prepare("UPDATE pams_violation_records SET company_id=?,company_name=?,declaration_id=?,declaration_no=?,violation_type=?,status=?,amount=?,record_date=?,note=?,customs_office_id=?,updated_at=? WHERE id=?")
+      .run(companyId,company.name,declaration?.id||"",declaration?.number||"",type,status,amount,date,note,officeId,now,id);
+  }else{
+    db.prepare("INSERT INTO pams_violation_records (id,company_id,company_name,declaration_id,declaration_no,violation_type,status,amount,record_date,note,customs_office_id,created_at,updated_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id,companyId,company.name,declaration?.id||"",declaration?.number||"",type,status,amount,date,note,officeId,now,now,actorId);
+  }
+  db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,?,'violation',?,'success',?)")
+    .run(crypto.randomUUID(),actorId,existing?"violation.updated":"violation.created",id,JSON.stringify({companyId,declarationId:declaration?.id||null,status,amount}));
+  return getViolationRecord(db,id,allowedOfficeIds);
+}
+function importLegacyViolationRecords(db,records,actorId) {
+  if(!Array.isArray(records)||records.length>20000)throw new Error("INVALID_LEGACY_VIOLATIONS");
+  db.exec("BEGIN IMMEDIATE;");
+  try{
+    const existing=new Set(db.prepare("SELECT id FROM pams_violation_records").all().map(x=>x.id));
+    let imported=0,skipped=0;
+    for(const item of records){
+      if(!item||typeof item!=="object"||Array.isArray(item))throw new Error("INVALID_LEGACY_VIOLATION");
+      const id=String(item.id||"").trim();
+      if(!id)throw new Error("LEGACY_VIOLATION_MISSING_ID");
+      if(existing.has(id)){skipped++;continue;}
+      const companyId=String(item.companyId||"").trim(),company=db.prepare("SELECT id,name FROM companies WHERE id=?").get(companyId);
+      const declarationId=String(item.declarationId||"").trim();
+      const declaration=declarationId?db.prepare("SELECT id,declaration_number AS number,company_id AS companyId,customs_office_id AS customsOfficeId FROM declarations WHERE id=?").get(declarationId):null;
+      const type=String(item.type||"").trim(),status=item.status==="تأییدشده"?"تأییدشده":"تحت بررسی";
+      const amount=status==="تأییدشده"?String(item.amount??"").trim():"";
+      if(type.length<2||type.length>250||amount.length>40||(amount&&(!Number.isFinite(Number(amount))||Number(amount)<0)))throw new Error("INVALID_LEGACY_VIOLATION_DATA");
+      const now=String(item.createdAt||new Date().toISOString());
+      const validDeclaration=declaration&&declaration.companyId===companyId?declaration:null;
+      db.prepare("INSERT INTO pams_violation_records (id,company_id,company_name,declaration_id,declaration_no,violation_type,status,amount,record_date,note,customs_office_id,created_at,updated_at,created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)")
+        .run(id,company?company.id:companyId,String(item.companyName||company?.name||"نامشخص").slice(0,250),validDeclaration?.id||"",String(item.declarationNo||validDeclaration?.number||"").slice(0,120),type,status,amount,String(item.date||"").slice(0,40),String(item.note||"").slice(0,5000),validDeclaration?.customsOfficeId||null,now,String(item.updatedAt||now),actorId);
+      existing.add(id);imported++;
+    }
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,outcome,metadata_json) VALUES (?,?,'legacy.violations.imported','migration','success',?)")
+      .run(crypto.randomUUID(),actorId,JSON.stringify({imported,skipped}));
+    db.exec("COMMIT;");return {imported,skipped};
+  }catch(error){db.exec("ROLLBACK;");throw error;}
+}
+
 function paymentRow(row) {
   if(!row)return null;
   return {...row,amount:Number(row.amount),reportedToCenter:Number(row.reportedToCenter)===1};
@@ -977,4 +1054,4 @@ function importLegacyEmployeePaymentRecords(db,payload,actorId) {
   }catch(error){db.exec("ROLLBACK;");throw error;}
 }
 
-module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, createDatabaseBackup, validateDatabaseBackup, restoreDatabaseFromBackup, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listViolationRecords, getViolationRecord, saveViolationRecord, importLegacyViolationRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

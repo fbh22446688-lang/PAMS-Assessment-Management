@@ -357,3 +357,9 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Automated CI and Windows installer verification are required before considering this change verified.
 
 - Backup compatibility follow-up: the SQLite backup validator's supported schema ceiling is advanced to version 16 alongside migration 016, so newly upgraded databases remain eligible for backup/restore validation.
+
+
+## Terminology update — declaration registration number replaces AIN (2026-12-12)
+- The assessment form, finalized assessment register, company offender report search, and report data now use the single field «نمبر ثبت اظهارنامه» (the existing declaration number) wherever the old AIN identifier was previously shown.
+- TIN remains a separate tax-identification field and is not renamed.
+- The legacy SQLite `ain` column from migration 015 is retained only for backward compatibility with existing database files; the current UI, save flow, report queries, and new assessment records no longer capture, display, or use it.

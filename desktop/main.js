@@ -5,8 +5,10 @@ const { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
+const { startLanDiscovery } = require("./lan-discovery");
 
 let database;
+let lanDiscovery;
 const sessions = new Map();
 function assertLocalMainFrame(event) {
   const url=event?.senderFrame?.url||"";
@@ -164,6 +166,9 @@ function registerDatabaseHandlers() {
   ipcMain.handle("pams:duty-comparisons:save", (event,input) => { const session=requirePermission(event,"assessment.edit"); const scope=officeScope(session); const assessment=getAssessmentRecord(database,input?.assessmentId,scope); if(!assessment)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return saveDutyComparisonSnapshot(database,input); });
   ipcMain.handle("pams:duty-comparisons:list", (event,assessmentId) => { const session=requirePermission(event,"assessment.history"); if(!getAssessmentRecord(database,assessmentId,officeScope(session)))throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED"); return listDutyComparisonSnapshots(database,assessmentId); });
 
+  ipcMain.handle("pams:sync:discovered", (event) => { requirePermission(event,"sync.view_peers"); return lanDiscovery?lanDiscovery.list():[]; });
+  ipcMain.handle("pams:sync:trusted:list", (event) => { requirePermission(event,"sync.view_peers"); return require("./database").listTrustedDevices(database); });
+
   ipcMain.handle("pams:messaging:users", (event) => {
     const session=requirePermission(event,"messaging.view");
     return listMessagingUsers(database,session.id);
@@ -288,6 +293,7 @@ function createWindow() {
 app.whenReady().then(() => {
   try {
     database = initializeDatabase(app.getPath("userData"));
+    lanDiscovery = startLanDiscovery({deviceName:"PAMS"});
     registerDatabaseHandlers();
     createWindow();
   } catch (error) {
@@ -302,6 +308,7 @@ app.whenReady().then(() => {
 });
 
 app.on("before-quit", () => {
+  if (lanDiscovery) lanDiscovery.close();
   if (database) closeDatabase(database);
 });
 

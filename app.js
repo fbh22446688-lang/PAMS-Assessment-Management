@@ -674,38 +674,23 @@ const assessmentFeeFieldIds=["assessmentVehicleCount","assessmentScaleFee","asse
 function normalizeAssessmentDigits(value){return String(value??"").replace(/[۰-۹]/g,ch=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(ch))).replace(/[٠-٩]/g,ch=>String("٠١٢٣٤٥٦٧٨٩".indexOf(ch))).replace(/٫/g,".");}
 function assessmentNumber(id){const raw=normalizeAssessmentDigits($(id)?.value??"").trim();if(raw==="")return 0;const value=Number(raw);if(!Number.isFinite(value)||value<0)throw new Error("مقدار عددی نامعتبر در "+id);return value;}
 function collectAssessmentFeeData(){
- const vehicleCount=assessmentNumber("assessmentVehicleCount");
- const scaleFeeAfn=assessmentNumber("assessmentScaleFee");
- const wireSealFeeAfn=assessmentNumber("assessmentWireSealFee");
- const soilFeeAfn=assessmentNumber("assessmentSoilFee");
- const formFeeAfn=assessmentNumber("assessmentElectronicFormFee");
- const attachmentFeeAfn=assessmentNumber("assessmentElectronicAttachmentFee");
- const landBaseAfn=assessmentNumber("assessmentLandBaseAfn");
- const landDailyRatePercent=assessmentNumber("assessmentLandDailyRate");
- if(!Number.isInteger(vehicleCount)||vehicleCount<1||vehicleCount>1000)throw new Error("تعداد وسایط باید عدد صحیح از ۱ تا ۱۰۰۰ باشد.");
- for(const [name,value] of Object.entries({scaleFeeAfn,wireSealFeeAfn,soilFeeAfn,formFeeAfn,attachmentFeeAfn,landBaseAfn}))if(!Number.isSafeInteger(value))throw new Error(name+" باید عدد صحیح افغانی باشد.");
- if(!Number.isSafeInteger(landBaseAfn*100))throw new Error("مبلغ مبنای رسم‌الارضیه بیش از حد مجاز است.");
- if(landDailyRatePercent>100)throw new Error("نرخ روزانه نمی‌تواند بیشتر از ۱۰۰ فیصد باشد.");
- const soilType=$("assessmentSoilType").value;
- const includeForm=$("assessmentElectronicIncludeForm").checked;
- const includeAttachment=$("assessmentElectronicIncludeAttachment").checked;
- const selection=includeForm?(includeAttachment?"both":"form"):(includeAttachment?"attachment":"none");
+ const raw={
+  vehicleCount:assessmentNumber("assessmentVehicleCount"),
+  scaleFeeAfn:assessmentNumber("assessmentScaleFee"),
+  wireSealFeeAfn:assessmentNumber("assessmentWireSealFee"),
+  soilType:$("assessmentSoilType").value,
+  soilFeeAfn:assessmentNumber("assessmentSoilFee"),
+  formFeeAfn:assessmentNumber("assessmentElectronicFormFee"),
+  attachmentFeeAfn:assessmentNumber("assessmentElectronicAttachmentFee"),
+  electronicSelection:$("assessmentElectronicIncludeForm").checked?($("assessmentElectronicIncludeAttachment").checked?"both":"form"):($("assessmentElectronicIncludeAttachment").checked?"attachment":"none"),
+  t1StartDate:normalizeAssessmentDigits($("assessmentT1StartDate").value).replace(/-/g,"/"),
+  t1EndDate:normalizeAssessmentDigits($("assessmentT1EndDate").value).replace(/-/g,"/"),
+  landBaseAfn:assessmentNumber("assessmentLandBaseAfn"),
+  landDailyRatePercent:assessmentNumber("assessmentLandDailyRate")
+ };
  const rules=window.PAMSExcelAssessmentRules;
- if(!rules)throw new Error("موتور محاسبات فیس بارگذاری نشده است.");
- const scale=rules.calculatePerVehicleFee({amountPerVehiclePul:scaleFeeAfn*100,vehicleCount});
- const wire=rules.calculatePerVehicleFee({amountPerVehiclePul:wireSealFeeAfn*100,vehicleCount});
- const soil=rules.calculatePerVehicleFee({amountPerVehiclePul:soilType==="none"?0:soilFeeAfn*100,vehicleCount});
- const electronic=rules.calculateSelectableElectronicFee({selection,formAmountPul:formFeeAfn*100,attachmentAmountPul:attachmentFeeAfn*100});
- let land=null;
- const startDate=normalizeAssessmentDigits($("assessmentT1StartDate").value).replace(/-/g,"/");
- const endDate=normalizeAssessmentDigits($("assessmentT1EndDate").value).replace(/-/g,"/");
- if(startDate||endDate||landBaseAfn||landDailyRatePercent){
-  if(!startDate||!endDate||!landBaseAfn||!landDailyRatePercent)throw new Error("برای محاسبه رسم‌الارضیه، هر دو تاریخ T1، مبلغ مبنا و نرخ روزانه را تکمیل کنید.");
-  land=rules.calculateLandFee({basePul:landBaseAfn*100,dailyRateBasisPoints:Math.round(landDailyRatePercent*100),startDate,endDate,calendar:"jalali"});
- }
- const totalPul=scale.totalAmountPul+wire.totalAmountPul+soil.totalAmountPul+electronic.totalAmountPul+(land?.amountPul||0);
- if(!Number.isSafeInteger(totalPul))throw new Error("مجموع فیس‌ها از محدوده مجاز بیشتر است.");
- return {vehicleCount,scaleFeeAfn,wireSealFeeAfn,soilType,soilFeeAfn,formFeeAfn,attachmentFeeAfn,electronicSelection:selection,t1StartDate:startDate,t1EndDate:endDate,landBaseAfn,landDailyRatePercent,calculations:{scale,wireSeal:wire,soil,electronic,land,totalAmountPul:totalPul,totalAmountAfn:totalPul/100}};
+ if(!rules||typeof rules.calculateAssessmentFeeData!=="function")throw new Error("موتور محاسبات فیس بارگذاری نشده است.");
+ return rules.calculateAssessmentFeeData(raw);
 }
 function renderAssessmentFeePreview(){
  const root=$("assessmentFeePreview");if(!root)return;

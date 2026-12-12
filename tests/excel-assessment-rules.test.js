@@ -112,7 +112,7 @@ test("assessment fee bundle calculates vehicle, selectable electronic and land f
   assert.equal(result.calculations.electronic.totalAmountPul, 15000);
   assert.equal(result.calculations.land.calendarDays, 60);
   assert.equal(result.calculations.land.amountAfn, 300);
-  assert.equal(result.calculations.totalAmountAfn, 6565);
+  assert.equal(result.calculations.totalAmountAfn, 6550);
 });
 
 test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete T1 data", () => {

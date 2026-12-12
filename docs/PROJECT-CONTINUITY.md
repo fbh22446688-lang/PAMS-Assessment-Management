@@ -355,3 +355,5 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Added migration 016 with a dedicated `unpaid_amounts` column on each assessment register item, plus an input on the assessment form. The value is retained through save, history/detail reads, edit, and draft reset flows.
 - No workbook sample records were imported; the workbook is used as the target structure only. Legacy records migrate with an empty unpaid-amount field.
 - Automated CI and Windows installer verification are required before considering this change verified.
+
+- Backup compatibility follow-up: the SQLite backup validator's supported schema ceiling is advanced to version 16 alongside migration 016, so newly upgraded databases remain eligible for backup/restore validation.

@@ -2,8 +2,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { DatabaseSync } = require("node:sqlite");
+const { verifyPairingRequest } = require("../domain/device-pairing");
 
-const MIGRATION_VERSION = 6;
+const MIGRATION_VERSION = 7;
 const MIGRATION_DIR = path.join(__dirname, "..", "database", "migrations");
 
 function applyMigration(db, version, name, filename) {
@@ -44,6 +45,7 @@ function initializeDatabase(userDataPath) {
     applyMigration(db, 4, "004_declaration_office_label", "004_declaration_office_label.sql");
     applyMigration(db, 5, "005_duty_comparison_snapshots", "005_duty_comparison_snapshots.sql");
     applyMigration(db, 6, "006_assessment_employee_subject", "006_assessment_employee_subject.sql");
+    applyMigration(db, 7, "007_device_trust_registry", "007_device_trust_registry.sql");
   } catch (error) {
     db.close();
     throw error;
@@ -254,6 +256,75 @@ function searchAllRecords(db, filters = {}) {
   return rows.sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,500);
 }
 
+
+function registerPendingDevice(db, request, displayName) {
+  const verified = verifyPairingRequest(request);
+  const label = String(displayName || "").trim();
+  if (!label || label.length > 120) throw new Error("INVALID_DEVICE_DISPLAY_NAME");
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + 5 * 60 * 1000).toISOString();
+  const challengeHash = crypto.createHash("sha256").update(verified.challenge).digest("hex");
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const sameId = db.prepare("SELECT id,public_key_fingerprint,status FROM devices WHERE id=?").get(verified.deviceId);
+    const sameFingerprint = db.prepare("SELECT id FROM devices WHERE public_key_fingerprint=?").get(verified.fingerprint);
+    if (sameId || sameFingerprint) throw new Error("DEVICE_ALREADY_REGISTERED");
+    db.prepare("INSERT INTO devices (id,display_name,public_key_fingerprint,status,signing_public_key,exchange_public_key) VALUES (?,?,?,'pending',?,?)")
+      .run(verified.deviceId,label,verified.fingerprint,verified.signingPublicKey,verified.exchangePublicKey);
+    db.prepare("INSERT INTO device_pairing_challenges (device_id,challenge_hash,expires_at) VALUES (?,?,?)")
+      .run(verified.deviceId,challengeHash,expiresAt);
+    db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,'device.pairing.request','device',?,'success',?)")
+      .run(crypto.randomUUID(),verified.deviceId,JSON.stringify({fingerprint:verified.fingerprint,expiresAt}));
+    db.exec("COMMIT;");
+  } catch (error) { db.exec("ROLLBACK;"); throw error; }
+  return {deviceId:verified.deviceId,fingerprint:verified.fingerprint,status:"pending",challengeExpiresAt:expiresAt};
+}
+function consumeDeviceChallenge(db, deviceId, challenge) {
+  if (typeof deviceId !== "string" || !deviceId || typeof challenge !== "string" || !challenge) throw new Error("INVALID_DEVICE_CHALLENGE");
+  const challengeHash = crypto.createHash("sha256").update(challenge).digest("hex");
+  const now = new Date().toISOString();
+  const result = db.prepare("UPDATE device_pairing_challenges SET consumed_at=? WHERE device_id=? AND challenge_hash=? AND consumed_at IS NULL AND expires_at>?")
+    .run(now,deviceId,challengeHash,now);
+  if (Number(result.changes) !== 1) throw new Error("DEVICE_CHALLENGE_INVALID_EXPIRED_OR_REPLAYED");
+  db.prepare("UPDATE devices SET last_seen_at=? WHERE id=?").run(now,deviceId);
+  return {deviceId,consumedAt:now};
+}
+function listTrustedDevices(db) {
+  return db.prepare("SELECT id AS deviceId,display_name AS displayName,public_key_fingerprint AS fingerprint,status,paired_at AS pairedAt,last_seen_at AS lastSeenAt,created_at AS createdAt FROM devices ORDER BY created_at DESC").all();
+}
+function approveTrustedDevice(db, deviceId, expectedFingerprint, approverUserId) {
+  if (typeof deviceId !== "string" || !deviceId || typeof expectedFingerprint !== "string" || !/^[A-F0-9]{4}(?:-[A-F0-9]{4}){15}$/.test(expectedFingerprint) || typeof approverUserId !== "string" || !approverUserId) throw new Error("INVALID_DEVICE_APPROVAL");
+  const actor = db.prepare("SELECT id FROM users WHERE id=? AND is_active=1").get(approverUserId);
+  if (!actor) throw new Error("ACTIVE_APPROVER_REQUIRED");
+  const now = new Date().toISOString();
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const result = db.prepare("UPDATE devices SET status='paired',paired_by=?,paired_at=? WHERE id=? AND public_key_fingerprint=? AND status='pending'")
+      .run(approverUserId,now,deviceId,expectedFingerprint);
+    if (Number(result.changes) !== 1) throw new Error("DEVICE_NOT_PENDING_OR_FINGERPRINT_MISMATCH");
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'device.pairing.approve','device',?,'success',?)")
+      .run(crypto.randomUUID(),approverUserId,deviceId,JSON.stringify({fingerprint:expectedFingerprint}));
+    db.exec("COMMIT;");
+  } catch (error) { db.exec("ROLLBACK;"); throw error; }
+  return {deviceId,status:"paired",pairedAt:now};
+}
+function revokeTrustedDevice(db, deviceId, approverUserId, reason) {
+  if (typeof deviceId !== "string" || !deviceId || typeof approverUserId !== "string" || !approverUserId) throw new Error("INVALID_DEVICE_REVOCATION");
+  const note=String(reason||"").trim();
+  if (!note || note.length>500) throw new Error("DEVICE_REVOCATION_REASON_REQUIRED");
+  const actor=db.prepare("SELECT id FROM users WHERE id=? AND is_active=1").get(approverUserId);
+  if(!actor) throw new Error("ACTIVE_APPROVER_REQUIRED");
+  db.exec("BEGIN IMMEDIATE;");
+  try {
+    const result=db.prepare("UPDATE devices SET status='revoked' WHERE id=? AND status IN ('pending','paired')").run(deviceId);
+    if(Number(result.changes)!==1) throw new Error("DEVICE_NOT_REVOCABLE");
+    db.prepare("INSERT INTO audit_events (id,actor_user_id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?,?,'device.pairing.revoke','device',?,'success',?)")
+      .run(crypto.randomUUID(),approverUserId,deviceId,JSON.stringify({reason:note}));
+    db.exec("COMMIT;");
+  } catch(error) { db.exec("ROLLBACK;"); throw error; }
+  return {deviceId,status:"revoked"};
+}
+
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();
@@ -262,4 +333,4 @@ function getDatabaseStatus(db) {
 }
 function closeDatabase(db) { db.close(); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice };

@@ -1,11 +1,29 @@
 const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
-const { initializeDatabase, getDatabaseStatus, closeDatabase } = require("./database");
+const { initializeDatabase, getDatabaseStatus, closeDatabase, listCompanies, saveCompany, deleteCompany } = require("./database");
 
 let database;
 
 function registerDatabaseHandlers() {
   ipcMain.handle("pams:database-status", () => getDatabaseStatus(database));
+  ipcMain.handle("pams:companies:list", (_event, search) => {
+    if (typeof search !== "string" || search.length > 120) throw new Error("Invalid search");
+    return listCompanies(database, search);
+  });
+  ipcMain.handle("pams:companies:save", (_event, input) => {
+    if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Invalid company");
+    for (const field of ["name","license","tin","phone","address"]) {
+      if (input[field] !== undefined && (typeof input[field] !== "string" || input[field].length > 250)) throw new Error("Invalid company field");
+    }
+    if (input.id !== undefined && (typeof input.id !== "string" || input.id.length > 80)) throw new Error("Invalid company id");
+    const company={id:input.id,name:String(input.name||"").trim(),license:String(input.license||"").trim(),tin:String(input.tin||"").trim(),phone:String(input.phone||"").trim(),address:String(input.address||"").trim()};
+    if(!company.name) throw new Error("نام شرکت الزامی است.");
+    return saveCompany(database,company);
+  });
+  ipcMain.handle("pams:companies:delete", (_event,id) => {
+    if(typeof id!=="string"||id.length>80) throw new Error("Invalid company id");
+    return deleteCompany(database,id);
+  });
 }
 
 function createWindow() {

@@ -118,7 +118,7 @@ function getAssessmentRecord(db,id) {
   const row=db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,items_json AS itemsJson,attachment_note AS attachmentNote FROM pams_assessment_records WHERE id=?").get(id);
   if(!row)return null;
   const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
-  return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+file.file_data.toString("base64")}))};
+  return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };

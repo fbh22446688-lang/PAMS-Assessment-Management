@@ -498,7 +498,7 @@ function readArchive(){
  try{const data=JSON.parse(localStorage.getItem(ARCHIVE_KEY)||"[]");return Array.isArray(data)?data:[];}
  catch(err){console.warn("PAMS archive read failed",err);return [];}
 }
-async async function renderArchive(){
+async function renderArchive(){
  const body=$("assessmentHistoryBody");
  if(!body)return;
  let records=[];

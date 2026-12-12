@@ -70,6 +70,6 @@ test("violation UI uses SQLite and report loads database records; legacy import 
  assert.match(main,/pams:legacy:import-violations[\s\S]*?requireAdmin\(event\)/);
  assert.match(main,/purpose==="reports"\?"reports\.view":"violations\.view"/);
  assert.match(main,/officeScope\(session\)/);
- assert.match(preload,/listViolations: \(\) => ipcRenderer\.invoke/);
+ assert.match(preload,/listViolations: \(purpose\) => ipcRenderer\.invoke/);
  assert.match(preload,/saveViolation: \(record\) => ipcRenderer\.invoke/);
 });

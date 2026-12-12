@@ -121,3 +121,11 @@ Added persistent local user administration to the Electron desktop application:
 - Main process starts and closes discovery service with app lifecycle. IPC listing is protected by `sync.view_peers`; renderer receives only a read-only list. New Network and Devices UI shows discovered peers as explicitly unverified and lists already registered device identities.
 - This is **discovery only**, not a connection or pairing protocol. UDP packets are unauthenticated hints and can be spoofed. No TCP/TLS transport, peer handshake, message delivery, synchronization, or attachment transfer between computers is enabled. Never treat a discovered peer as trusted.
 - Automated tests cover packet bounds, schema, UUID, self filtering, clock skew, broadcast address enumeration. Test discovery on separate Windows computers and segmented/guest Wi-Fi networks before operational use; Windows Firewall may require an approved inbound UDP rule for port 41234.
+
+
+## Device identity and pairing request exchange (2026-12-12)
+- Device Ed25519 signing and X25519 exchange private keys can now be serialized/restored by `domain/device-pairing.js`. Electron main process creates a persistent installation identity and protects the serialized private keys with OS-backed `safeStorage` before storing them in SQLite `app_secrets`. If OS encryption is unavailable, identity creation fails closed.
+- Network UI lets an authorized operator create a signed public pairing request and copy its JSON to another computer. It can import a peer's signed public request and register that peer as pending. Pairing request schema, challenge encoding, signatures and unknown fields are validated; import is audited with the authenticated actor.
+- The public pairing request contains public keys, fingerprint, random challenge and signature only. Private keys are not included.
+- Important: importing a request does not approve the device. The registry leaves it pending; secure challenge-response over an authenticated transport, out-of-band fingerprint verification and explicit administrator approval are still required. No approve action is exposed yet.
+- Current discovery and pairing-request exchange are separate from actual peer connectivity. No TCP/TLS or encrypted peer data transport is enabled.

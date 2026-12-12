@@ -31,10 +31,13 @@ function createPairingRequest(identity) {
   return Object.freeze({...body, signature});
 }
 function verifyPairingRequest(request) {
-  if (!request || typeof request !== "object" || request.version !== 1 ||
+  const allowed = new Set(["version","deviceId","signingPublicKey","exchangePublicKey","fingerprint","challenge","signature"]);
+  if (!request || typeof request !== "object" || Array.isArray(request) || Object.keys(request).some(key=>!allowed.has(key)) || Object.keys(request).length!==7 || request.version !== 1 ||
       typeof request.deviceId !== "string" || !DEVICE_ID.test(request.deviceId) ||
-      typeof request.signingPublicKey !== "string" || typeof request.exchangePublicKey !== "string" ||
-      typeof request.challenge !== "string" || typeof request.signature !== "string") throw new Error("INVALID_PAIRING_REQUEST");
+      typeof request.signingPublicKey !== "string" || request.signingPublicKey.length>512 ||
+      typeof request.exchangePublicKey !== "string" || request.exchangePublicKey.length>512 ||
+      typeof request.challenge !== "string" || Buffer.from(request.challenge,"base64").length!==32 || Buffer.from(request.challenge,"base64").toString("base64")!==request.challenge ||
+      typeof request.signature !== "string" || request.signature.length>256) throw new Error("INVALID_PAIRING_REQUEST");
   const expected = fingerprint(request.deviceId, request.signingPublicKey, request.exchangePublicKey);
   if (request.fingerprint !== expected) throw new Error("PAIRING_FINGERPRINT_MISMATCH");
   const body = {version:request.version,deviceId:request.deviceId,signingPublicKey:request.signingPublicKey,

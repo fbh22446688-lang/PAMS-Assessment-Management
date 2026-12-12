@@ -97,3 +97,19 @@ test("SQLite migration stores immutable comparison snapshots and exposes a narro
   assert.match(preload, /saveDutyComparison/);
   assert.doesNotMatch(preload, /rawQuery|executeSql/);
 });
+
+test("assessment screen exposes per-item duty comparison and persistence workflow", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="dutyAssessmentSelect"/);
+  assert.match(html, /id="dutyItemSelect"/);
+  assert.match(html, /id="dutyAddLine"/);
+  assert.match(html, /id="dutyRunComparison"/);
+  assert.match(app, /compareAssessmentItems/);
+  assert.match(app, /saveDutyComparison/);
+  assert.match(app, /informational است/);
+  assert.match(html, /domain\/duty-comparison\.js/);
+});

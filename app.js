@@ -542,33 +542,57 @@ function dashboardRenderViolationBreakdown(){
  const entries=dashboardData.assessments.flatMap(a=>(a.registerItems||[]).filter(item=>String(item.violationType||"").trim()).map(item=>({type:String(item.violationType).trim()})));
  const counts=new Map();entries.forEach(x=>counts.set(x.type,(counts.get(x.type)||0)+1));
  const total=entries.length,donut=$("dashboardViolationDonut"),number=$("dashboardViolationTotal"),legend=$("dashboardViolationLegend");
+ const palette=["#d85c68","#d69a35","#3478c8","#159b78","#8068bd"];
+ const ranked=[...counts.entries()].sort((a,b)=>b[1]-a[1]);
+ const visible=ranked.slice(0,4),otherCount=ranked.slice(4).reduce((sum,item)=>sum+item[1],0);
+ const segments=otherCount?[...visible,["سایر موارد",otherCount]]:visible;
  if(number)number.textContent=total.toLocaleString("fa-AF");
- if(donut){let offset=0;const colors=["#d45d60","#d18a2c","#1768c7","#07985c","#7a61b8"];const segments=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);const stops=segments.map(([name,count],i)=>{const start=offset;offset+=total?count/total*100:0;return colors[i]+" "+start+"% "+offset+"%";});donut.style.background=total?"conic-gradient("+stops.join(",")+")":"conic-gradient(#e8eef5 0% 100%)";}
- if(legend)legend.innerHTML=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5).map(([name,count],i)=>'<span><i class="dot" style="background:'+["#d45d60","#d18a2c","#1768c7","#07985c","#7a61b8"][i]+'"></i> '+escapeHTML(name)+' <b>'+count.toLocaleString("fa-AF")+'</b></span>').join("")||'<span>هنوز نوع تخلفی در اقلام سنجش ثبت نشده است.</span>';
+ if(donut){
+  let offset=0;
+  const stops=segments.map(([name,count],i)=>{const from=offset;offset+=total?count/total*100:0;return palette[i]+" "+from+"% "+offset+"%";});
+  donut.style.background=total?"conic-gradient("+stops.join(",")+")":"conic-gradient(var(--chart-empty) 0% 100%)";
+  donut.setAttribute("aria-label","توزیع "+total.toLocaleString("fa-AF")+" مورد تخلف در "+ranked.length.toLocaleString("fa-AF")+" نوع");
+ }
+ if(legend)legend.innerHTML=segments.map(([name,count],i)=>'<span><i class="dot" style="background:'+palette[i]+'"></i><span class="legend-name">'+escapeHTML(name)+'</span><b>'+count.toLocaleString("fa-AF")+'</b></span>').join("")||'<span class="legend-empty">هنوز نوع تخلفی در اقلام سنجش ثبت نشده است.</span>';
 }
 function dashboardRenderOfficeBreakdown(){
  const root=$("dashboardOfficeBars");if(!root)return;
  const counts=new Map();
- dashboardData.declarations.forEach(d=>{const name=String(d.customs||"").trim();if(name)counts.set(name,(counts.get(name)||0)+1);});
  dashboardData.assessments.forEach(a=>{const name=String(a.customs||a.customsOfficeName||"").trim();if(name)counts.set(name,(counts.get(name)||0)+1);});
- const rows=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5),max=Math.max(1,...rows.map(x=>x[1]));
- root.innerHTML=rows.map(([name,count])=>'<div><span>'+escapeHTML(name)+'</span><div class="bar"><i style="width:'+Math.max(4,count/max*100)+'%"></i></div><b>'+count.toLocaleString("fa-AF")+'</b></div>').join("")||'<div class="empty-cell">هنوز سندی با نام گمرک ثبت نشده است.</div>';
+ const rows=[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,6),max=Math.max(1,...rows.map(x=>x[1]));
+ root.innerHTML=rows.map(([name,count],index)=>'<div class="office-bar-row"><span title="'+escapeHTML(name)+'">'+escapeHTML(name)+'</span><div class="bar"><i class="office-bar-'+index+'" style="width:'+Math.max(3,count/max*100)+'%"></i></div><b>'+count.toLocaleString("fa-AF")+'</b></div>').join("")||'<div class="empty-cell">هنوز سنجشی با نام گمرک ثبت نشده است.</div>';
 }
 function dashboardRenderTrend(){
  const canvas=$("trendChart");if(!canvas)return;
  const ctx=canvas.getContext("2d"),w=canvas.clientWidth,h=canvas.clientHeight,dpr=window.devicePixelRatio||1;
- if(!w||!h)return;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);
+ if(!w||!h)return;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
  const months=Number($("chartPeriod")?.value?.includes("۱۲")?12:6),now=new Date(),buckets=[];
  for(let n=months-1;n>=0;n--){const date=new Date(now.getFullYear(),now.getMonth()-n,1);buckets.push({key:date.getFullYear()+"-"+date.getMonth(),label:new Intl.DateTimeFormat("fa-AF",{month:"short"}).format(date),count:0});}
  dashboardData.assessments.forEach(a=>{const date=dashboardDate(a.savedAt||a.declarationRegisteredAt||a.savedAtText);if(!date)return;const key=date.getFullYear()+"-"+date.getMonth(),bucket=buckets.find(x=>x.key===key);if(bucket)bucket.count++;});
- const max=Math.max(1,...buckets.map(x=>x.count)),pad={l:20,r:12,t:16,b:30},cw=w-pad.l-pad.r,ch=h-pad.t-pad.b;
- ctx.font="11px Tahoma";ctx.textAlign="center";ctx.strokeStyle="#e8eef5";ctx.fillStyle="#8292a5";
- for(let i=0;i<4;i++){const y=pad.t+ch*i/3;ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.stroke();ctx.fillText(String(Math.ceil(max*(3-i)/3)),pad.l-8,y-4);}
- const pts=buckets.map((b,i)=>({x:buckets.length===1?w/2:pad.l+i*cw/(buckets.length-1),y:pad.t+ch-(b.count/max)*ch}));
- const gradient=ctx.createLinearGradient(0,pad.t,0,h-pad.b);gradient.addColorStop(0,"rgba(23,104,213,.2)");gradient.addColorStop(1,"rgba(23,104,213,0)");
- ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));if(pts.length){ctx.lineTo(pts.at(-1).x,h-pad.b);ctx.lineTo(pts[0].x,h-pad.b);ctx.closePath();ctx.fillStyle=gradient;ctx.fill();}
- ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle="#1768c7";ctx.lineWidth=2.5;ctx.stroke();
- pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#1768c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8292a5";ctx.fillText(buckets[i].label,p.x,h-8);});
+ const styles=getComputedStyle(document.documentElement);
+ const grid=styles.getPropertyValue("--chart-grid").trim()||"#e7edf4";
+ const label=styles.getPropertyValue("--chart-label").trim()||"#8292a5";
+ const primary=styles.getPropertyValue("--chart-primary").trim()||"#2875c7";
+ const max=Math.max(1,...buckets.map(x=>x.count)),pad={l:38,r:15,t:18,b:34},cw=Math.max(1,w-pad.l-pad.r),ch=Math.max(1,h-pad.t-pad.b);
+ ctx.clearRect(0,0,w,h);ctx.font="11px Vazirmatn, Tahoma, sans-serif";ctx.textBaseline="middle";
+ for(let i=0;i<4;i++){
+  const y=pad.t+ch*i/3;
+  ctx.beginPath();ctx.moveTo(pad.l,y);ctx.lineTo(w-pad.r,y);ctx.strokeStyle=grid;ctx.lineWidth=1;ctx.stroke();
+  ctx.fillStyle=label;ctx.textAlign="right";ctx.fillText(Math.ceil(max*(3-i)/3).toLocaleString("fa-AF"),pad.l-9,y);
+ }
+ const pts=buckets.map((b,i)=>({x:buckets.length===1?pad.l+cw/2:pad.l+i*cw/(buckets.length-1),y:pad.t+ch-(b.count/max)*ch}));
+ const fill=ctx.createLinearGradient(0,pad.t,0,h-pad.b);fill.addColorStop(0,primary+"35");fill.addColorStop(1,primary+"00");
+ if(pts.length){
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,h-pad.b);ctx.lineTo(pts[0].x,h-pad.b);ctx.closePath();ctx.fillStyle=fill;ctx.fill();
+  ctx.save();ctx.shadowColor=primary+"35";ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+  ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.strokeStyle=primary;ctx.lineWidth=3;ctx.lineJoin="round";ctx.lineCap="round";ctx.stroke();ctx.restore();
+ }
+ pts.forEach((p,i)=>{
+  ctx.beginPath();ctx.arc(p.x,p.y,5,0,Math.PI*2);ctx.fillStyle=primary;ctx.fill();
+  ctx.beginPath();ctx.arc(p.x,p.y,2.2,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();
+  if(months===6||i%2===0||i===pts.length-1){ctx.fillStyle=label;ctx.textAlign="center";ctx.textBaseline="alphabetic";ctx.fillText(buckets[i].label,p.x,h-8);}
+ });
 }
 async function refreshDashboardOverview(){
  const set=(id,value)=>{const node=$(id);if(node)node.textContent=Number(value||0).toLocaleString("fa-AF");};

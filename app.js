@@ -759,7 +759,7 @@ function escapeHTML(value){
  return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
 }
 function persistDraft(){
- try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployees:collectOffenderEmployees(),offenderEmployeeCount:$("offenderEmployeeCount").value,itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote,assessmentFeeFields:readAssessmentFeeFields()}));}
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,offenderEmployees:collectOffenderEmployees(),offenderEmployeeCount:$("offenderEmployeeCount").value,itemCount:$("itemCount").value,assessmentMode:$("assessmentMode").value,items:draftItems,attachments:assessmentAttachments,attachmentNote:$("assessmentAttachmentNote")?.value||assessmentAttachmentNote,assessmentFeeFields:readAssessmentFeeFields(),currentItemOffenderIndexes:selectedItemOffenderIndexes()}));}
  catch(err){console.warn("PAMS local draft save failed",err);}
 }
 function restoreDraft(){
@@ -768,7 +768,7 @@ function restoreDraft(){
   if(!saved||!Array.isArray(saved.items))return;
   $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
   $("companyName").value=saved.companyName||"";const savedOffenders=saved.offenderEmployees||(saved.offenderEmployee?[saved.offenderEmployee]:[]);$("offenderEmployeeCount").value=String(Math.max(1,Math.min(20,Number(saved.offenderEmployeeCount)||savedOffenders.length||1)));renderOffenderEmployeeFields(savedOffenders);$("assessmentMode").value=saved.assessmentMode||((Number(saved.itemCount)||1)>1?"multiple":"single");$("itemCount").value=String(Math.max(1,Math.min(200,Number(saved.itemCount)||1)));
-  draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;restoreAssessmentFeeData(saved.assessmentFeeFields);currentItem=draftItems.length+1;
+  draftItems=saved.items;assessmentAttachments=Array.isArray(saved.attachments)?saved.attachments:[];assessmentAttachmentNote=saved.attachmentNote||"";if($("assessmentAttachmentNote"))$("assessmentAttachmentNote").value=assessmentAttachmentNote;restoreAssessmentFeeData(saved.assessmentFeeFields);currentItem=draftItems.length+1;renderItemOffenderSelection(Array.isArray(saved.currentItemOffenderIndexes)?saved.currentItemOffenderIndexes:null);
   $("itemProgress").textContent="قلم شماره "+currentItem+" از "+($("assessmentMode").value==="single"?1:Math.max(1,Number($("itemCount").value)||1));
  }catch(err){console.warn("PAMS local draft restore failed",err);}
 }

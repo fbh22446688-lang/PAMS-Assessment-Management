@@ -667,7 +667,7 @@ async function renderEmployeeOffenderReport(){
   const p=people.get(key);p.records.push(entry);p.total+=Number(entry.amountAfn)||0;
  }}
  const groups=Array.from(people.values()).sort((a,b)=>b.records.length-a.records.length);
- const totalCount=groups.reduce((n,p)=>n+p.records.length,0),totalAmount=groups.reduce((n,p)=>n+p.total,0);
+ const totalCount=entries.length,totalAmount=entries.reduce((n,entry)=>n+(Number(entry.amountAfn)||0),0);
  const section=document.createElement("section");section.className="panel master-module";section.style.cssText="margin-top:22px;padding:22px;text-align:right";
  section.innerHTML='<div class="panel-title"><div><h3>کارمندان متخلف — گزارش از دیتابیس سنجش‌ها</h3><p>اطلاعات از نام و مشخصات افراد ثبت‌شده در هر سنجش و ردیف تخلف استخراج می‌شود.</p></div><span class="tag success">SQLite</span></div>'+
  '<div class="stats-grid"><div class="stat-card"><span>تعداد کارمندان متخلف</span><b>'+groups.length.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع موارد تخلف</span><b>'+totalCount.toLocaleString("fa-AF")+'</b></div><div class="stat-card"><span>مجموع مبلغ تخلف (افغانی)</span><b>'+totalAmount.toLocaleString("fa-AF")+'</b></div></div>'+

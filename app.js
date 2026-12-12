@@ -21,7 +21,7 @@ const modules = {
 };
 function renderRecords(query=""){
  const body=$("recordsBody"); const rows=demoRecords.filter(r=>Object.values(r).join(" ").toLowerCase().includes(query.toLowerCase()));
- body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${r.case}</td><td>${r.decl}</td><td>${r.company}</td><td>${r.date}</td><td><span class="tag ${cls}">${r.status}</span></td><td>${r.amount}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
+ body.innerHTML=rows.map(r=>{const cls=r.status==="تأییدشده"||r.status==="پرداخت‌شده"?"success":r.status==="مشکوک"?"warning":"info";return `<tr><td class="case-id">${escapeHTML(r.case)}</td><td>${escapeHTML(r.decl)}</td><td>${escapeHTML(r.company)}</td><td>${escapeHTML(r.date)}</td><td><span class="tag ${cls}">${escapeHTML(r.status)}</span></td><td>${escapeHTML(r.amount)}</td></tr>`}).join("")||'<tr><td colspan="6" class="empty-cell">نتیجه‌ای یافت نشد.</td></tr>';
  $("recordCount").textContent=`نمایش ${rows.length} پرونده از داده‌های نمایشی`;
 }
 renderRecords();
@@ -55,13 +55,33 @@ function drawTrend(){
  pts.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,3.5,0,Math.PI*2);ctx.fillStyle="#fff";ctx.fill();ctx.strokeStyle="#3978c7";ctx.lineWidth=2;ctx.stroke();ctx.fillStyle="#8492a2";ctx.fillText(labels[i],p.x,h-7);});
 }
 window.addEventListener("resize",drawTrend);setTimeout(drawTrend,80);
+const DRAFT_KEY="pams_assessment_draft_v1";
+const ARCHIVE_KEY="pams_assessment_archive_v1";
 let draftItems=[];let currentItem=1;
+function escapeHTML(value){
+ return String(value??"").replace(/[&<>"']/g,function(ch){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch];});
+}
+function persistDraft(){
+ try{localStorage.setItem(DRAFT_KEY,JSON.stringify({caseNo:$("caseNo").value,declarationNo:$("declarationNo").value,companyName:$("companyName").value,itemCount:$("itemCount").value,items:draftItems}));}
+ catch(err){console.warn("PAMS local draft save failed",err);}
+}
+function restoreDraft(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(DRAFT_KEY)||"null");
+  if(!saved||!Array.isArray(saved.items))return;
+  $("caseNo").value=saved.caseNo||"";$("declarationNo").value=saved.declarationNo||"";
+  $("companyName").value=saved.companyName||"";$("itemCount").value=saved.itemCount||1;
+  draftItems=saved.items;currentItem=draftItems.length+1;
+  $("itemProgress").textContent="قلم شماره "+currentItem+" از "+Math.max(1,Number($("itemCount").value)||1);
+ }catch(err){console.warn("PAMS local draft restore failed",err);}
+}
 function requiredItemValues(){return ["itemName","tariffCode","quantity","declaredValue","assessedValue"].every(id=>$(id).value.trim()!=="");}
 function renderItems(){
  $("itemsBody").innerHTML=draftItems.length?draftItems.map((it,i)=>`<tr><td>${it.name}</td><td>${it.tariff}</td><td>${it.quantity}</td><td>${Number(it.declared).toLocaleString()}</td><td>${Number(it.assessed).toLocaleString()}</td><td>${(Number(it.assessed)-Number(it.declared)).toLocaleString()}</td><td><button class="text-btn" data-remove="${i}">حذف از پیش‌نویس</button></td></tr>`).join(""):'<tr><td colspan="7" class="empty-cell">هنوز قلمی ذخیره نشده است.</td></tr>';
  $("temporaryCount").textContent=draftItems.length+" قلم ذخیره موقت";
  $("finishAssessment").disabled=draftItems.length===0;
- document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);renderItems();}));
+ document.querySelectorAll("[data-remove]").forEach(b=>b.addEventListener("click",()=>{draftItems.splice(Number(b.dataset.remove),1);restoreDraft();
+renderItems();persistDraft();}));
 }
 function clearItem(){["itemName","tariffCode","quantity","declaredValue","assessedValue","approvedCoefficient","itemNote"].forEach(id=>$(id).value="");}
 $("resetItem").addEventListener("click",clearItem);
@@ -70,10 +90,11 @@ $("saveItem").addEventListener("click",()=>{
  if(!requiredItemValues()){alert("لطفاً شرح قلم، کود تعرفه، مقدار و ارزش‌های اظهارشده و بررسی‌شده را تکمیل کنید.");return;}
  if(draftItems.length>=total){alert("تعداد تعیین‌شده تکمیل شده است. برای تغییر تعداد، ابتدا تعداد اقلام را اصلاح کنید.");return;}
  const item={name:$("itemName").value.trim(),tariff:$("tariffCode").value.trim(),quantity:$("quantity").value,declared:$("declaredValue").value,assessed:$("assessedValue").value,coefficient:$("approvedCoefficient").value,note:$("itemNote").value};
- draftItems.push(item);renderItems();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
+ draftItems.push(item);renderItems();persistDraft();clearItem();currentItem=draftItems.length+1;$("itemProgress").textContent="قلم شماره "+currentItem+" از "+total;
  if(draftItems.length===total){$("itemProgress").textContent="همه "+total+" قلم ثبت موقت شد؛ سنجش را مرور کنید.";}
 });
-$("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);});
+$("itemCount").addEventListener("change",()=>{$("itemProgress").textContent="قلم شماره "+(draftItems.length+1)+" از "+Math.max(1,Number($("itemCount").value)||1);persistDraft();});
+["caseNo","declarationNo","companyName"].forEach(id=>$(id).addEventListener("input",persistDraft));
 $("finishAssessment").addEventListener("click",()=>{
  const total=Math.max(1,Number($("itemCount").value)||1);
  if(draftItems.length!==total){alert("تعداد اقلام ذخیره‌شده با تعداد تعیین‌شده برابر نیست. ابتدا همه اقلام را ثبت کنید.");return;}

@@ -58,6 +58,7 @@ function registerDatabaseHandlers() {
     return saveAssessmentRecord(database, input);
   });
   ipcMain.handle("pams:assessments:list", () => listAssessmentRecords(database));
+  ipcMain.handle("pams:search:all", (_event, filters) => { if(!filters||typeof filters!=="object"||Array.isArray(filters)) throw new Error("Invalid search filters"); return searchAllRecords(database, filters); });
   ipcMain.handle("pams:duty-comparisons:save", (_event, input) => saveDutyComparisonSnapshot(database, input));
   ipcMain.handle("pams:duty-comparisons:list", (_event, assessmentId) => listDutyComparisonSnapshots(database, assessmentId));
   ipcMain.handle("pams:assessments:get", (_event, id) => {

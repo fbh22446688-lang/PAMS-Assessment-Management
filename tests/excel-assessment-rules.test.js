@@ -152,6 +152,7 @@ test("assessment fee bundle rejects invalid rates, vehicle counts and incomplete
   assert.equal(datesOnly.chargeableDays, 60);
   assert.equal(datesOnly.calculations.land, null);
   assert.equal(calculateAssessmentFeeData(base).calculations.totalAmountAfn, 0);
+  assert.equal(calculateAssessmentFeeData(base).calculations.t1Service.totalAmountAfn, 0);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1Count: 1001 }), /t1Count/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1ServiceFeeAfn: 1000 }), /t1Count is required/);
   assert.throws(() => calculateAssessmentFeeData({ ...base, t1ServiceFeeAfn: 1.5 }), /t1ServiceFeeAfn/);

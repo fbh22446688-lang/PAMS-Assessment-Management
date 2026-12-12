@@ -234,7 +234,7 @@ function saveDutyComparisonSnapshot(db, input) {
 }
 function listDutyComparisonSnapshots(db, assessmentId) {
   if (typeof assessmentId !== "string" || !assessmentId || assessmentId.length > 80) throw new Error("INVALID_ASSESSMENT_ID");
-  return db.prepare("SELECT s.id,s.assessment_id AS assessmentId,s.rule_version AS ruleVersion,s.comparison_status AS status,s.snapshot_json AS snapshotJson,s.created_at AS createdAt,d.customs_office_id AS customsOfficeId FROM pams_duty_comparison_snapshots s JOIN pams_assessment_records r ON r.id=s.assessment_id JOIN declarations d ON d.id=r.declaration_id WHERE s.assessment_id=? ORDER BY s.created_at,s.id")
+  return db.prepare("SELECT id,assessment_id AS assessmentId,rule_version AS ruleVersion,comparison_status AS status,snapshot_json AS snapshotJson,created_at AS createdAt FROM pams_duty_comparison_snapshots WHERE assessment_id=? ORDER BY created_at,id")
     .all(assessmentId).map(row => ({...row,comparison:JSON.parse(row.snapshotJson),snapshotJson:undefined}));
 }
 

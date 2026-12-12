@@ -4,7 +4,7 @@ const DISCOVERY_VERSION=1;
 const MAX_PACKET_BYTES=1024;
 const MAX_CLOCK_SKEW_MS=30_000;
 function createDiscoveryPacket(instanceId,deviceName,now=Date.now()){
- if(typeof instanceId!=="string"||!crypto.randomUUID().match(/^[0-9a-f-]{36}$/i)||!deviceName||typeof deviceName!=="string"||deviceName.length>80)throw new Error("INVALID_DISCOVERY_IDENTITY");
+ if(typeof instanceId!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(instanceId)||!deviceName||typeof deviceName!=="string"||deviceName.length>80)throw new Error("INVALID_DISCOVERY_IDENTITY");
  const packet={protocol:"PAMS_LAN_DISCOVERY",version:DISCOVERY_VERSION,instanceId,deviceName,createdAt:new Date(now).toISOString(),nonce:crypto.randomBytes(12).toString("hex")};
  const data=Buffer.from(JSON.stringify(packet),"utf8");if(data.length>MAX_PACKET_BYTES)throw new Error("DISCOVERY_PACKET_TOO_LARGE");return data;
 }

@@ -559,3 +559,8 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 - Responsive review identified that the donut chart's fixed diameter could exceed its first grid track on narrow phones, and two analytics panels could be cramped on small tablets.
 - Analytics panels now stack below 900px; the donut and legend stack vertically below 420px with a bounded legend width. Added reduced-motion handling for card and bar transitions.
 - Added regression assertions for the tablet breakpoint, narrow-phone donut layout, and reduced-motion preference. No build or installer job was run.
+
+## Dashboard responsive breakpoint CI correction — 2026-12-12
+- The post-merge Windows workflow exposed a regression-test failure: the stylesheet did not contain the intended 900px tablet stacking and 420px narrow-phone donut/legend rules, although the test expected them.
+- Added the missing breakpoints to `styles.css`: analytics panels stack below 900px; below 420px the donut and legend stack vertically and the legend is capped at 280px.
+- This is a CSS-only correction; no application build or installer was run manually. The automated push workflow will re-run validation and may proceed to the Windows installer only after tests pass.

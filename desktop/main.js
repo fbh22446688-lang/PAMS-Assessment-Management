@@ -1,5 +1,12 @@
-const { app, BrowserWindow, shell } = require("electron");
+const { app, BrowserWindow, shell, ipcMain } = require("electron");
 const path = require("node:path");
+const { initializeDatabase, getDatabaseStatus, closeDatabase } = require("./database");
+
+let database;
+
+function registerDatabaseHandlers() {
+  ipcMain.handle("pams:database-status", () => getDatabaseStatus(database));
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -11,6 +18,7 @@ function createWindow() {
     backgroundColor: "#f4f6f9",
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
       nodeIntegration: false,
       contextIsolation: true,
       sandbox: true,
@@ -29,7 +37,6 @@ function createWindow() {
   });
 
   win.webContents.on("will-navigate", (event, url) => {
-    const localIndex = path.join(__dirname, "..", "index.html");
     if (url.startsWith("file://") && url.includes("index.html")) return;
     if (url === win.webContents.getURL()) return;
     event.preventDefault();
@@ -40,10 +47,23 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
-  createWindow();
+  try {
+    database = initializeDatabase(app.getPath("userData"));
+    registerDatabaseHandlers();
+    createWindow();
+  } catch (error) {
+    console.error("PAMS database initialization failed:", error);
+    app.quit();
+    return;
+  }
+
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow();
   });
+});
+
+app.on("before-quit", () => {
+  if (database) closeDatabase(database);
 });
 
 app.on("window-all-closed", () => {

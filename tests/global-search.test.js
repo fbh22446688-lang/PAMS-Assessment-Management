@@ -48,5 +48,7 @@ test("global search filters records by the caller's permitted modules",()=>{
  assert.match(database,/allowedPages=Array\.isArray\(filters\.allowedPages\)\?new Set\(filters\.allowedPages\):null/);
  assert.match(database,/if\(allowedPages&&!allowedPages\.has\(page\)\)return/);
  assert.match(main,/const allowedPages=session\.role==="admin"\?Object\.keys\(pagePermissions\):Object\.entries\(pagePermissions\)/);
- assert.match(main,/searchAllRecords\(database,\{\.\.\.filters,allowedPages\}\)/);
+ assert.match(main,/const scopedFilters=\{\.\.\.filters,allowedPages\}/);
+ assert.match(main,/scopedFilters\.allowedOfficeIds=scope/);
+ assert.match(main,/searchAllRecords\(database,scopedFilters\)/);
 });

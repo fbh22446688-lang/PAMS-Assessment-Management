@@ -543,14 +543,19 @@ function getDatabaseStatus(db) {
 function closeDatabase(db) { db.close(); }
 
 
+function getAppSecret(db,secretName) {
+  if(typeof secretName!=="string"||!/^[a-z0-9_]{1,80}$/.test(secretName))throw new Error("INVALID_APP_SECRET_NAME");
+  const row=db.prepare("SELECT encrypted_value FROM app_secrets WHERE secret_name=?").get(secretName);
+  return row?Buffer.from(row.encrypted_value):null;
+}
+function setAppSecret(db,secretName,encryptedValue) {
+  if(typeof secretName!=="string"||!/^[a-z0-9_]{1,80}$/.test(secretName)||!Buffer.isBuffer(encryptedValue)||encryptedValue.length<16||encryptedValue.length>8192)throw new Error("INVALID_APP_SECRET");
+  db.prepare("INSERT INTO app_secrets (secret_name,encrypted_value,updated_at) VALUES (?,?,?) ON CONFLICT(secret_name) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at").run(secretName,encryptedValue,new Date().toISOString());
+}
 function getMessagingSecret(db) {
-  const row=db.prepare("SELECT encrypted_value FROM app_secrets WHERE secret_name='messaging_master_key'").get();
-  return row?Buffer.from(row.encrypted_value).toString("base64"):null;
+  const row=getAppSecret(db,"messaging_master_key");return row?row.toString("base64"):null;
 }
-function setMessagingSecret(db,encryptedValue) {
-  if(!Buffer.isBuffer(encryptedValue)||encryptedValue.length<16||encryptedValue.length>4096)throw new Error("INVALID_MESSAGING_SECRET");
-  db.prepare("INSERT INTO app_secrets (secret_name,encrypted_value,updated_at) VALUES ('messaging_master_key',?,?) ON CONFLICT(secret_name) DO UPDATE SET encrypted_value=excluded.encrypted_value,updated_at=excluded.updated_at").run(encryptedValue,new Date().toISOString());
-}
+function setMessagingSecret(db,encryptedValue) { setAppSecret(db,"messaging_master_key",encryptedValue); }
 function listMessagingUsers(db,actorId) {
   return db.prepare("SELECT id,username,COALESCE(display_name,username) AS displayName,role FROM users WHERE is_active=1 AND id<>? ORDER BY display_name COLLATE NOCASE,username").all(actorId);
 }
@@ -634,4 +639,4 @@ function getMessageAttachment(db,attachmentId,userId) {
 }
 function getConversationKind(db,conversationId,userId) { return assertConversationMember(db,conversationId,userId); }
 
-module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };
+module.exports = { initializeDatabase, getDatabaseStatus, closeDatabase, getAppSecret, setAppSecret, getMessagingSecret, setMessagingSecret, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords, registerPendingDevice, consumeDeviceChallenge, listTrustedDevices, approveTrustedDevice, revokeTrustedDevice, getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission };

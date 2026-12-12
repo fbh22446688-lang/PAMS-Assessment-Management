@@ -131,3 +131,11 @@
 - عملیات ثبت، ویرایش و حذف شرکت در جدول رویدادهای حسابرسی محلی ثبت می‌شوند.
 - نسخه مرورگر مستقل همچنان مسیر localStorage قبلی را حفظ می‌کند. اطلاعات شرکت‌های قدیمی مرورگر هنوز به SQLite انتقال خودکار نشده‌اند؛ اظهارنامه‌ها نیز هنوز به SQLite متصل نیستند.
 - گردش کار ساخت ویندوز اکنون پیش از ساخت installer دستور `npm test` را اجرا می‌کند. اجرای واقعی تست‌ها و بسته دسکتاپ باید از GitHub Actions تأیید شود.
+
+
+## SQLite assessment records and evidence (initial integration)
+- Electron desktop now applies migration 002 for local assessment snapshots and their evidence files. The assessment record and all evidence files are inserted in one SQLite transaction; a failure rolls back the complete save.
+- Camera photos and uploaded documents are validated by MIME allowlist, limited to five files, 2 MiB per file and 3 MiB total, and stored as BLOBs with SHA-256 checksums. The explanatory note and item snapshot are stored with the same assessment.
+- Desktop archive listing and evidence retrieval use narrow preload/IPC methods; the renderer does not receive SQL access. The standalone browser version continues to use its existing localStorage archive.
+- This is local persistence, not synchronization between devices. The SQLite file and evidence BLOBs are not yet encrypted at rest; authentication, key management, access-control enforcement, and migration of older browser records remain future work. Do not use this build for confidential operational records until runtime and security testing is complete.
+- The database migration, IPC and renderer paths have static test coverage. Actual Electron/Windows runtime tests and GitHub Actions results still need confirmation.

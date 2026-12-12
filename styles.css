@@ -943,6 +943,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .dashboard-page .stat-card{min-height:112px}
 }
 
+
+@media(max-width:900px){
+ .dashboard-page>.content-grid{grid-template-columns:1fr}
+}
+@media(max-width:420px){
+ .dashboard-page .donut-area{grid-template-columns:1fr;justify-items:center;gap:14px}
+ .dashboard-page .legend{width:100%;max-width:280px}
+}
+
 @media(prefers-reduced-motion:reduce){
  .dashboard-page .stat-card,.dashboard-page .province-bars .bar i{transition:none}
  .dashboard-page .stat-card:hover{transform:none}

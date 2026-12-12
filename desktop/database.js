@@ -828,7 +828,7 @@ function getEmployee(db,id) {
 }
 function listEmployees(db,search="") {
   const term=String(search||"").trim();
-  const rows=db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE (?='' OR full_name LIKE ? OR personnel_no LIKE ? OR unit_name LIKE ?) ORDER BY full_name COLLATE NOCASE").all(term,"%"+term+"%","%"+term+"%","%"+term+"%");
+  const rows=db.prepare("SELECT id,full_name AS name,personnel_no AS code,unit_name AS unit,job_title AS role,phone,status,permissions_json AS permissionsJson,scope_mode AS scope,customs_scope_text AS customs,linked_user_id AS linkedUserId,created_at AS createdAt,updated_at AS updatedAt FROM pams_employees WHERE (?='' OR full_name LIKE ? OR personnel_no LIKE ? OR unit_name LIKE ?) ORDER BY full_name COLLATE NOCASE").all(term,"%"+term+"%","%"+term+"%","%"+term+"%");
   return rows.map(employeeRow);
 }
 function saveEmployee(db,input,actorId) {

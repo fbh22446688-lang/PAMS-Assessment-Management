@@ -40,6 +40,7 @@ function initializeDatabase(userDataPath) {
       throw error;
     }
     applyMigration(db, 2, "002_assessment_evidence", "002_assessment_evidence.sql");
+    applyMigration(db, 3, "003_assessment_declaration_links", "003_assessment_declaration_links.sql");
   } catch (error) {
     db.close();
     throw error;
@@ -83,6 +84,21 @@ function parseEvidenceFile(file) {
   if (!filename) throw new Error("INVALID_EVIDENCE_FILENAME");
   return { id: crypto.randomUUID(), filename, mimeType: match[1], buffer, sha256: crypto.createHash("sha256").update(buffer).digest("hex") };
 }
+function findDeclarationLink(db, declarationNo, companyName) {
+  const number = String(declarationNo || "").trim();
+  if (!number) return { declarationId: null, companyId: null, status: "missing_declaration_number" };
+  const found = db.prepare(`
+    SELECT d.id AS declarationId, d.company_id AS companyId, c.name AS companyName
+    FROM declarations d JOIN companies c ON c.id = d.company_id
+    WHERE d.declaration_number = ? COLLATE NOCASE
+  `).get(number);
+  if (!found) return { declarationId: null, companyId: null, status: "declaration_not_found" };
+  const enteredCompany = String(companyName || "").trim();
+  if (enteredCompany && enteredCompany.localeCompare(found.companyName, undefined, { sensitivity: "accent" }) !== 0) {
+    return { declarationId: null, companyId: null, status: "company_mismatch" };
+  }
+  return { declarationId: found.declarationId, companyId: found.companyId, status: "linked" };
+}
 function saveAssessmentRecord(db, input) {
   if (!input || typeof input !== "object" || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 100) throw new Error("INVALID_ASSESSMENT");
   const note = String(input.attachmentNote || "").trim();
@@ -95,15 +111,19 @@ function saveAssessmentRecord(db, input) {
   const id = String(input.id || crypto.randomUUID()).slice(0, 80);
   const savedAt = String(input.savedAt || new Date().toISOString()).slice(0, 40);
   const savedAtText = String(input.savedAtText || savedAt).slice(0, 100);
+  const caseNo = String(input.caseNo || "").slice(0,120);
+  const declarationNo = String(input.declarationNo || "").slice(0,120);
+  const companyName = String(input.companyName || "").slice(0,200);
   const itemsJson = JSON.stringify(input.items);
   db.exec("BEGIN IMMEDIATE;");
   try {
-    db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note) VALUES (?,?,?,?,?,?,?,?,?,?)")
-      .run(id,String(input.caseNo||"").slice(0,120),String(input.declarationNo||"").slice(0,120),String(input.companyName||"").slice(0,200),savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note);
+    const link = findDeclarationLink(db, declarationNo, companyName);
+    db.prepare("INSERT INTO pams_assessment_records (id,case_no,declaration_no,company_name,saved_at,saved_at_text,difference,item_count,items_json,attachment_note,declaration_id,company_id) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)")
+      .run(id,caseNo,declarationNo,companyName,savedAt,savedAtText,Number(input.difference)||0,input.items.length,itemsJson,note,link.declarationId,link.companyId);
     const insertFile = db.prepare("INSERT INTO pams_assessment_attachments (id,assessment_id,filename,mime_type,size_bytes,sha256,file_data) VALUES (?,?,?,?,?,?,?)");
     for (const file of files) insertFile.run(file.id,id,file.filename,file.mimeType,file.buffer.length,file.sha256,file.buffer);
     db.prepare("INSERT INTO audit_events (id,action,entity_type,entity_id,outcome,metadata_json) VALUES (?, 'assessment.finalize', 'assessment', ?, 'success', ?)")
-      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note)}));
+      .run(crypto.randomUUID(),id,JSON.stringify({itemCount:input.items.length,attachmentCount:files.length,noteProvided:Boolean(note),linkStatus:link.status,declarationId:link.declarationId,companyId:link.companyId}));
     db.exec("COMMIT;");
   } catch (error) {
     db.exec("ROLLBACK;");
@@ -112,14 +132,15 @@ function saveAssessmentRecord(db, input) {
   return getAssessmentRecord(db,id);
 }
 function listAssessmentRecords(db) {
-  return db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,attachment_note AS attachmentNote,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r ORDER BY saved_at DESC").all();
+  return db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.attachment_note AS attachmentNote,r.declaration_id AS declarationId,r.company_id AS companyId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus,(SELECT COUNT(*) FROM pams_assessment_attachments f WHERE f.assessment_id=r.id) AS attachmentCount FROM pams_assessment_records r ORDER BY r.saved_at DESC").all();
 }
 function getAssessmentRecord(db,id) {
-  const row=db.prepare("SELECT id,case_no AS caseNo,declaration_no AS declarationNo,company_name AS companyName,saved_at AS savedAt,saved_at_text AS savedAtText,difference,item_count AS itemCount,items_json AS itemsJson,attachment_note AS attachmentNote FROM pams_assessment_records WHERE id=?").get(id);
+  const row=db.prepare("SELECT r.id,r.case_no AS caseNo,r.declaration_no AS declarationNo,r.company_name AS companyName,r.saved_at AS savedAt,r.saved_at_text AS savedAtText,r.difference,r.item_count AS itemCount,r.items_json AS itemsJson,r.attachment_note AS attachmentNote,r.declaration_id AS declarationId,r.company_id AS companyId,CASE WHEN r.declaration_id IS NOT NULL THEN 'linked' ELSE 'unlinked' END AS linkStatus FROM pams_assessment_records r WHERE r.id=?").get(id);
   if(!row)return null;
   const files=db.prepare("SELECT id,filename AS name,mime_type AS type,size_bytes AS size,sha256,file_data FROM pams_assessment_attachments WHERE assessment_id=? ORDER BY created_at,id").all(id);
   return {...row,items:JSON.parse(row.itemsJson),attachments:files.map(file=>({id:file.id,name:file.name,type:file.type,size:file.size,sha256:file.sha256,dataUrl:"data:"+file.type+";base64,"+Buffer.from(file.file_data).toString("base64")}))};
 }
+
 function getDatabaseStatus(db) {
   if (!db) return { ready: false, schemaVersion: 0, database: "SQLite" };
   const row = db.prepare("SELECT COALESCE(MAX(version), 0) AS version FROM schema_migrations").get();

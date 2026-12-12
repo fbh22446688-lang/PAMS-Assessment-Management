@@ -3,7 +3,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { isTrustedAppUrl } = require("./trusted-renderer");
-const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
+const { initializeDatabase, createDatabaseBackup, restoreDatabaseFromBackup, getDatabaseStatus, closeDatabase, getMessagingSecret, setMessagingSecret, getAppSecret, setAppSecret, registerPendingDevice, listTrustedDevices, listMessagingUsers, createDirectConversation, createGroupConversation, listConversations, listConversationMessages, markConversationRead, saveMessage, getMessageAttachment, getConversationKind, listCompanies, saveCompany, deleteCompany, listEmployees, getEmployee, saveEmployee, saveEmployeeAndSyncUserPermissions, setEmployeeActive, listPayments, savePayment, markPaymentReported, importLegacyEmployeePaymentRecords, listViolationRecords, getViolationRecord, saveViolationRecord, importLegacyViolationRecords, listCustomsOffices, createCustomsOffice, getUserCustomsOfficeIds, setUserCustomsScope, listDeclarations, saveDeclaration, deleteDeclaration, saveAssessmentRecord, listAssessmentRecords, listAssessmentViolationEntries, getAssessmentRecord, saveDutyComparisonSnapshot, listDutyComparisonSnapshots, searchAllRecords } = require("./database");
 const { getAuthStatus, createInitialAdmin, authenticateUser, listUsers, createUser, updateUserPermissions, setUserRole, setUserActive, resetUserPassword, createPasswordRecoveryRequest, listPasswordRecoveryRequests, updatePasswordRecoveryRequest, listUserPermissions, userHasPermission, listTariffVersions, listEffectiveTariffs, saveTariffDraft, approveTariffVersion } = require("./database");
 const { createSession, getSession, destroySession } = require("../domain/auth-session");
 const { encryptMessage, decryptMessage, encryptBytes, decryptBytes } = require("../domain/message-crypto");
@@ -211,6 +211,29 @@ function registerDatabaseHandlers() {
     const session=requirePermission(event,"users.permissions");
     if(session.role!=="admin")throw new Error("ADMIN_ONLY_LEGACY_IMPORT");
     return importLegacyEmployeePaymentRecords(database,payload,session.id);
+  });
+  ipcMain.handle("pams:legacy:import-violations", (event,records) => {
+    const actor=requireAdmin(event);
+    return importLegacyViolationRecords(database,records,actor.id);
+  });
+  ipcMain.handle("pams:violations:list", (event) => {
+    const session=requirePermission(event,"violations.view");
+    return listViolationRecords(database,officeScope(session));
+  });
+  ipcMain.handle("pams:violations:save", (event,input) => {
+    if(!input||typeof input!=="object"||Array.isArray(input))throw new Error("INVALID_VIOLATION");
+    const session=requireSession(event),scope=officeScope(session);
+    const existing=input.id?getViolationRecord(database,String(input.id),scope):null;
+    if(input.id&&scope!==null&&!existing)throw new Error("CUSTOMS_OFFICE_ACCESS_DENIED");
+    if(existing){
+      if(existing.status!==input.status)requirePermission(event,input.status==="تأییدشده"?"violations.confirm":"violations.review");
+      if(String(existing.amount??"")!==String(input.amount??""))requirePermission(event,"violations.amount");
+    }else{
+      requirePermission(event,"violations.create");
+      if(input.status==="تأییدشده")requirePermission(event,"violations.confirm");
+      if(String(input.amount??"").trim())requirePermission(event,"violations.amount");
+    }
+    return saveViolationRecord(database,input,session.id,scope);
   });
   ipcMain.handle("pams:employees:list", (event,search="") => {
     requirePermission(event,"employees.view");

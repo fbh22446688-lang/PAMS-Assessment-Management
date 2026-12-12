@@ -10,7 +10,7 @@ test("assessment requires offender employee identity and management details", ()
   for(const id of ["offenderEmployeeName","offenderEmployeeFather","offenderEmployeePersonnelNo","offenderEmployeeManagement","offenderEmployeeDepartment"]) assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(app,/missingEmployee/);
   assert.match(app,/offenderEmployee:\{\.\.\.offenderEmployee\}/);
-  assert.match(app,/offenderEmployee: \{/);
+  assert.match(app,/offenderEmployee:\{\.\.\.offenderEmployee\}/);
   assert.match(main,/مشخصات کارمند متخلف الزامی است/);
 });
 

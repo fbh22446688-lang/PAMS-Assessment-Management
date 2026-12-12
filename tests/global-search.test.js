@@ -41,3 +41,12 @@ test("search results offer a right-click original-record action", () => {
   assert.match(app, /openGlobalSearchRecord/);
   assert.match(app, /globalRecordModal/);
 });
+
+test("global search filters records by the caller's permitted modules",()=>{
+ const database=read(path.join("desktop","database.js"));
+ const main=read(path.join("desktop","main.js"));
+ assert.match(database,/allowedPages=Array\.isArray\(filters\.allowedPages\)\?new Set\(filters\.allowedPages\):null/);
+ assert.match(database,/if\(allowedPages&&!allowedPages\.has\(page\)\)return/);
+ assert.match(main,/const allowedPages=session\.role==="admin"\?Object\.keys\(pagePermissions\):Object\.entries\(pagePermissions\)/);
+ assert.match(main,/searchAllRecords\(database,\{\.\.\.filters,allowedPages\}\)/);
+});

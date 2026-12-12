@@ -35,12 +35,12 @@ test("all database IPC operations require a local authenticated top-level sessio
   const main=read(path.join("desktop","main.js"));
   assert.match(main,/function requireSession\(event\)/);
   assert.match(main,/event\.senderFrame\?\.parent/);
-  const matches=[...main.matchAll(/ipcMain\\.handle\\("pams:(?!auth:)[^"]+"/g)];
+  const matches=[...main.matchAll(/ipcMain\.handle\("pams:(?!auth:)[^"]+"/g)];
   assert.ok(matches.length>=18,"expected all data and user-management handlers to be guarded");
   for(let i=0;i<matches.length;i++){
     const begin=matches[i].index,next=matches[i+1]?.index??main.length;
     const block=main.slice(begin,next);
-    assert.match(block,/require(Permission|Admin)\\(event/,"missing authorization guard in "+matches[i][0]);
+    assert.match(block,/require(Permission|Admin)\(event/,"missing authorization guard in "+matches[i][0]);
   }
   assert.match(main,/ipcMain\.handle\("pams:auth:login"/);
   assert.match(main,/ipcMain\.handle\("pams:auth:setup"/);

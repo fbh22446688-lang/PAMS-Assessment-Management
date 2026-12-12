@@ -632,3 +632,53 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  .master-module form{padding:13px}
  .master-module .panel-title{align-items:flex-start}
 }
+
+
+/* Assessment workspace: clear hierarchy for case, offenders, items and evidence */
+.assessment-page>.welcome-row{align-items:center;margin-bottom:16px}
+.assessment-page>.welcome-row h2{font-size:20px;font-weight:850;color:var(--ink);line-height:1.7}
+.assessment-page>.welcome-row p{font-size:12px;color:var(--muted);line-height:2}
+.assessment-page>.assessment-panel{padding:22px;border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 28px rgba(20,45,75,.055);background:var(--white)}
+.assessment-page .step-head{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 16px;margin:22px 0 14px;border:1px solid var(--line);border-right:4px solid #2469ad;border-radius:11px;background:linear-gradient(100deg,rgba(36,105,173,.055),transparent)}
+.assessment-page .step-head:first-child{margin-top:0}
+.assessment-page .step-head h3{font-size:14px;font-weight:850;line-height:1.9;color:var(--ink);margin:0}
+.assessment-page .step-head p{font-size:11px;line-height:1.9;color:var(--muted);margin:2px 0 0}
+.assessment-page .step-number{font-size:11px;font-weight:800;white-space:nowrap;color:#2469ad;background:#eaf2fb;padding:6px 10px;border-radius:8px}
+.assessment-page .assessment-employee-section{padding:15px;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft,#f8fafc);margin-bottom:18px}
+.assessment-page .offender-count-control{border:0;background:transparent;padding:4px 0 13px;margin:0}
+.assessment-page .offender-employees-container{gap:12px}
+.assessment-page .offender-employee-card{border-radius:11px;padding:14px;background:var(--white);box-shadow:0 2px 8px rgba(20,45,75,.035)}
+.assessment-page .offender-employee-card h4{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.assessment-page .offender-employee-card h4:before{content:"";width:7px;height:7px;border-radius:50%;background:#2469ad}
+.assessment-page .form-grid{gap:13px}
+.assessment-page .form-grid label,.assessment-page .wide-label{font-size:12px;line-height:1.9;font-weight:750;color:var(--ink)}
+.assessment-page .form-grid input,.assessment-page .form-grid select,.assessment-page .form-grid textarea,.assessment-page .wide-label input,.assessment-page .wide-label textarea{width:100%;min-height:41px;margin-top:5px;border:1px solid var(--line);border-radius:9px;background:var(--white);padding:9px 11px;font:inherit;font-size:12px;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.assessment-page input:focus,.assessment-page select:focus,.assessment-page textarea:focus{border-color:#4386ca;box-shadow:0 0 0 3px rgba(67,134,202,.12);outline:0}
+.assessment-page .assessment-mode-control{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft,#f8fafc)}
+.assessment-page .item-offender-selection,.assessment-page .assessment-fee-section,.assessment-page .hsc-tsc-side{padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--surface-soft,#f8fafc);margin:14px 0}
+.assessment-page .item-offender-selection h4,.assessment-page .hsc-tsc-side h4{font-size:12px;font-weight:850;margin:0 0 8px}
+.assessment-page .table-scroll{border:1px solid var(--line);border-radius:12px;overflow:auto;background:var(--white)}
+.assessment-page .table-scroll table{width:100%;min-width:780px;border-collapse:separate;border-spacing:0}
+.assessment-page .table-scroll th{position:sticky;top:0;background:#edf3f9;color:#29435f;font-size:11px;font-weight:850;padding:12px 10px;white-space:nowrap;border-bottom:1px solid var(--line)}
+.assessment-page .table-scroll td{font-size:11px;line-height:1.9;padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.assessment-page .table-scroll tbody tr:last-child td{border-bottom:0}
+.assessment-page .summary-box{padding:14px 16px;border:1px solid #c9dced;border-radius:11px;background:#f0f6fc;color:#173f66;font-size:12px;font-weight:750;line-height:2;margin:14px 0}
+.assessment-page .assessment-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin:15px 0}
+.assessment-page .assessment-actions button{min-height:40px;border-radius:9px;padding:9px 16px;font-size:12px;font-weight:800}
+.assessment-page .attachment-list{display:grid;gap:8px;padding:12px;border:1px dashed var(--line);border-radius:10px;background:var(--surface-soft,#f8fafc);margin:10px 0 14px}
+.assessment-page .notice{border-radius:10px;font-size:11px;line-height:2;padding:12px 14px}
+.assessment-page .muted{font-size:11px;line-height:1.9}
+:root[data-theme="dark"] .assessment-page>.assessment-panel{background:#14253a;border-color:#2a4058}
+:root[data-theme="dark"] .assessment-page .step-head,:root[data-theme="dark"] .assessment-page .assessment-employee-section,:root[data-theme="dark"] .assessment-page .item-offender-selection,:root[data-theme="dark"] .assessment-page .assessment-fee-section,:root[data-theme="dark"] .assessment-page .hsc-tsc-side{background:#182d44;border-color:#30465e}
+:root[data-theme="dark"] .assessment-page .step-number{background:#203d5b;color:#c4def8}
+:root[data-theme="dark"] .assessment-page .offender-employee-card,:root[data-theme="dark"] .assessment-page .table-scroll{background:#14253a;border-color:#30465e}
+:root[data-theme="dark"] .assessment-page .table-scroll th{background:#20364f;color:#e2edf8}
+:root[data-theme="dark"] .assessment-page .summary-box{background:#1b3550;border-color:#355778;color:#d6e9fb}
+:root[data-theme="dark"] .assessment-page input,:root[data-theme="dark"] .assessment-page select,:root[data-theme="dark"] .assessment-page textarea{background:#102136;color:#e5edf5;border-color:#38516b}
+@media(max-width:760px){
+ .assessment-page>.assessment-panel{padding:13px}
+ .assessment-page .step-head{align-items:flex-start;padding:11px;margin:17px 0 11px}
+ .assessment-page .offender-employees-container{grid-template-columns:1fr}
+ .assessment-page .assessment-employee-section{padding:11px}
+ .assessment-page .step-number{font-size:10px}
+}

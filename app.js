@@ -687,7 +687,10 @@ async function refreshDutyAssessmentOptions(){
 }
 function drawDutyComparisonLines(){
  const body=$("dutyComparisonLines");if(!body)return;
- body.innerHTML=dutyComparisonLines.length?dutyComparisonLines.map((x,i)=>'<tr><td>'+escapeHTML(x.itemLabel)+'</td><td>'+escapeHTML(x.feeCode)+'</td><td>'+escapeHTML(x.feeName)+'</td><td>'+dutyPulToAfn(x.collectedPul)+'</td><td>'+dutyPulToAfn(x.approvedPul)+'</td><td>'+ (x.approvedPul>x.collectedPul?'کم‌وصولی':x.approvedPul<x.collectedPul?'اضافه‌وصولی':'برابر') +'</td><td><button type="button" class="text-btn" data-duty-remove="'+i+'">حذف</button></td></tr>').join(""):'<tr><td colspan="7" class="empty-cell">هنوز فیس مقایسه‌ای اضافه نشده است.</td></tr>';
+ body.innerHTML=dutyComparisonLines.length?dutyComparisonLines.map((x,i)=>'<tr class="'+(x.selected?'duty-fee-selected':'duty-fee-unselected')+'"><td><input type="checkbox" class="duty-fee-checkbox" data-duty-select="'+i+'" '+(x.selected?'checked':'')+' aria-label="انتخاب فیس '+escapeHTML(x.feeName)+'"></td><td>'+escapeHTML(x.itemLabel)+'</td><td>'+escapeHTML(x.feeCode)+'</td><td>'+escapeHTML(x.feeName)+'</td><td>'+dutyPulToAfn(x.collectedPul)+'</td><td>'+dutyPulToAfn(x.approvedPul)+'</td><td>'+ (x.approvedPul>x.collectedPul?'کم‌وصولی':x.approvedPul<x.collectedPul?'اضافه‌وصولی':'برابر') +'</td><td><button type="button" class="text-btn" data-duty-remove="'+i+'">حذف</button></td></tr>').join(""):'<tr><td colspan="8" class="empty-cell">هنوز فیس مقایسه‌ای اضافه نشده است.</td></tr>';
+ const selected=dutyComparisonLines.filter(x=>x.selected).length;
+ const master=$("dutySelectAllFees");if(master){master.checked=selected===dutyComparisonLines.length&&dutyComparisonLines.length>0;master.indeterminate=selected>0&&selected<dutyComparisonLines.length;master.disabled=!dutyComparisonLines.length;}
+ const count=$("dutySelectedFeeCount");if(count)count.textContent=selected+" از "+dutyComparisonLines.length+" فیس انتخاب شده";
 }
 async function refreshDutyComparisonHistory(){
  const root=$("dutyComparisonHistory");if(!root)return;
@@ -721,11 +724,19 @@ async function initializeDutyComparisonUI(){
   dutyComparisonLines.push({
    itemId:"item-"+(itemIndex+1),itemLabel:"قلم "+(itemIndex+1)+" — "+String(item.name||item.description||""),
    tariffCode:String(item.tariff||item.tariffCode||""),description:String(item.name||item.description||""),
-   feeId:"item-"+(itemIndex+1)+"-fee-"+(dutyComparisonLines.length+1),feeCode,feeName,collectedPul,approvedPul,
+   feeId:"item-"+(itemIndex+1)+"-fee-"+(dutyComparisonLines.length+1),feeCode,feeName,collectedPul,approvedPul,selected:true,
    basis:$("dutyBasis").value.trim(),rate:$("dutyRate").value.trim(),sourceReference:$("dutySource").value.trim(),reason:$("dutyReason").value.trim()
   });
   ["dutyFeeCode","dutyFeeName","dutyCollected","dutyApproved","dutyBasis","dutyRate","dutySource","dutyReason"].forEach(id=>$(id).value="");
   drawDutyComparisonLines();
+ });
+ $("dutyComparisonLines")?.addEventListener("change",e=>{
+  const box=e.target.closest("[data-duty-select]");if(!box)return;
+  const line=dutyComparisonLines[Number(box.dataset.dutySelect)];if(!line)return;
+  line.selected=box.checked;drawDutyComparisonLines();
+ });
+ $("dutySelectAllFees")?.addEventListener("change",e=>{
+  dutyComparisonLines.forEach(line=>line.selected=e.target.checked);drawDutyComparisonLines();
  });
  $("dutyComparisonLines")?.addEventListener("click",e=>{
   const btn=e.target.closest("[data-duty-remove]");if(!btn)return;
@@ -736,9 +747,11 @@ async function initializeDutyComparisonUI(){
   const ruleVersion=$("dutyRuleVersion").value.trim();
   if(!ruleVersion){alert("نسخه جدول یا مرجع مصوب را وارد کنید.");$("dutyRuleVersion").focus();return;}
   if(!dutyComparisonLines.length){alert("حداقل یک فیس مقایسه‌ای اضافه کنید.");return;}
+  const selectedDutyLines=dutyComparisonLines.filter(line=>line.selected);
+  if(!selectedDutyLines.length){alert("حداقل یک فیس را برای محاسبه انتخاب کنید.");return;}
   if(!window.PAMSDutyComparison?.compareAssessmentItems){alert("موتور مقایسه بارگذاری نشده است.");return;}
   const groups=new Map();
-  for(const line of dutyComparisonLines){
+  for(const line of selectedDutyLines){
    if(!groups.has(line.itemId))groups.set(line.itemId,{itemId:line.itemId,tariffCode:line.tariffCode,description:line.description,collectedLines:[],approvedLines:[]});
    const group=groups.get(line.itemId);
    const shared={feeId:line.feeId,feeCode:line.feeCode,feeName:line.feeName};

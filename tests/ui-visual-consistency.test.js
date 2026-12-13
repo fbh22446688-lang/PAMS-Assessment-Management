@@ -81,3 +81,16 @@ test("dashboard charts are theme-aware, responsive and use accurate grouped tota
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/);
   assert.match(html, /aria-label="نمودار تعداد سنجش‌های ثبت‌شده/);
 });
+
+test("reference dashboard keeps the greeting clock, announcement, accordions and dark first-run skin", () => {
+  const dashboard = html.slice(html.indexOf('<section id="dashboardPage"'), html.indexOf('<section id="modulePage"'));
+  assert.match(dashboard, /class="welcome-row dashboard-welcome"/);
+  assert.match(dashboard, /id="clockDigital"/);
+  assert.match(dashboard, /id="analogClock"/);
+  assert.match(dashboard, /class="dashboard-marquee"/);
+  assert.match(dashboard, /class="dashboard-accordion"/);
+  assert.match(dashboard, /class="dashboard-status-note"/);
+  assert.match(css, /\.dashboard-page \.stat-card\{[^}]*background:linear-gradient\(145deg,#1b2b3d,#172536\)/);
+  assert.match(css, /\.dashboard-page \.stat-card::before\{height:4px;background:#63c96d/);
+  assert.match(app, /function readThemeSettings\(\)\{try\{return \{\.\.\.\{mode:"dark",palette:"navy"\}/);
+});

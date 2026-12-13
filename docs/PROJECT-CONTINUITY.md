@@ -573,3 +573,12 @@ The user supplied these decisions for mapping the uploaded Excel assessment work
 
 
 ## LAN discovery memory hardening — 2026-12-12\n- Bounded the in-memory discovered-peer registry to 128 entries and the recent nonce replay cache to 2,048 entries. Oldest entries are evicted when limits are reached; normal TTL pruning remains in place.\n- Added regression coverage for burst input so unauthenticated LAN discovery cannot grow these maps without bound. Discovered peers remain explicitly unverified and this change does not enable messaging or authorize network connections.\n- This is a defensive resource-control improvement only; authenticated transport, strict replay guarantees across cache eviction, and multi-device runtime tests remain outstanding.\n
+
+## 2026-12-13 — Dashboard visual alignment with supplied reference
+- Reworked the dashboard welcome area to place the existing digital/analog clock and dual-calendar shortcut inside a wide blue greeting banner.
+- Added a compact announcement strip, two expandable report shortcut rows, and a local-data status note to reproduce the reference screen's hierarchy.
+- Applied a dark navy/slate visual system to the sidebar, top toolbar, dashboard cards, charts, borders, and controls; KPI cards use a slim green top accent.
+- Kept existing dashboard data IDs, KPI cards, charts, search, calendar controls, theme toggle, and other module functionality intact.
+- First-run theme now defaults to dark navy; a previously saved user theme choice remains respected and can still be changed with the theme control.
+- Added visual regression assertions for the new dashboard structure and dark styling. Automated tests/build have not yet been confirmed for this change.
+- The recently viewed/favorites rows are currently informative expandable placeholders, not yet connected to a persisted recent/favorites report model.

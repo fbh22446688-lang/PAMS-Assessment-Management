@@ -155,7 +155,7 @@ const PAMS_PALETTES={
  maroon:{name:"عنابی",primary:"#87364e",deep:"#552033",accent:"#b85b73"},
  gray:{name:"خاکستری",primary:"#566273",deep:"#303b49",accent:"#8995a5"}
 };
-function readThemeSettings(){try{return {...{mode:"light",palette:"navy"},...JSON.parse(localStorage.getItem(PAMS_THEME_KEY)||"{}")};}catch(e){return {mode:"light",palette:"navy"};}}
+function readThemeSettings(){try{return {...{mode:"dark",palette:"navy"},...JSON.parse(localStorage.getItem(PAMS_THEME_KEY)||"{}")};}catch(e){return {mode:"dark",palette:"navy"};}}
 function applyThemeSettings(settings){
  const safe={mode:settings.mode==="dark"?"dark":"light",palette:PAMS_PALETTES[settings.palette]?settings.palette:"navy"};
  document.documentElement.dataset.theme=safe.mode;document.documentElement.dataset.palette=safe.palette;
